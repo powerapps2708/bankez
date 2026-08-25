@@ -353,7 +353,7 @@ WorldGameHost.tsx (renderer switch)
 
 ---
 
-### Phase 9 — Social Friends MVP 🔄
+### Phase 9 — Social Friends MVP ✅
 
 | # | Task | Status |
 |---|---|---|
