@@ -1,0 +1,629 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ═══ USERS & AUTH (Phase 1) ═══
+
+model User {
+  id             String   @id @default(uuid())
+  phone          String?  @unique
+  email          String?  @unique
+  displayName    String   @map("display_name")
+  targetExam     String?  @map("target_exam")
+  focusSubjects  Json?    @map("focus_subjects")
+  firebaseUid    String?  @unique @map("firebase_uid")
+  worldVisibility String  @default("friends") @map("world_visibility")
+  worldSettings  Json?    @map("world_settings")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  character      Character?
+  inventory      UserInventory[]
+  userLevel      UserLevel?
+  skillMastery   SkillMastery[]
+  userQuests     UserQuest[]
+  bookmarks      Bookmark[]
+  gameSessions   GameSession[]
+  testAttempts   TestAttempt[]
+  missionAttempts MissionAttempt[]
+  levelProgress  UserLevelProgress[]
+  challengesCreated Challenge[] @relation("ChallengeCreator")
+  challengeParticipants ChallengeParticipant[]
+  worldLayouts        WorldLayout[]
+  worldExpansion      WorldExpansion?
+  arena               Arena?
+  arenaParticipants   ArenaParticipant[]
+  answeredQuestions   UserAnsweredQuestion[]
+  spinWheelSpins      SpinWheelSpin[]
+  friendshipsSent     Friendship[] @relation("FriendshipUser")
+  friendshipsReceived Friendship[] @relation("FriendshipFriend")
+
+  @@map("users")
+}
+
+model Character {
+  userId        String   @id @map("user_id")
+  faceConfig    Json     @map("face_config")
+  hairId        String?  @map("hair_id")
+  outfitId      String?  @map("outfit_id")
+  armorId       String?  @map("armor_id")
+  accessoryIds  Json?    @map("accessory_ids")
+  effectId      String?  @map("effect_id")
+  frameId       String?  @map("frame_id")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("characters")
+}
+
+model Cosmetic {
+  id              String   @id @default(uuid())
+  category        String
+  name            String
+  rarity          String   @default("common")
+  unlockType      String   @map("unlock_type")
+  coinPrice       Int?     @map("coin_price")
+  achievementKey  String?  @map("achievement_key")
+  assetKey        String   @map("asset_key")
+  isActive        Boolean  @default(true) @map("is_active")
+
+  inventory UserInventory[]
+
+  @@map("cosmetics")
+}
+
+model UserInventory {
+  userId      String   @map("user_id")
+  cosmeticId  String   @map("cosmetic_id")
+  acquiredAt  DateTime @default(now()) @map("acquired_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cosmetic Cosmetic @relation(fields: [cosmeticId], references: [id])
+
+  @@id([userId, cosmeticId])
+  @@map("user_inventory")
+}
+
+// ═══ ECONOMY (Phase 1) ═══
+
+model RewardRule {
+  id              String  @id @default(uuid())
+  eventType       String  @unique @map("event_type")
+  xpAmount        Int     @default(0) @map("xp_amount")
+  coinAmount      Int     @default(0) @map("coin_amount")
+  comboMultiplier Json?   @map("combo_multiplier")
+  isActive        Boolean @default(true) @map("is_active")
+
+  @@map("reward_rules")
+}
+
+model CurrencyLedger {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  amount         Int
+  source         String
+  referenceId    String?  @map("reference_id")
+  idempotencyKey String?  @unique @map("idempotency_key")
+  metadata       Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("currency_ledger")
+}
+
+model UserLevel {
+  userId       String @id @map("user_id")
+  totalXp      Int    @default(0) @map("total_xp")
+  currentLevel Int    @default(1) @map("current_level")
+  coinBalance  Int    @default(0) @map("coin_balance")
+  currentStreak Int   @default(0) @map("current_streak")
+  longestStreak Int   @default(0) @map("longest_streak")
+  lastMissionDate DateTime? @map("last_mission_date")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_levels")
+}
+
+// ═══ QUESTIONS (Phase 1) ═══
+
+model Question {
+  id               String   @id @default(uuid())
+  questionText     String   @map("question_text")
+  options          Json
+  correctAnswer    Int      @map("correct_answer")
+  explanation      String?
+  subject          String
+  topic            String
+  examBody         String?  @map("exam_body")
+  examYear         Int?     @map("exam_year")
+  paperLabel       String?  @map("paper_label")
+  questionNumber   Int?     @map("question_number")
+  contentHash      String   @unique @default(cuid()) @map("content_hash")
+  difficulty       String
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  bookmarks            Bookmark[]
+  dailyMissionQuestions DailyMissionQuestion[]
+  mockTestQuestions    MockTestQuestion[]
+  userAnswers          UserAnsweredQuestion[]
+
+  @@index([subject, topic])
+  @@index([examBody, examYear])
+  @@map("questions")
+}
+
+model Bookmark {
+  userId     String   @map("user_id")
+  questionId String   @map("question_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@id([userId, questionId])
+  @@map("bookmarks")
+}
+
+model UserAnsweredQuestion {
+  userId     String   @map("user_id")
+  questionId String   @map("question_id")
+  isCorrect  Boolean  @default(false) @map("is_correct")
+  answeredAt DateTime @default(now()) @map("answered_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+  @@index([userId])
+  @@map("user_answered_questions")
+}
+
+// ═══ MISSIONS & TESTS (Phase 1) ═══
+
+model DailyMission {
+  id            String   @id @default(uuid())
+  scheduledDate DateTime @unique @map("scheduled_date")
+  title         String
+  questionCount Int      @default(10) @map("question_count")
+  rewards       Json
+  isPublished   Boolean  @default(false) @map("is_published")
+
+  questions DailyMissionQuestion[]
+  attempts  MissionAttempt[]
+
+  @@map("daily_missions")
+}
+
+model DailyMissionQuestion {
+  missionId  String @map("mission_id")
+  questionId String @map("question_id")
+  sortOrder  Int    @map("sort_order")
+
+  mission  DailyMission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  question Question     @relation(fields: [questionId], references: [id])
+
+  @@id([missionId, questionId])
+  @@map("daily_mission_questions")
+}
+
+model MissionAttempt {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  missionId   String   @map("mission_id")
+  answers     Json
+  score       Int
+  coinsEarned Int      @default(0) @map("coins_earned")
+  xpEarned    Int      @default(0) @map("xp_earned")
+  maxCombo    Int      @default(0) @map("max_combo")
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  user    User         @relation(fields: [userId], references: [id])
+  mission DailyMission @relation(fields: [missionId], references: [id])
+
+  @@unique([userId, missionId])
+  @@map("mission_attempts")
+}
+
+model MockTest {
+  id               String  @id @default(uuid())
+  title            String
+  examType         String  @map("exam_type")
+  durationMinutes  Int     @map("duration_minutes")
+  totalQuestions   Int     @map("total_questions")
+  negativeMarking  Float   @default(0) @map("negative_marking")
+  sections         Json?
+  isExamMode       Boolean @default(true) @map("is_exam_mode")
+  isActive         Boolean @default(true) @map("is_active")
+
+  questions MockTestQuestion[]
+  attempts  TestAttempt[]
+
+  @@map("mock_tests")
+}
+
+model MockTestQuestion {
+  mockTestId String @map("mock_test_id")
+  questionId String @map("question_id")
+  sortOrder  Int    @map("sort_order")
+
+  mockTest MockTest @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@id([mockTestId, questionId])
+  @@map("mock_test_questions")
+}
+
+model TestAttempt {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  mockTestId    String   @map("mock_test_id")
+  answers       Json
+  score         Float
+  sectionScores Json?    @map("section_scores")
+  startedAt     DateTime @map("started_at")
+  completedAt   DateTime? @map("completed_at")
+  sessionType   String   @default("exam") @map("session_type")
+
+  user     User     @relation(fields: [userId], references: [id])
+  mockTest MockTest @relation(fields: [mockTestId], references: [id])
+
+  @@map("test_attempts")
+}
+
+// ═══ SKILLS & QUESTS (Phase 1) ═══
+
+model SkillNode {
+  id           String  @id @default(uuid())
+  subject      String
+  parentId     String? @map("parent_id")
+  name         String
+  slug         String
+  sortOrder    Int     @default(0) @map("sort_order")
+  unlockLevel  Int     @default(1) @map("unlock_level")
+
+  mastery SkillMastery[]
+
+  @@unique([subject, slug])
+  @@map("skill_nodes")
+}
+
+model SkillMastery {
+  userId         String   @map("user_id")
+  skillNodeId    String   @map("skill_node_id")
+  masteryPct     Float    @default(0) @map("mastery_pct")
+  questionsSolved Int     @default(0) @map("questions_solved")
+  correctCount   Int      @default(0) @map("correct_count")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillNode SkillNode @relation(fields: [skillNodeId], references: [id])
+
+  @@id([userId, skillNodeId])
+  @@map("skill_mastery")
+}
+
+model QuestTemplate {
+  id            String  @id @default(uuid())
+  type          String
+  title         String
+  description   String?
+  triggerRules  Json?   @map("trigger_rules")
+  questionCount Int     @default(5) @map("question_count")
+  filters       Json?
+  rewards       Json
+  isActive      Boolean @default(true) @map("is_active")
+
+  userQuests UserQuest[]
+
+  @@map("quest_templates")
+}
+
+model UserQuest {
+  id            String    @id @default(uuid())
+  userId        String    @map("user_id")
+  templateId    String?   @map("template_id")
+  type          String
+  title         String
+  status        String    @default("discovered")
+  progress      Json
+  rewardsClaimed Boolean  @default(false) @map("rewards_claimed")
+  topicSlug     String?   @map("topic_slug")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  completedAt   DateTime? @map("completed_at")
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template QuestTemplate? @relation(fields: [templateId], references: [id])
+
+  @@index([userId, status])
+  @@map("user_quests")
+}
+
+model GameSession {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  sessionType  String    @map("session_type")
+  referenceId  String?   @map("reference_id")
+  answers      Json?
+  coinsEarned  Int       @default(0) @map("coins_earned")
+  xpEarned     Int       @default(0) @map("xp_earned")
+  maxCombo     Int       @default(0) @map("max_combo")
+  startedAt    DateTime  @default(now()) @map("started_at")
+  completedAt  DateTime? @map("completed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("game_sessions")
+}
+
+model AdminUser {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("admin_users")
+}
+
+// ═══ PHASE 2 TABLES (schema ready, unused until Phase 2) ═══
+
+model World {
+  id               String @id @default(uuid())
+  slug             String @unique
+  name             String
+  sortOrder        Int    @default(0) @map("sort_order")
+  unlockPlayerLevel Int   @default(1) @map("unlock_player_level")
+  themeAssetKey    String @map("theme_asset_key")
+
+  levels Level[]
+
+  @@map("worlds")
+}
+
+model Level {
+  id                  String @id @default(uuid())
+  worldId             String @map("world_id")
+  levelNumber         Int    @map("level_number")
+  title               String
+  type                String
+  gameModeSlug        String? @map("game_mode_slug")
+  passCriteria        Json?  @map("pass_criteria")
+  rewards             Json?
+
+  world    World               @relation(fields: [worldId], references: [id])
+  progress UserLevelProgress[]
+
+  @@unique([worldId, levelNumber])
+  @@map("levels")
+}
+
+model GameMode {
+  id          String @id @default(uuid())
+  slug        String @unique
+  name        String
+  description String?
+  config      Json
+
+  @@map("game_modes")
+}
+
+model UserLevelProgress {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  levelId     String    @map("level_id")
+  status      String    @default("locked")
+  bestScore   Int       @default(0) @map("best_score")
+  stars       Int       @default(0)
+  completedAt DateTime? @map("completed_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, levelId])
+  @@map("user_level_progress")
+}
+
+// ═══ COMPETE (Phase 2) ═══
+
+model Challenge {
+  id              String   @id @default(uuid())
+  creatorId       String   @map("creator_id")
+  code            String   @unique
+  subject         String
+  questionCount   Int      @map("question_count")
+  durationMinutes Int      @default(5) @map("duration_minutes")
+  difficulty      String?
+  status          String   @default("waiting")
+  questionIds     Json     @map("question_ids")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  creator      User                   @relation("ChallengeCreator", fields: [creatorId], references: [id])
+  participants ChallengeParticipant[]
+
+  @@map("challenges")
+}
+
+model ChallengeParticipant {
+  challengeId  String    @map("challenge_id")
+  userId       String    @map("user_id")
+  displayName  String    @map("display_name")
+  score        Int       @default(0)
+  coinsEarned  Int       @default(0) @map("coins_earned")
+  joinedAt     DateTime  @default(now()) @map("joined_at")
+  finishedAt   DateTime? @map("finished_at")
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([challengeId, userId])
+  @@map("challenge_participants")
+}
+
+// ═══ MY WORLD (Phase 2) ═══
+
+model BuildingCatalog {
+  id              String  @id @default(uuid())
+  slug            String  @unique
+  name            String
+  category        String
+  zone            String  @default("land")
+  coinPrice       Int     @map("coin_price")
+  unlockType      String  @default("coin") @map("unlock_type")
+  unlockLevel     Int     @default(1) @map("unlock_level")
+  achievementKey  String? @map("achievement_key")
+  assetKey        String  @map("asset_key")
+  emoji           String  @default("🏠")
+  width           Int     @default(1)
+  height          Int     @default(1)
+  hasInterior     Boolean @default(false) @map("has_interior")
+  interiorWidth   Int?    @map("interior_width")
+  interiorHeight  Int?    @map("interior_height")
+  isActive        Boolean @default(true) @map("is_active")
+
+  layouts         WorldLayout[]
+  interiorLayouts InteriorLayout[]
+
+  @@map("building_catalog")
+}
+
+model WorldLayout {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  buildingId String   @map("building_id")
+  zone       String   @default("land")
+  gridX      Int      @map("grid_x")
+  gridY      Int      @map("grid_y")
+  rotation   Int      @default(0)
+  placedAt   DateTime @default(now()) @map("placed_at")
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  building        BuildingCatalog  @relation(fields: [buildingId], references: [id])
+  interiorLayouts InteriorLayout[]
+
+  @@map("world_layouts")
+}
+
+model InteriorLayout {
+  id       String   @id @default(uuid())
+  layoutId String   @map("layout_id")
+  itemId   String   @map("item_id")
+  gridX    Int      @map("grid_x")
+  gridY    Int      @map("grid_y")
+  rotation Int      @default(0)
+  placedAt DateTime @default(now()) @map("placed_at")
+
+  layout WorldLayout     @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  item   BuildingCatalog @relation(fields: [itemId], references: [id])
+
+  @@map("interior_layouts")
+}
+
+model WorldExpansion {
+  userId          String @id @map("user_id")
+  landTier        Int    @default(1) @map("land_tier")
+  gridWidth       Int    @default(8) @map("grid_width")
+  gridHeight      Int    @default(8) @map("grid_height")
+  arenaGridWidth  Int    @default(8) @map("arena_grid_width")
+  arenaGridHeight Int    @default(6) @map("arena_grid_height")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("world_expansion")
+}
+
+// ═══ ARENA (Phase 2) ═══
+
+model Arena {
+  id              String   @id @default(uuid())
+  ownerId         String   @unique @map("owner_id")
+  visibility      String   @default("open")
+  gameModeSlug    String   @default("speed-run") @map("game_mode_slug")
+  subject         String   @default("maths")
+  questionCount   Int      @default(8) @map("question_count")
+  durationMinutes Int      @default(5) @map("duration_minutes")
+  difficulty      String?
+  maxPlayers      Int      @default(4) @map("max_players")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  owner    User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sessions ArenaSession[]
+
+  @@map("arenas")
+}
+
+model ArenaSession {
+  id             String    @id @default(uuid())
+  arenaId        String    @map("arena_id")
+  hostId         String    @map("host_id")
+  status         String    @default("lobby")
+  gameModeSlug   String    @map("game_mode_slug")
+  subject        String
+  questionCount  Int       @map("question_count")
+  durationMinutes Int      @map("duration_minutes")
+  questionIds    Json      @map("question_ids")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  startedAt      DateTime? @map("started_at")
+  completedAt    DateTime? @map("completed_at")
+
+  arena        Arena              @relation(fields: [arenaId], references: [id], onDelete: Cascade)
+  participants ArenaParticipant[]
+
+  @@map("arena_sessions")
+}
+
+model ArenaParticipant {
+  sessionId   String    @map("session_id")
+  userId      String    @map("user_id")
+  displayName String    @map("display_name")
+  ready       Boolean   @default(false)
+  score       Int       @default(0)
+  coinsEarned Int       @default(0) @map("coins_earned")
+  joinedAt    DateTime  @default(now()) @map("joined_at")
+  finishedAt  DateTime? @map("finished_at")
+
+  session ArenaSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@map("arena_participants")
+}
+
+// ═══ REWARDS (Phase 7) ═══
+
+model SpinWheelSpin {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  segmentId        String   @map("segment_id")
+  rewardType       String   @map("reward_type")
+  rewardValue      Int      @map("reward_value")
+  cosmeticAssetKey String?  @map("cosmetic_asset_key")
+  spunAt           DateTime @default(now()) @map("spun_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, spunAt])
+  @@map("spin_wheel_spins")
+}
+
+// Social stub — no UI until post-MVP (visit-by-code works via /my-world/visit/:userId)
+model Friendship {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  friendId  String   @map("friend_id")
+  status    String   @default("pending")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User @relation("FriendshipUser", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("FriendshipFriend", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+  @@map("friendships")
+}

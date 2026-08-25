@@ -1,0 +1,51 @@
+{
+  "name": "bankez",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "start": "npm run mobile",
+    "mobile": "npm run start --workspace=@bankez/mobile",
+    "mobile:web": "npm run web --workspace=@bankez/mobile",
+    "mobile:android": "npm run android --workspace=@bankez/mobile",
+    "api": "npm run dev --workspace=@bankez/api",
+    "api:db:migrate": "npm run db:push --workspace=@bankez/api",
+    "api:db:seed": "npm run db:seed --workspace=@bankez/api",
+    "smoke": "npm run smoke:phase8 --workspace=@bankez/api",
+    "smoke:all": "npm run smoke:all --workspace=@bankez/api",
+    "verify:android": "bash scripts/verify-android-mvp.sh",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check:no-payments": "bash scripts/ci/check-no-payments.sh",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "unity:open": "echo 'Open apps/unity/BankezGame in Unity Hub — see apps/unity/README.md'",
+    "unity:export:android": "bash scripts/unity/export-android.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-screens": "~4.16.0",
+    "react-native-safe-area-context": "~5.6.0",
+    "zustand": "4.5.5",
+    "expo": "~54.0.37",
+    "babel-preset-expo": "~54.0.12",
+    "expo-asset": "~12.0.13",
+    "expo-constants": "~18.0.14",
+    "expo-file-system": "~19.0.24",
+    "@expo/vector-icons": "^15.0.3",
+    "@react-three/fiber": {
+      "expo": "~54.0.37",
+      "expo-asset": "~12.0.13",
+      "expo-file-system": "~19.0.24"
+    }
+  }
+}

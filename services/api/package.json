@@ -1,0 +1,44 @@
+{
+  "name": "@bankez/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:generate": "prisma generate",
+    "db:seed": "tsx prisma/seed.ts",
+    "smoke:phase1": "node scripts/phase1-smoke.mjs",
+    "smoke:phase2": "node scripts/phase2-smoke.mjs",
+    "smoke:phase3": "node scripts/phase3-smoke.mjs",
+    "smoke:phase4": "node scripts/phase4-smoke.mjs",
+    "smoke:phase6": "node scripts/phase6-smoke.mjs",
+    "smoke:phase7": "node scripts/phase7-smoke.mjs",
+    "smoke:phase8": "node scripts/phase8-smoke.mjs",
+    "smoke:phase9": "node scripts/phase9-smoke.mjs",
+    "smoke:all": "node scripts/phase1-smoke.mjs && node scripts/phase2-smoke.mjs && node scripts/phase3-smoke.mjs && node scripts/phase4-smoke.mjs && node scripts/phase6-smoke.mjs && node scripts/phase7-smoke.mjs && node scripts/phase8-smoke.mjs",
+    "db:pyq:count": "tsx -e \"import { PYQ_TOTAL_QUESTIONS } from './prisma/pyq-corpus.js'; console.log(PYQ_TOTAL_QUESTIONS);\"",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@bankez/shared-schemas": "*",
+    "@bankez/shared-types": "*",
+    "@fastify/cors": "^10.0.2",
+    "@prisma/client": "^6.1.0",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.0",
+    "ioredis": "^5.4.2",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.2",
+    "prisma": "^6.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

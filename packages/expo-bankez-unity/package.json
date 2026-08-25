@@ -1,0 +1,21 @@
+{
+  "name": "expo-bankez-unity",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "@bankez/game-bridge": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

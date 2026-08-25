@@ -1,0 +1,74 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { SplashScreen } from '@/components/ui/SplashScreen';
+import { colors } from '@/constants/colors';
+import { useAuthStore } from '@/stores/authStore';
+import { flushOfflineQueue } from '@/utils/offlineQueue';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+    },
+  },
+});
+
+export default function RootLayout() {
+  const hydrate = useAuthStore((s) => s.hydrate);
+  const hydrated = useAuthStore((s) => s.hydrated);
+  const token = useAuthStore((s) => s.token);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  useEffect(() => {
+    if (token) {
+      void flushOfflineQueue(token);
+    }
+  }, [token, hydrated]);
+
+  if (!hydrated) {
+    return (
+      <View style={styles.boot}>
+        <ActivityIndicator color={colors.neonCyan} size="large" />
+        <StatusBar style="light" />
+      </View>
+    );
+  }
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {!splashDone ? <SplashScreen onDone={() => setSplashDone(true)} /> : null}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)/login" />
+        <Stack.Screen name="(auth)/onboarding" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="session" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="results" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="skills" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="bookmarks" />
+        <Stack.Screen name="locker" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="my-world" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="world-room/[layoutId]" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="arena" />
+      </Stack>
+      <StatusBar style="light" />
+    </QueryClientProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  boot: {
+    flex: 1,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
