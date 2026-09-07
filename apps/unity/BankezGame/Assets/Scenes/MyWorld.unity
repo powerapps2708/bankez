@@ -263,20 +263,39 @@ MonoBehaviour:
   defaultDistance: 5.8
   minDistance: 2.4
   maxDistance: 9
+  overviewMaxDistance: 260
   minPitch: -12
   maxPitch: 52
   yaw: 35
   pitch: 20
   positionDamp: 9
   rotationDamp: 11
+  pivotLag: 5.5
+  distanceLag: 7
   lookSensitivity: 1
   velocityLead: 0.12
+  runDistanceBoost: 2.2
+  modeBlendSpeed: 5
+  zoomSpeed: 4.5
   collisionRadius: 0.28
   collisionMask:
     serializedVersion: 2
     m_Bits: 4294967295
   collisionBuffer: 0.2
+  disableCollisionInOverview: 1
   fieldOfView: 50
+  minFieldOfView: 42
+  maxFieldOfView: 82
+  fovAdjustSpeed: 48
+  viewMode: 0
+  arenaCenter: {x: 0, y: 0, z: 0}
+  arenaSizeX: 70
+  arenaSizeZ: 70
+  overviewPitch: 58
+  overviewYaw: 42
+  overviewFov: 68
+  overviewPivotHeight: 12
+  overviewDistanceMultiplier: 1.05
 --- !u!1 &719970102
 GameObject:
   m_ObjectHideFlags: 0
@@ -433,6 +452,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   worldScene: {fileID: 1375181757}
+  loadStarterWorldInEditor: 0
 --- !u!4 &1101244067
 Transform:
   m_ObjectHideFlags: 0
@@ -515,7 +535,6 @@ MonoBehaviour:
   playerPrefab: {fileID: 6613212669292502558, guid: 4c3125d95bd2aad89b214851ca6d7455, type: 3}
   cameraController: {fileID: 267119603}
   editorInput: {fileID: 1861710210}
-  spawnFacingYaw: 35
 --- !u!1 &1395751059
 GameObject:
   m_ObjectHideFlags: 0

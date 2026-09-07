@@ -159,11 +159,11 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
             <Text style={styles.closeText}>✕</Text>
           </Pressable>
 
-          <Text style={styles.title}>DAILY SPIN</Text>
-          <Text style={styles.sub}>One free spin every day — rewards from the server</Text>
+          <Text style={styles.title}>Daily spin</Text>
+          <Text style={styles.sub}>One free spin every day</Text>
 
           {loading ? (
-            <ActivityIndicator color={colors.neonCyan} style={{ marginVertical: 40 }} />
+            <ActivityIndicator color={colors.textMuted} style={{ marginVertical: 40 }} />
           ) : error && !status ? (
             <Text style={styles.error}>{error}</Text>
           ) : status ? (
@@ -182,13 +182,13 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
                   ) : null}
                 </View>
               ) : status.lastReward && !status.canSpin ? (
-                <Text style={styles.doneHint}>Today's reward claimed. Next spin after midnight IST.</Text>
+                <Text style={styles.doneHint}>Reward claimed. Next spin after midnight.</Text>
               ) : null}
 
               {error ? <Text style={styles.error}>{error}</Text> : null}
 
               <Button
-                title={spinning ? 'Spinning…' : status.canSpin ? 'SPIN!' : 'Come back tomorrow'}
+                title={spinning ? 'Spinning…' : status.canSpin ? 'Spin' : 'Come back tomorrow'}
                 variant="primary"
                 disabled={!status.canSpin || spinning}
                 onPress={() => void handleSpin()}
@@ -206,23 +206,23 @@ const WHEEL = 240;
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.72)',
+    backgroundColor: 'rgba(16,19,23,0.35)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0f172a',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    paddingBottom: 36,
-    gap: 14,
-    borderWidth: 1,
+    backgroundColor: colors.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 32,
+    gap: 12,
+    borderTopWidth: 1,
     borderColor: colors.cardBorder,
   },
   closeBtn: { alignSelf: 'flex-end', padding: 4 },
-  closeText: { color: colors.textMuted, fontSize: 20, fontWeight: '700' },
-  title: { color: colors.textPrimary, fontSize: 24, fontWeight: '900', textAlign: 'center' },
-  sub: { color: colors.textSecondary, textAlign: 'center', fontWeight: '600', fontSize: 13 },
+  closeText: { color: colors.textMuted, fontSize: 18 },
+  title: { color: colors.textPrimary, fontSize: 19, fontWeight: '600', textAlign: 'center' },
+  sub: { color: colors.textMuted, textAlign: 'center', fontSize: 13 },
   wheelWrap: { alignSelf: 'center', width: WHEEL, height: WHEEL, marginVertical: 12 },
   pointer: {
     position: 'absolute',
@@ -236,15 +236,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 18,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderBottomColor: colors.rewardGold,
+    borderBottomColor: colors.textPrimary,
   },
   wheel: {
     width: WHEEL,
     height: WHEEL,
     borderRadius: WHEEL / 2,
     overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: colors.rewardGold,
+    borderWidth: 3,
+    borderColor: colors.cardBorder,
   },
   segmentSlice: {
     position: 'absolute',
@@ -271,23 +271,21 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#1e293b',
+    backgroundColor: colors.card,
     borderWidth: 3,
-    borderColor: colors.neonCyan,
+    borderColor: colors.cardBorder,
     top: WHEEL / 2 - 18,
     left: WHEEL / 2 - 18,
   },
   resultBox: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     padding: 14,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.rewardGold,
   },
-  resultTitle: { color: colors.rewardGold, fontWeight: '900', fontSize: 14 },
-  resultLabel: { color: colors.textPrimary, fontWeight: '800', fontSize: 20, marginTop: 4 },
-  resultHint: { color: colors.textSecondary, fontSize: 12, marginTop: 6, fontWeight: '600' },
-  doneHint: { color: colors.textMuted, textAlign: 'center', fontWeight: '600', fontSize: 13 },
-  error: { color: colors.errorSoft, textAlign: 'center', fontWeight: '600' },
+  resultTitle: { color: colors.textMuted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6 },
+  resultLabel: { color: colors.textPrimary, fontWeight: '600', fontSize: 19, marginTop: 4 },
+  resultHint: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
+  doneHint: { color: colors.textMuted, textAlign: 'center', fontSize: 13 },
+  error: { color: colors.errorSoft, textAlign: 'center', fontSize: 13 },
 });

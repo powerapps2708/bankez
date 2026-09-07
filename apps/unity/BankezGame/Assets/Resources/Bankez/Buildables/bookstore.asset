@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26522cdc1f4596938b048c5b0b7bf6fd, type: 3}
+  m_Name: bookstore
+  m_EditorClassIdentifier: 
+  itemId: bookstore
+  displayName: PYQ Bookstore
+  category: 3
+  coinCost: 300
+  requiredLevel: 0
+  unlockedByDefault: 0
+  gridWidth: 3
+  gridHeight: 3
+  allowRotation: 1
+  hasInterior: 1
+  placementRulesTag: 
+  prefab: {fileID: 2889940032706670076, guid: 2100b7d21860d299e9ebd6eb4f7cf218, type: 3}
+  assetKey: kenney-p
+  placeholderFactoryMethod: 

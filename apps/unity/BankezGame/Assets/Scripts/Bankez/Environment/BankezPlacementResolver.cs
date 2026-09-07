@@ -19,6 +19,9 @@ namespace Bankez.Environment
             if (TrySpawnFromDatabase(p, pos, land, out var fromDb))
                 return fromDb;
 
+            if (TrySpawnFromModelGlb(p, pos, out var fromKenney))
+                return fromKenney;
+
             if (TrySpawnFromAssetKeyPrefab(p, pos, land, out var fromPrefab))
                 return fromPrefab;
 
@@ -48,6 +51,21 @@ namespace Bankez.Environment
             }
 
             return false;
+        }
+
+        private static bool TrySpawnFromModelGlb(PlacementSnapshot p, Vector3 pos, out GameObject go)
+        {
+            go = null;
+            if (string.IsNullOrEmpty(p.modelGlb)) return false;
+
+            var prefab = BankezKenneyPrefabRegistry.TryLoadByModelGlb(p.modelGlb);
+            if (prefab == null) return false;
+
+            go = Object.Instantiate(prefab);
+            go.name = $"Owned_{p.slug}_{p.id}";
+            PositionOwnedItem(go, pos, p);
+            BankezMaterialFixer.FixHierarchy(go.transform);
+            return true;
         }
 
         private static bool TrySpawnFromAssetKeyPrefab(

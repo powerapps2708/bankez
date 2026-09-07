@@ -6,8 +6,10 @@ import { BossHpBar } from '@/components/game/BossHpBar';
 import { SurvivalShields } from '@/components/game/SurvivalShields';
 import { QuestDiscoveredModal } from '@/components/ui/QuestDiscoveredModal';
 import { colors } from '@/constants/colors';
+import { useLockedOrientation } from '@/hooks/useLockedOrientation';
 import { fetchHome } from '@/services/homeService';
 import {
+  buyHint,
   completeMission,
   finalizePracticeSession,
   startMissionSession,
@@ -23,7 +25,13 @@ import { playArenaSession, submitArenaSession } from '@/services/arenaService';
 import { useAuthStore } from '@/stores/authStore';
 import { useRewardStore } from '@/stores/rewardStore';
 import { useSessionStore } from '@/stores/sessionStore';
-import type { GameModeSlug, SessionType } from '@/types';
+import {
+  HINT_COST_COINS,
+  HINT_ENABLED_SESSIONS,
+  PRACTICE_ROUND_SIZE,
+  type GameModeSlug,
+  type SessionType,
+} from '@/types';
 
 function randomUuid(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -34,6 +42,7 @@ function randomUuid(): string {
 }
 
 export default function SessionRoute() {
+  useLockedOrientation('portrait');
   const { type, subject, topic, testId, questId, levelId, challengeId, arenaSessionId } = useLocalSearchParams<{
     type: string;
     subject?: string;
@@ -64,6 +73,7 @@ export default function SessionRoute() {
     init,
     setFeedback,
     addResultItem,
+    insertFollowUp,
     next,
     reset,
   } = useSessionStore();
@@ -71,6 +81,11 @@ export default function SessionRoute() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [newQuest, setNewQuest] = useState<{ id: string; title: string } | null>(null);
+  // Hints and follow-up drills are keyed by question id so they survive moving
+  // back and forth through the session.
+  const [hints, setHints] = useState<Record<string, string>>({});
+  const [hintPending, setHintPending] = useState(false);
+  const [followUpIds, setFollowUpIds] = useState<Set<string>>(new Set());
   const [examAttemptId, setExamAttemptId] = useState<string | null>(null);
   const [examTestId, setExamTestId] = useState<string | null>(null);
   const [examAnswers, setExamAnswers] = useState<
@@ -177,7 +192,7 @@ export default function SessionRoute() {
         const session = await startPracticeSession(token, {
           subject: (subject as 'maths' | 'english' | 'reasoning') ?? 'maths',
           topic,
-          count: 10,
+          count: PRACTICE_ROUND_SIZE,
         });
         init({
           sessionType: 'practice',
@@ -288,8 +303,28 @@ export default function SessionRoute() {
         comboLabel: result.comboLabel,
       });
       if (result.newQuest) setNewQuest(result.newQuest);
+      if (result.followUpQuestion) {
+        insertFollowUp(result.followUpQuestion);
+        setFollowUpIds((prev) => new Set(prev).add(result.followUpQuestion!.id));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submit failed');
+    }
+  }
+
+  async function handleBuyHint() {
+    if (!token || !sessionId || hintPending) return;
+    const question = questions[currentIndex];
+    if (!question || hints[question.id]) return;
+
+    setHintPending(true);
+    try {
+      const result = await buyHint(token, sessionId, question.id);
+      setHints((prev) => ({ ...prev, [question.id]: result.hint }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not unlock the hint');
+    } finally {
+      setHintPending(false);
     }
   }
 
@@ -623,6 +658,7 @@ export default function SessionRoute() {
 
   const showGameTimer =
     sessionType === 'game' && gameModeSlug === 'speed-run' && timerSeconds != null;
+  const hintsAllowed = HINT_ENABLED_SESSIONS.includes(sessionType);
 
   return (
     <>
@@ -650,6 +686,11 @@ export default function SessionRoute() {
         onToggleBookmark={sessionType === 'practice' ? () => void handleToggleBookmark() : undefined}
         onSelect={(option) => void handleSelect(option)}
         onNext={() => void handleNext()}
+        hint={hints[question.id]}
+        hintCost={HINT_COST_COINS}
+        hintPending={hintPending}
+        onBuyHint={hintsAllowed ? () => void handleBuyHint() : undefined}
+        isFollowUp={followUpIds.has(question.id)}
       />
       <QuestDiscoveredModal
         visible={Boolean(newQuest)}

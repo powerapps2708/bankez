@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame } from '@/lib/r3f';
 import type { Group } from 'three';
 import type { CharacterLook } from '@/components/world3d/characterStyles';
 import { resolveCharacterLook } from '@/components/world3d/characterStyles';

@@ -4,6 +4,7 @@ import { CharacterRenderer } from '@/components/character/CharacterRenderer';
 import { Button } from '@/components/ui/Button';
 import { BuildingImage, WorldTileImage } from '@/components/world/WorldTileImage';
 import { tileForBuilding } from '@/constants/worldAssets';
+import { isArenaCell } from '@/utils/worldZones';
 import { colors, gradients } from '@/constants/colors';
 import type { BuildingCatalogItem, InteriorPlacement, MyWorldData, WorldPlacement } from '@/types';
 
@@ -20,6 +21,7 @@ type GridProps = {
   buildMode: boolean;
   selectedBuilding: BuildingCatalogItem | null;
   playerPos?: { x: number; y: number };
+  highlightArena?: boolean;
   onCellPress: (x: number, y: number) => void;
   onPlacementPress?: (placement: WorldPlacement) => void;
   onPlacementLongPress?: (placement: WorldPlacement) => void;
@@ -46,6 +48,7 @@ export function WorldGrid({
   isOwner,
   buildMode,
   playerPos,
+  highlightArena,
   onCellPress,
   onPlacementPress,
   onPlacementLongPress,
@@ -80,6 +83,7 @@ export function WorldGrid({
                   styles.cell,
                   { left: x * CELL, top: y * CELL, width: CELL, height: CELL },
                   buildMode && !placement && styles.previewCell,
+                  highlightArena && isArenaCell(x, y, gridWidth, gridHeight) && styles.arenaCell,
                 ]}
               >
                 <WorldTileImage surface={surfaceAt(x, y, placements)} size={CELL} />
@@ -130,6 +134,7 @@ export function WorldGrid({
                 hairId: character.hairId,
                 outfitId: character.outfitId,
                 armorId: character.armorId,
+                accessoryIds: character.accessoryIds,
                 effectId: character.effectId,
                 frameId: character.frameId,
               }}
@@ -198,6 +203,9 @@ export function InteriorGrid({
             );
             const isOrigin = placement && placement.gridX === x && placement.gridY === y;
             const isFloor = placement?.item.category === 'floor';
+            const isTileOnlyFloor =
+              isFloor &&
+              (placement.item.slug.includes('marble') || placement.item.slug.includes('wood'));
 
             return (
               <Pressable
@@ -219,7 +227,7 @@ export function InteriorGrid({
                   }
                   size={cell}
                 />
-                {isOrigin && placement && !isFloor ? (
+                {isOrigin && placement && !isTileOnlyFloor ? (
                   <View style={styles.interiorItemShadow}>
                     <BuildingImage
                       assetKey={placement.item.assetKey}
@@ -245,6 +253,16 @@ type CatalogProps = {
   onSelect: (item: BuildingCatalogItem) => void;
   onClose: () => void;
   mode?: 'outdoor' | 'interior';
+  shopZone?: 'land' | 'arena';
+  onShopZoneChange?: (zone: 'land' | 'arena') => void;
+};
+
+const RARITY_COLOR: Record<string, string> = {
+  common: colors.textSecondary,
+  uncommon: colors.neonCyan,
+  rare: '#A78BFA',
+  epic: colors.rewardGold,
+  legendary: '#F472B6',
 };
 
 export function BuildCatalogSheet({
@@ -255,17 +273,44 @@ export function BuildCatalogSheet({
   onSelect,
   onClose,
   mode = 'outdoor',
+  shopZone = 'land',
+  onShopZoneChange,
 }: CatalogProps) {
-  const filtered = catalog.filter((c) => (mode === 'interior' ? c.zone === 'interior' : c.zone === 'land'));
+  const filtered = catalog.filter((c) => {
+    if (mode === 'interior') return c.zone === 'interior';
+    return shopZone === 'arena' ? c.zone === 'arena' : c.zone === 'land';
+  });
   const categories = [...new Set(filtered.map((c) => c.categoryLabel ?? c.category))];
-  const title = mode === 'interior' ? 'INTERIOR SHOP' : 'WORLD SHOP';
+  const title = mode === 'interior' ? 'INTERIOR SHOP' : shopZone === 'arena' ? 'ARENA SHOP' : 'WORLD SHOP';
+  const placeHint =
+    mode === 'interior'
+      ? 'Buy → tap floor inside building'
+      : shopZone === 'arena'
+        ? 'Buy → tap orange arena corner (bottom-right)'
+        : 'Buy → tap anywhere on your land';
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
       <Pressable style={styles.sheetBackdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <Text style={styles.sheetTitle}>✨ {title}</Text>
-          <Text style={styles.sheetCoins}>🪙 {coins} coins · tap item, then tap ground to place</Text>
+          <Text style={styles.sheetCoins}>🪙 {coins} coins · {placeHint}</Text>
+          {mode === 'outdoor' && onShopZoneChange ? (
+            <View style={styles.zoneTabs}>
+              <Pressable
+                style={[styles.zoneTab, shopZone === 'land' && styles.zoneTabActive]}
+                onPress={() => onShopZoneChange('land')}
+              >
+                <Text style={styles.zoneTabText}>🌍 LAND</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.zoneTab, shopZone === 'arena' && styles.zoneTabActive]}
+                onPress={() => onShopZoneChange('arena')}
+              >
+                <Text style={styles.zoneTabText}>🏟 ARENA</Text>
+              </Pressable>
+            </View>
+          ) : null}
           <ScrollView style={{ maxHeight: 360 }}>
             {categories.map((cat) => (
               <View key={cat} style={styles.catBlock}>
@@ -290,7 +335,19 @@ export function BuildCatalogSheet({
                       >
                         <Text style={styles.catalogEmoji}>{item.emoji}</Text>
                         <View style={styles.catalogMeta}>
-                          <Text style={styles.catalogName}>{item.name}</Text>
+                          <View style={styles.nameRow}>
+                            <Text style={styles.catalogName}>{item.name}</Text>
+                            {item.rarity ? (
+                              <Text style={[styles.rarityTag, { color: RARITY_COLOR[item.rarity] ?? colors.textMuted }]}>
+                                {item.rarity.toUpperCase()}
+                              </Text>
+                            ) : null}
+                          </View>
+                          {item.description ? (
+                            <Text style={styles.catalogDesc} numberOfLines={2}>
+                              {item.description}
+                            </Text>
+                          ) : null}
                           <Text style={styles.catalogSub}>
                             {item.isProtected
                               ? 'Protected · already in your world'
@@ -483,6 +540,22 @@ const styles = StyleSheet.create({
   catalogEmoji: { fontSize: 28 },
   catalogMeta: { flex: 1 },
   catalogName: { color: colors.textPrimary, fontWeight: '800' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  rarityTag: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+  catalogDesc: { color: colors.textMuted, fontSize: 11, marginTop: 2, lineHeight: 15 },
+  zoneTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  zoneTab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: colors.bgDeep,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    alignItems: 'center',
+  },
+  zoneTabActive: { borderColor: colors.neonCyan, backgroundColor: 'rgba(6,182,212,0.12)' },
+  zoneTabText: { color: colors.textPrimary, fontWeight: '800', fontSize: 12 },
+  arenaCell: { backgroundColor: 'rgba(251,146,60,0.22)', borderColor: 'rgba(251,146,60,0.5)' },
   catalogSub: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
   needCoins: { color: colors.errorSoft, fontSize: 11, fontWeight: '700' },
   protectedTag: { fontSize: 16 },

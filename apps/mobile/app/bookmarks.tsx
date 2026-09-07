@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/colors';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { colors, radius } from '@/constants/colors';
 import { fetchBookmarks, removeBookmark } from '@/services/bookmarkService';
 import { useAuthStore } from '@/stores/authStore';
 import type { BookmarkItem } from '@/types';
@@ -37,85 +37,83 @@ export default function BookmarksScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Pressable onPress={() => router.back()}>
-        <Text style={styles.back}>← BACK</Text>
-      </Pressable>
-
-      <Text style={styles.title}>BOOKMARKS</Text>
-      <Text style={styles.subtitle}>Questions you saved during practice</Text>
-
-      {loading ? (
-        <ActivityIndicator color={colors.neonCyan} style={{ marginTop: 24 }} />
-      ) : error ? (
-        <Text style={styles.error}>{error}</Text>
-      ) : items.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>☆</Text>
-          <Text style={styles.emptyTitle}>No bookmarks yet</Text>
-          <Text style={styles.emptyText}>Tap the star on any practice question to save it here.</Text>
-        </View>
-      ) : (
-        items.map((item) => (
-          <View key={item.questionId} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.chip}>{item.question.subject}</Text>
-              <Text style={styles.chip}>{item.question.topic}</Text>
-              <Pressable onPress={() => void handleRemove(item.questionId)} hitSlop={8}>
-                <Text style={styles.remove}>★ Remove</Text>
-              </Pressable>
-            </View>
-            <Text style={styles.question}>{item.question.questionText}</Text>
-            {item.question.explanation ? (
-              <Text style={styles.explanation}>{item.question.explanation}</Text>
-            ) : null}
+    <View style={styles.container}>
+      <ScreenHeader title="Saved questions" />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {loading ? (
+          <ActivityIndicator color={colors.textMuted} style={styles.loader} />
+        ) : error ? (
+          <Text style={styles.error}>{error}</Text>
+        ) : items.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>Nothing saved yet</Text>
+            <Text style={styles.emptyText}>
+              Tap the bookmark icon on any practice question to keep it here.
+            </Text>
           </View>
-        ))
-      )}
-    </ScrollView>
+        ) : (
+          items.map((item) => (
+            <View key={item.questionId} style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.chip}>{item.question.subject}</Text>
+                <Text style={styles.chip}>{item.question.topic}</Text>
+                <Pressable
+                  onPress={() => void handleRemove(item.questionId)}
+                  hitSlop={8}
+                  style={styles.removeBtn}
+                >
+                  <Text style={styles.remove}>Remove</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.question}>{item.question.questionText}</Text>
+              {item.question.explanation ? (
+                <Text style={styles.explanation}>{item.question.explanation}</Text>
+              ) : null}
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingTop: 56, gap: 12, paddingBottom: 32 },
-  back: { color: colors.neonCyan, fontWeight: '700' },
-  title: { color: colors.textPrimary, fontSize: 28, fontWeight: '900', letterSpacing: 1 },
-  subtitle: { color: colors.textSecondary, fontWeight: '600' },
-  error: { color: colors.errorSoft, marginTop: 16 },
+  container: { flex: 1, backgroundColor: colors.bgDeep },
+  content: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 32, gap: 8 },
+  loader: { marginTop: 24 },
+  error: { color: colors.errorSoft, marginTop: 16, textAlign: 'center' },
   empty: {
     marginTop: 32,
     alignItems: 'center',
-    gap: 8,
-    padding: 24,
+    gap: 6,
+    padding: 20,
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  emptyIcon: { fontSize: 36, color: colors.rewardGold },
-  emptyTitle: { color: colors.textPrimary, fontWeight: '800', fontSize: 18 },
-  emptyText: { color: colors.textSecondary, textAlign: 'center', lineHeight: 20 },
+  emptyTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 16 },
+  emptyText: { color: colors.textMuted, textAlign: 'center', lineHeight: 20, fontSize: 13 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
+    borderRadius: radius.lg,
+    padding: 14,
+    gap: 8,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  cardHeader: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  cardHeader: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   chip: {
-    color: colors.neonCyan,
-    fontWeight: '700',
+    color: colors.textSecondary,
     fontSize: 11,
-    textTransform: 'uppercase',
-    backgroundColor: 'rgba(0,229,255,0.1)',
+    textTransform: 'capitalize',
+    backgroundColor: colors.surface,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
   },
-  remove: { color: colors.rewardGold, fontWeight: '700', marginLeft: 'auto' },
-  question: { color: colors.textPrimary, fontWeight: '700', lineHeight: 22 },
-  explanation: { color: colors.textSecondary, lineHeight: 20, fontSize: 14 },
+  removeBtn: { marginLeft: 'auto' },
+  remove: { color: colors.errorSoft, fontWeight: '500', fontSize: 12 },
+  question: { color: colors.textPrimary, fontSize: 14, lineHeight: 21 },
+  explanation: { color: colors.textMuted, lineHeight: 19, fontSize: 13 },
 });

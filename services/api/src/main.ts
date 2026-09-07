@@ -18,6 +18,7 @@ import { competeRoutes } from './modules/compete/compete.routes.js';
 import { myWorldRoutes } from './modules/my-world/my-world.routes.js';
 import { arenaRoutes } from './modules/arena/arena.routes.js';
 import { rewardsRoutes } from './modules/rewards/rewards.routes.js';
+import { arcadeRoutes } from './modules/arcade/arcade.routes.js';
 import { friendsRoutes } from './modules/friends/friends.routes.js';
 import { prisma } from './lib/prisma.js';
 
@@ -47,6 +48,7 @@ async function buildApp() {
   await app.register(myWorldRoutes, { prefix: '/v1' });
   await app.register(arenaRoutes, { prefix: '/v1' });
   await app.register(rewardsRoutes, { prefix: '/v1' });
+  await app.register(arcadeRoutes, { prefix: '/v1' });
   await app.register(friendsRoutes, { prefix: '/v1' });
   await app.register(adminRoutes, { prefix: '/v1/admin' });
 

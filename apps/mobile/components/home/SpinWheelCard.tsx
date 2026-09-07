@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SpinWheelModal } from '@/components/rewards/SpinWheelModal';
-import { colors } from '@/constants/colors';
+import { colors, radius } from '@/constants/colors';
 import { fetchHome } from '@/services/homeService';
 import { useAuthStore } from '@/stores/authStore';
 import { useRewardStore } from '@/stores/rewardStore';
@@ -30,13 +30,15 @@ export function SpinWheelCard({ onSpun }: Props) {
 
   return (
     <>
-      <Pressable style={styles.card} onPress={() => void handleOpen()}>
-        <Text style={styles.emoji}>🎡</Text>
+      <Pressable
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        onPress={() => void handleOpen()}
+      >
         <View style={styles.textWrap}>
-          <Text style={styles.title}>Daily Spin</Text>
-          <Text style={styles.sub}>Free coins, XP & rare unlocks</Text>
+          <Text style={styles.title}>Daily spin</Text>
+          <Text style={styles.sub}>Free coins and XP, once a day</Text>
         </View>
-        <Text style={styles.cta}>SPIN →</Text>
+        <Text style={styles.cta}>Spin</Text>
       </Pressable>
 
       <SpinWheelModal
@@ -50,19 +52,20 @@ export function SpinWheelCard({ onSpun }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: radius.lg,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  emoji: { fontSize: 32 },
-  textWrap: { flex: 1, gap: 2 },
-  title: { color: colors.textPrimary, fontWeight: '900', fontSize: 16 },
-  sub: { color: colors.textSecondary, fontWeight: '600', fontSize: 12 },
-  cta: { color: colors.rewardGold, fontWeight: '900', fontSize: 13 },
+  pressed: { opacity: 0.85 },
+  textWrap: { flex: 1, gap: 1 },
+  title: { color: colors.textPrimary, fontWeight: '600', fontSize: 15 },
+  sub: { color: colors.textMuted, fontSize: 12 },
+  cta: { color: colors.brandBlue, fontWeight: '600', fontSize: 14 },
 });

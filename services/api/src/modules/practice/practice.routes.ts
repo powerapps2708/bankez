@@ -7,8 +7,9 @@ import {
   calculateAnswerReward,
   calculatePracticeSubmitBonuses,
   comboEnabledForSession,
+  HINT_COST_COINS,
 } from '../../engines/economy.engine.js';
-import { awardEconomy } from '../../services/economy.service.js';
+import { awardEconomy, ensureUserLevel, spendCoins } from '../../services/economy.service.js';
 import { updateMasteryForTopic } from '../../services/mastery.service.js';
 import { createWeaknessQuest } from '../../engines/quest.engine.js';
 import {
@@ -35,6 +36,10 @@ const AnswerSchema = z.object({
   timeMs: z.number().int().min(0).optional(),
 });
 
+const HintSchema = z.object({
+  questionId: z.string().uuid(),
+});
+
 interface SessionState {
   sessionType: SessionType;
   questionIds: string[];
@@ -48,10 +53,53 @@ interface SessionState {
   combo: number;
   topicWrongCounts: Record<string, number>;
   finalized: boolean;
+  /** Questions the learner has paid to see a hint for. */
+  hintsUsed?: string[];
+  /** Hinted questions that have already pulled in their follow-up drill. */
+  followUpsGiven?: string[];
 }
 
 function parseSessionState(raw: unknown): SessionState {
-  return raw as SessionState;
+  const state = raw as SessionState;
+  // Sessions created before hints existed have neither array.
+  state.hintsUsed ??= [];
+  state.followUpsGiven ??= [];
+  return state;
+}
+
+/**
+ * After a hint, the learner gets one more question built from the same template
+ * with different numbers, so the method they were just taught gets used while
+ * it is fresh. Returns null when the bank has nothing comparable left.
+ */
+async function pickFollowUpQuestion(question: {
+  id: string;
+  topic: string;
+  subject: string;
+  templateKey: string | null;
+  difficulty: string;
+}, excludeIds: string[]) {
+  const exclude = [...excludeIds, question.id];
+
+  if (question.templateKey) {
+    const sibling = await pickRandomQuestions(
+      prisma,
+      { templateKey: question.templateKey },
+      1,
+      exclude,
+    );
+    if (sibling.length > 0) return sibling[0];
+  }
+
+  // No sibling left from that exact template — stay on the same topic and
+  // difficulty so the drill is still recognisably the same kind of problem.
+  const sameShape = await pickRandomQuestions(
+    prisma,
+    { subject: question.subject, topic: question.topic, difficulty: question.difficulty },
+    1,
+    exclude,
+  );
+  return sameShape[0] ?? null;
 }
 
 export const practiceRoutes: FastifyPluginAsync = async (app) => {
@@ -119,6 +167,8 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
       combo: 0,
       topicWrongCounts: {},
       finalized: false,
+      hintsUsed: [],
+      followUpsGiven: [],
     };
 
     const session = await prisma.gameSession.create({
@@ -135,6 +185,87 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
         sessionId: session.id,
         sessionType: 'practice',
         questions: questions.map(stripQuestionForClient),
+      },
+    });
+  });
+
+  app.post('/practice/session/:id/hint', async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return;
+
+    const { id } = request.params as { id: string };
+    const body = HintSchema.parse(request.body);
+
+    const session = await prisma.gameSession.findFirst({
+      where: { id, userId: auth.sub, completedAt: null },
+    });
+    if (!session) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'SESSION_NOT_FOUND', message: 'Session not found' },
+      });
+    }
+
+    const state = parseSessionState(session.answers);
+    if (state.finalized || !state.questionIds.includes(body.questionId)) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'INVALID_QUESTION', message: 'Question not in session' },
+      });
+    }
+
+    if (state.responses.some((r) => r.questionId === body.questionId)) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'ALREADY_ANSWERED', message: 'Hints are only available before you answer' },
+      });
+    }
+
+    const question = await prisma.question.findUnique({ where: { id: body.questionId } });
+    if (!question?.hint) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NO_HINT', message: 'No hint available for this question' },
+      });
+    }
+
+    // Re-opening a hint the learner already paid for must not charge again.
+    const alreadyBought = state.hintsUsed!.includes(body.questionId);
+    const balanceRow = await ensureUserLevel(prisma, auth.sub);
+    let balance = balanceRow.coinBalance;
+
+    if (!alreadyBought) {
+      const spend = await spendCoins(prisma, {
+        userId: auth.sub,
+        amount: HINT_COST_COINS,
+        source: 'practice_hint',
+        referenceId: session.id,
+      });
+
+      if (!spend.success) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'INSUFFICIENT_COINS',
+            message: `You need ${HINT_COST_COINS} coins for a hint. You have ${spend.balance}.`,
+          },
+        });
+      }
+
+      balance = spend.balance;
+      state.hintsUsed!.push(body.questionId);
+      await prisma.gameSession.update({
+        where: { id: session.id },
+        data: { answers: state as object },
+      });
+    }
+
+    return reply.send({
+      success: true,
+      data: {
+        hint: question.hint,
+        coinsSpent: alreadyBought ? 0 : HINT_COST_COINS,
+        coinBalance: balance,
       },
     });
   });
@@ -234,6 +365,22 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
+    // A hint teaches a method, so the learner immediately gets one more
+    // question of the same shape to apply it to. Only one follow-up per hinted
+    // question, otherwise the session could extend forever.
+    let followUpQuestion = null;
+    if (
+      state.hintsUsed!.includes(body.questionId) &&
+      !state.followUpsGiven!.includes(body.questionId)
+    ) {
+      const followUp = await pickFollowUpQuestion(question, state.questionIds);
+      if (followUp) {
+        state.questionIds.push(followUp.id);
+        state.followUpsGiven!.push(body.questionId);
+        followUpQuestion = stripQuestionForClient(followUp);
+      }
+    }
+
     await prisma.gameSession.update({
       where: { id: session.id },
       data: {
@@ -255,6 +402,7 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
         combo: comboEnabledForSession(state.sessionType) ? reward.combo : undefined,
         comboLabel: reward.comboLabel,
         newQuest,
+        followUpQuestion,
       },
     });
   });

@@ -2,40 +2,48 @@
 
 | Field | Value |
 |---|---|
-| **Version** | 1.0 |
-| **Date** | August 25, 2026 |
+| **Version** | 2.0 |
+| **Date** | September 3, 2026 |
 | **Status** | Active |
 
 ---
 
-## Phase 5 — R3F Starter World (current)
+## Imported — Kenney CC0 (My World 3D)
 
-The weekend MVP **My World** environment in `apps/mobile/components/world3d/game/WorldEnvironment.tsx` uses **100% procedural geometry** built with Three.js primitives (planes, cones, cylinders, spheres, dodecahedra). No external mesh files are bundled.
+| Pack | Models | License | Source |
+|---|---|---|---|
+| **City Kit Suburban** | 40 GLB (21 buildings, 16 props, 3 nature) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Kenney.nl](https://kenney.nl/assets/city-kit-suburban) via [OpenGameArt](https://opengameart.org/content/city-kit-suburban) |
+| **Furniture Kit** | 23 interior items + 120 FBX (Kenney isometric sprites on mobile) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Kenney.nl](https://kenney.nl/assets/furniture-kit) via [OpenGameArt](https://opengameart.org/content/furniture-kit) |
 
-| Asset type | Source | License |
-|---|---|---|
-| Terrain, trees, flowers, rocks, hills, pond, sky | Procedural (in-repo code) | Bankez original — no third-party mesh |
+**Import commands:** `npm run import:world-assets` (outdoor GLB) · `npm run import:furniture-assets` (interior)
 
-Atmosphere uses `@react-three/drei` `Sky` (MIT license — see [drei](https://github.com/pmndrs/drei)).
+**On disk:** `apps/mobile/assets/models/` + auto-generated `manifest.json` and `lib/worldModelRegistry.ts`
+
+Attribution appreciated but not required (CC0).
 
 ---
 
-## Planned — Kenney CC0 (Unity track)
+## Procedural (in-repo)
 
-When GLB packs are imported for the **Unity** renderer, prefer **Kenney** assets under **CC0 1.0**:
+| Asset type | Source |
+|---|---|
+| Character blocky mesh (fallback) | Bankez procedural — Unity rig target Phase 2 |
+| Terrain / sky (R3F) | Procedural code + `@react-three/drei` Sky (MIT) |
 
-| Pack (candidate) | Use | License |
+---
+
+## Planned next imports
+
+| Pack | Use | License |
 |---|---|---|
-| [Nature Kit](https://kenney.nl/assets/nature-kit) | Trees, rocks, grass | CC0 1.0 |
-| [Platformer Kit](https://kenney.nl/assets/platformer-kit) | Props, paths | CC0 1.0 |
-| [Mini Arena](https://kenney.nl/assets/mini-arena) | Arena structures | CC0 1.0 |
-
-**Before importing:** add each pack to this file with download URL, author (Kenney), and CC0 confirmation. Do not commit copyrighted exam content or proprietary reference-game assets.
+| [Kenney Nature Kit](https://kenney.nl/assets/nature-kit) | More trees, rocks | CC0 |
+| [Kenney Mini Arena](https://kenney.nl/assets/mini-arena) | Arena structures | CC0 |
+| [Kenney Animated Characters](https://kenney.nl/assets/animated-characters) | Rigged player | CC0 |
 
 ---
 
 ## Rules
 
-1. **Demo PYQ text** in seed data is synthetic — not copied from real exam papers.
-2. **No scraped** logos, UI, or branded environments from reference games.
-3. **Unity `StreamingAssets`** sample JSON is Bankez-original layout data, not third-party worlds.
+1. **Only CC0 or explicitly licensed** assets in production builds.
+2. **No scraped** reference-game art or exam paper content.
+3. Update this file **before** each new asset pack import.

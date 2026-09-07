@@ -64,25 +64,8 @@ const SKILL_NODES = [
   { subject: 'reasoning', name: 'Data Sufficiency', slug: 'data_sufficiency', sortOrder: 11 },
 ];
 
-const STARTER_COSMETICS = [
-  { category: 'hair', name: 'Short Classic', rarity: 'common', unlockType: 'starter', assetKey: 'hair-01' },
-  { category: 'outfit', name: 'Starter Student', rarity: 'common', unlockType: 'starter', assetKey: 'outfit-starter' },
-  { category: 'face', name: 'Face 01', rarity: 'common', unlockType: 'starter', assetKey: 'face-01' },
-];
-
-const SHOP_COSMETICS = [
-  { category: 'hair', name: 'Neon Spike', rarity: 'rare', unlockType: 'coin', coinPrice: 120, assetKey: 'hair-neon' },
-  { category: 'hair', name: 'Banker Fade', rarity: 'uncommon', unlockType: 'coin', coinPrice: 80, assetKey: 'hair-fade' },
-  { category: 'outfit', name: 'Quant Jacket', rarity: 'rare', unlockType: 'coin', coinPrice: 200, assetKey: 'outfit-quant' },
-  { category: 'outfit', name: 'Exam Warrior', rarity: 'uncommon', unlockType: 'coin', coinPrice: 150, assetKey: 'outfit-warrior' },
-  { category: 'armor', name: 'Bronze Guard', rarity: 'uncommon', unlockType: 'coin', coinPrice: 180, assetKey: 'armor-bronze' },
-  { category: 'armor', name: 'Vault Plate', rarity: 'epic', unlockType: 'coin', coinPrice: 350, assetKey: 'armor-vault' },
-  { category: 'effect', name: 'Coin Sparkle', rarity: 'rare', unlockType: 'coin', coinPrice: 250, assetKey: 'effect-sparkle' },
-  { category: 'frame', name: 'Champion Ring', rarity: 'epic', unlockType: 'coin', coinPrice: 300, assetKey: 'frame-champion' },
-  { category: 'accessory', name: 'Scholar Glasses', rarity: 'common', unlockType: 'coin', coinPrice: 60, assetKey: 'acc-glasses' },
-  { category: 'face', name: 'Face 02', rarity: 'uncommon', unlockType: 'coin', coinPrice: 50, assetKey: 'face-02' },
-  { category: 'face', name: 'Warm Glow', rarity: 'common', unlockType: 'coin', coinPrice: 50, assetKey: 'face-03' },
-];
+import { WORLD_CATALOG } from './world-catalog.js';
+import { STARTER_COSMETICS, SHOP_COSMETICS } from './shop-cosmetics.js';
 
 function shuffleIds(ids: string[]): string[] {
   const arr = [...ids];
@@ -102,9 +85,25 @@ async function clearPyqQuestionDependents(questionIds: string[]) {
 
 async function importPyqCorpus() {
   const existingPyq = await prisma.question.count({ where: { examBody: { not: null } } });
-  if (existingPyq >= PYQ_TOTAL_QUESTIONS) {
+  // Rows written before the corpus rewrite carry no templateKey, and rows from
+  // before hints became worked solutions carry a single-line hint. Counting
+  // alone would let either stale bank survive a reseed, so treat their presence
+  // as a signal that the questions need regenerating.
+  const stale = await prisma.question.count({
+    where: {
+      examBody: { not: null },
+      OR: [{ templateKey: null }, { hint: null }, { NOT: { hint: { contains: '\n' } } }],
+    },
+  });
+  // Reworded explanations or hints leave the bank structurally valid, so the
+  // staleness checks above cannot see them. This flag forces the rebuild.
+  const forced = process.env.FORCE_PYQ_RESEED === '1';
+  if (existingPyq >= PYQ_TOTAL_QUESTIONS && stale === 0 && !forced) {
     console.log(`PYQ bank already seeded (${existingPyq} rows), skipping import.`);
     return existingPyq;
+  }
+  if (stale > 0) {
+    console.log(`Found ${stale} questions from the previous generator — regenerating the bank.`);
   }
 
   const stalePyqIds = (
@@ -126,7 +125,9 @@ async function importPyqCorpus() {
   let imported = 0;
   for (let i = 0; i < drafts.length; i += BATCH) {
     const batch = drafts.slice(i, i + BATCH).map(pyqDraftToDbRow);
-    const result = await prisma.question.createMany({ data: batch, skipDuplicates: true });
+    // SQLite has no skipDuplicates; the generator already de-duplicates on the
+    // same contentHash the column is unique on, so the batch is safe as-is.
+    const result = await prisma.question.createMany({ data: batch });
     imported += result.count;
   }
 
@@ -361,51 +362,7 @@ async function seedGameWorld() {
   }
 }
 
-const BUILDINGS = [
-  // ── LAND: houses & structures ──
-  { slug: 'starter-tent', name: 'Study Tent', category: 'house', zone: 'land', coinPrice: 0, unlockLevel: 1, assetKey: 'bld-tent', emoji: '⛺', width: 2, height: 2, hasInterior: true, interiorWidth: 4, interiorHeight: 4 },
-  { slug: 'starter-house', name: 'Starter House', category: 'house', zone: 'land', coinPrice: 150, unlockLevel: 5, assetKey: 'bld-house', emoji: '🏠', width: 3, height: 3, hasInterior: true, interiorWidth: 5, interiorHeight: 5 },
-  { slug: 'cozy-cottage', name: 'Cozy Cottage', category: 'house', zone: 'land', coinPrice: 280, unlockLevel: 10, assetKey: 'bld-cottage', emoji: '🏡', width: 4, height: 3, hasInterior: true, interiorWidth: 6, interiorHeight: 5 },
-  { slug: 'corner-shop', name: 'Corner Shop', category: 'shop', zone: 'land', coinPrice: 220, unlockLevel: 8, assetKey: 'bld-shop', emoji: '🏪', width: 3, height: 2, hasInterior: true, interiorWidth: 5, interiorHeight: 4 },
-  { slug: 'pet-house', name: 'Pet House', category: 'pet', zone: 'land', coinPrice: 90, unlockLevel: 3, assetKey: 'bld-pethouse', emoji: '🐾', width: 2, height: 2, hasInterior: false },
-  // ── LAND: outdoor decor ──
-  { slug: 'starter-tree', name: 'Focus Tree', category: 'decoration', zone: 'land', coinPrice: 30, unlockLevel: 1, assetKey: 'bld-tree', emoji: '🌳', width: 1, height: 1, hasInterior: false },
-  { slug: 'garden-bench', name: 'Garden Bench', category: 'decoration', zone: 'land', coinPrice: 50, unlockLevel: 1, assetKey: 'bld-bench', emoji: '🪑', width: 1, height: 1, hasInterior: false },
-  { slug: 'stone-path', name: 'Stone Path', category: 'path', zone: 'land', coinPrice: 20, unlockLevel: 1, assetKey: 'bld-path', emoji: '🧱', width: 1, height: 1, hasInterior: false },
-  { slug: 'stone-blocks', name: 'Stone Blocks', category: 'path', zone: 'land', coinPrice: 35, unlockLevel: 2, assetKey: 'bld-stone', emoji: '🪨', width: 1, height: 1, hasInterior: false },
-  { slug: 'marble-path', name: 'Marble Path', category: 'path', zone: 'land', coinPrice: 55, unlockLevel: 5, assetKey: 'bld-marble', emoji: '⬜', width: 1, height: 1, hasInterior: false },
-  { slug: 'flower-bed', name: 'Flower Bed', category: 'garden', zone: 'land', coinPrice: 40, unlockLevel: 2, assetKey: 'bld-flowers', emoji: '🌸', width: 2, height: 1, hasInterior: false },
-  { slug: 'street-lamp', name: 'Street Lamp', category: 'decoration', zone: 'land', coinPrice: 35, unlockLevel: 2, assetKey: 'bld-lamp', emoji: '💡', width: 1, height: 1, hasInterior: false },
-  { slug: 'coin-fountain', name: 'Coin Fountain', category: 'decoration', zone: 'land', coinPrice: 80, unlockLevel: 5, assetKey: 'bld-fountain', emoji: '⛲', width: 2, height: 2, hasInterior: false },
-  { slug: 'word-library', name: 'Word Library', category: 'landmark', zone: 'land', coinPrice: 200, unlockLevel: 10, assetKey: 'bld-library', emoji: '📚', width: 3, height: 2, hasInterior: true, interiorWidth: 5, interiorHeight: 4 },
-  { slug: 'logic-lab', name: 'Logic Lab', category: 'landmark', zone: 'land', coinPrice: 220, unlockLevel: 10, assetKey: 'bld-lab', emoji: '🧪', width: 2, height: 2, hasInterior: true, interiorWidth: 4, interiorHeight: 4 },
-  { slug: 'quant-tower', name: 'Quant Tower', category: 'landmark', zone: 'land', coinPrice: 300, unlockLevel: 15, assetKey: 'bld-tower', emoji: '🗼', width: 2, height: 3, hasInterior: false },
-  { slug: 'knowledge-hall', name: 'Hall of Knowledge', category: 'trophy', zone: 'land', coinPrice: 500, unlockLevel: 25, assetKey: 'bld-hall', emoji: '🏛️', width: 4, height: 2, hasInterior: true, interiorWidth: 6, interiorHeight: 4 },
-  { slug: 'boss-trophy', name: 'Boss Trophy', category: 'trophy', zone: 'land', coinPrice: 180, unlockLevel: 8, assetKey: 'bld-trophy', emoji: '🏆', width: 1, height: 1, hasInterior: false },
-  // ── World decor (same grid — houses, shops, arena pieces, gardens) ──
-  { slug: 'arena-ring', name: 'Arena Ring', category: 'arena', zone: 'land', coinPrice: 0, unlockLevel: 1, assetKey: 'arena-ring', emoji: '🏟️', width: 4, height: 3, hasInterior: false },
-  { slug: 'arena-banner', name: 'Victory Banner', category: 'arena', zone: 'land', coinPrice: 0, unlockLevel: 1, assetKey: 'arena-banner', emoji: '🚩', width: 1, height: 2, hasInterior: false },
-  { slug: 'arena-seats', name: 'Spectator Seats', category: 'arena', zone: 'land', coinPrice: 60, unlockLevel: 3, assetKey: 'arena-seats', emoji: '🪑', width: 2, height: 1, hasInterior: false },
-  { slug: 'arena-torch', name: 'Arena Torch', category: 'arena', zone: 'land', coinPrice: 45, unlockLevel: 2, assetKey: 'arena-torch', emoji: '🔥', width: 1, height: 1, hasInterior: false },
-  { slug: 'arena-podium', name: 'Champion Podium', category: 'arena', zone: 'land', coinPrice: 120, unlockLevel: 6, assetKey: 'arena-podium', emoji: '🥇', width: 2, height: 2, hasInterior: false },
-  { slug: 'arena-gate', name: 'Arena Gate', category: 'arena', zone: 'land', coinPrice: 80, unlockLevel: 4, assetKey: 'arena-gate', emoji: '🚪', width: 2, height: 1, hasInterior: false },
-  // ── INTERIOR items (inside houses & shops) ──
-  { slug: 'interior-welcome', name: 'Welcome Mat', category: 'floor', zone: 'interior', coinPrice: 0, unlockLevel: 1, assetKey: 'int-welcome', emoji: '🟩', width: 2, height: 1, hasInterior: false },
-  { slug: 'interior-bed', name: 'Cozy Bed', category: 'furniture', zone: 'interior', coinPrice: 40, unlockLevel: 1, assetKey: 'int-bed', emoji: '🛏️', width: 2, height: 1, hasInterior: false },
-  { slug: 'interior-desk', name: 'Study Desk', category: 'furniture', zone: 'interior', coinPrice: 35, unlockLevel: 1, assetKey: 'int-desk', emoji: '🪑', width: 2, height: 1, hasInterior: false },
-  { slug: 'interior-chair', name: 'Chair', category: 'furniture', zone: 'interior', coinPrice: 15, unlockLevel: 1, assetKey: 'int-chair', emoji: '💺', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-rug', name: 'Warm Rug', category: 'floor', zone: 'interior', coinPrice: 25, unlockLevel: 1, assetKey: 'int-rug', emoji: '🟫', width: 2, height: 2, hasInterior: false },
-  { slug: 'interior-lamp', name: 'Table Lamp', category: 'light', zone: 'interior', coinPrice: 20, unlockLevel: 1, assetKey: 'int-lamp', emoji: '🪔', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-painting', name: 'Wall Painting', category: 'art', zone: 'interior', coinPrice: 55, unlockLevel: 3, assetKey: 'int-painting', emoji: '🖼️', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-paint-set', name: 'Paint & Brush Set', category: 'art', zone: 'interior', coinPrice: 30, unlockLevel: 2, assetKey: 'int-paint', emoji: '🎨', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-marble-floor', name: 'Marble Floor Tile', category: 'floor', zone: 'interior', coinPrice: 65, unlockLevel: 5, assetKey: 'int-marble', emoji: '◻️', width: 2, height: 2, hasInterior: false },
-  { slug: 'interior-bookshelf', name: 'Bookshelf', category: 'furniture', zone: 'interior', coinPrice: 50, unlockLevel: 2, assetKey: 'int-shelf', emoji: '📚', width: 1, height: 2, hasInterior: false },
-  { slug: 'interior-plant', name: 'House Plant', category: 'decoration', zone: 'interior', coinPrice: 18, unlockLevel: 1, assetKey: 'int-plant', emoji: '🪴', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-pet-cat', name: 'Cat', category: 'pet', zone: 'interior', coinPrice: 70, unlockLevel: 4, assetKey: 'int-cat', emoji: '🐱', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-pet-dog', name: 'Dog', category: 'pet', zone: 'interior', coinPrice: 70, unlockLevel: 4, assetKey: 'int-dog', emoji: '🐶', width: 1, height: 1, hasInterior: false },
-  { slug: 'interior-shop-counter', name: 'Shop Counter', category: 'shop', zone: 'interior', coinPrice: 90, unlockLevel: 8, assetKey: 'int-counter', emoji: '🛒', width: 2, height: 1, hasInterior: false },
-  { slug: 'interior-npc-greeter', name: 'Friendly Greeter', category: 'npc', zone: 'interior', coinPrice: 100, unlockLevel: 6, assetKey: 'int-npc', emoji: '🧑‍💼', width: 1, height: 1, hasInterior: false },
-];
+const BUILDINGS = WORLD_CATALOG;
 
 async function seedBuildings() {
   for (const b of BUILDINGS) {

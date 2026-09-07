@@ -1,19 +1,26 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { SessionResultsScreen } from '@/components/session/SessionResultsScreen';
+import { FEATURES } from '@/constants/featureFlags';
 import { useRewardStore } from '@/stores/rewardStore';
 
 export default function ResultsRoute() {
   const results = useRewardStore((s) => s.lastResults);
   const clearResults = useRewardStore((s) => s.clearResults);
 
+  useEffect(() => {
+    if (!results) {
+      router.replace('/(tabs)');
+    }
+  }, [results]);
+
   if (!results) {
-    router.replace('/(tabs)');
     return null;
   }
 
   function goHome() {
     clearResults();
-    if (results.sessionType === 'arena') {
+    if (FEATURES.arena && results.sessionType === 'arena') {
       router.replace('/arena');
       return;
     }
@@ -29,7 +36,11 @@ export default function ResultsRoute() {
     <SessionResultsScreen
       results={results}
       onContinue={goHome}
-      onMyWorld={results.sessionType !== 'exam' && results.sessionType !== 'arena' ? goMyWorld : undefined}
+      onMyWorld={
+        FEATURES.myWorld && results.sessionType !== 'exam' && results.sessionType !== 'arena'
+          ? goMyWorld
+          : undefined
+      }
     />
   );
 }

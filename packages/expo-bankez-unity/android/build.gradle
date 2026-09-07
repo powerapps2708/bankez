@@ -33,7 +33,7 @@ dependencies {
   implementation "com.facebook.react:react-android"
   implementation "org.jetbrains.kotlin:kotlin-stdlib"
 
-  def unityLibrary = file("${rootProject.projectDir}/../packages/expo-bankez-unity/android/unityLibrary")
+  def unityLibrary = file("${projectDir}/unityLibrary")
   if (unityLibrary.exists()) {
     implementation project(":unityLibrary")
   }

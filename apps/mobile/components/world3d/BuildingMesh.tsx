@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BuildingGlb } from '@/components/world3d/BuildingGlb';
 import type { WorldPlacement } from '@/types';
 import { gridToWorld, TILE } from '@/components/world3d/worldCoords';
 
@@ -268,6 +269,8 @@ export function BuildingMesh({ placement, gridWidth, gridHeight, ghost, ghostVal
   const w = placement.building.width * TILE;
   const d = placement.building.height * TILE;
   const { slug, category } = placement.building;
+  const modelGlb = placement.building.modelGlb;
+  const footprint = Math.max(w, d);
 
   if (category === 'path') {
     return (
@@ -291,7 +294,13 @@ export function BuildingMesh({ placement, gridWidth, gridHeight, ghost, ghostVal
           />
         </mesh>
       ) : null}
-      <ProceduralBuilding slug={slug} category={category} w={w} d={d} ghost={ghost} />
+      {modelGlb && !ghost ? (
+        <group position={[w / 2 - TILE / 2, 0, d / 2 - TILE / 2]}>
+          <BuildingGlb modelGlb={modelGlb} footprint={footprint} ghost={ghost} />
+        </group>
+      ) : (
+        <ProceduralBuilding slug={slug} category={category} w={w} d={d} ghost={ghost} />
+      )}
     </group>
   );
 }

@@ -113,11 +113,11 @@ export function GameHUD({
 
         {nearEnter ? (
           <Pressable
-            style={[styles.actionBtn, styles.actionBtnHighlight]}
+            style={[styles.actionBtn, styles.actionBtnHighlight, styles.enterBtnLarge]}
             onPress={() => onEnterBuilding(nearEnter)}
           >
             <Text style={styles.actionIcon}>{nearEnter.building.emoji}</Text>
-            <Text style={styles.actionLabel}>Enter</Text>
+            <Text style={styles.actionLabel}>ENTER {nearEnter.building.name.toUpperCase()}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -233,6 +233,7 @@ const styles = StyleSheet.create({
   },
   actionBtnActive: { borderColor: colors.neonCyan, backgroundColor: 'rgba(6,182,212,0.15)' },
   actionBtnHighlight: { borderColor: colors.rewardGold, backgroundColor: 'rgba(251,191,36,0.12)' },
+  enterBtnLarge: { minWidth: 120, paddingHorizontal: 18 },
   actionIcon: { fontSize: 18 },
   actionLabel: { color: '#fff', fontWeight: '800', fontSize: 10, marginTop: 2 },
   controlsRow: {

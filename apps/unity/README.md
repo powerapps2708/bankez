@@ -43,6 +43,8 @@ React Native sends JSON messages (see `packages/game-bridge`):
 | `LOAD_WORLD` | Full `UnityWorldSnapshot` |
 | `PATCH_WORLD` | Partial update after build |
 | `SET_BUILD_MODE` | Toggle placement mode |
+| `SET_TOUCH_INPUT` | Virtual joystick + camera drag |
+| `SET_ACTION_INPUT` | Jump / interact / sit / emote buttons |
 | `PAUSE` / `RESUME` | App lifecycle |
 
 | Unity → RN | Purpose |
@@ -68,9 +70,11 @@ Export produces `unityLibrary/` consumed by `packages/expo-bankez-unity/android`
 
 ## Art pipeline
 
-- Models: Blender → FBX → Unity prefabs
-- Catalog slugs map to `assetKey` in `BuildingCatalog`
-- Use Addressables (Phase 2b) for streaming
+- **Kenney CC0 (world):** `npm run import:world-assets` → mobile GLBs; `npm run import:kenney-unity` → Unity FBX
+- Unity batchmode: **Bankez → Phase 2 → Import Kenney Prefabs** (or auto via `npm run unity:export:android`)
+- Catalog sync: `npm run sync:unity-catalog` → `StreamingAssets/world-catalog.json` → GameDatabase
+- Models: Blender → FBX → Unity prefabs in `Resources/Bankez/Kenney/`
+- Catalog slugs map to `assetKey` + `modelGlb` in `world-catalog.ts`
 
 ## Related docs
 

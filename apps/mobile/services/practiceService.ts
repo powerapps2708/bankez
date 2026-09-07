@@ -2,9 +2,9 @@ import { apiRequest, ApiError } from '@/services/apiClient';
 import { enqueueOfflineRequest, isNetworkError } from '@/utils/offlineQueue';
 import type {
   AnswerFeedback,
+  HintResult,
   PracticeSessionStart,
   Question,
-  SessionType,
   Subject,
 } from '@/types';
 
@@ -43,6 +43,19 @@ export async function submitPracticeAnswer(
     method: 'POST',
     token,
     body: { questionId, selectedOption },
+  });
+}
+
+/** Spends coins to reveal the method hint for a question the learner is stuck on. */
+export async function buyHint(
+  token: string,
+  sessionId: string,
+  questionId: string,
+): Promise<HintResult> {
+  return apiRequest<HintResult>(`/practice/session/${sessionId}/hint`, {
+    method: 'POST',
+    token,
+    body: { questionId },
   });
 }
 

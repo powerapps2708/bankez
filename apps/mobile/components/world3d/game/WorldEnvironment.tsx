@@ -1,7 +1,11 @@
 import { Sky } from '@react-three/drei';
 import { useMemo } from 'react';
+import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { TILE } from '@/components/world3d/worldCoords';
+
+const IS_WEB = Platform.OS === 'web';
+const USE_SHADOWS = IS_WEB;
 
 type Props = {
   gridWidth: number;
@@ -62,7 +66,7 @@ function TerrainMesh({ size, flatRadius }: { size: number; flatRadius: number })
   }, [size, flatRadius]);
 
   return (
-    <mesh receiveShadow castShadow geometry={geometry} position={[0, -0.03, 0]}>
+    <mesh receiveShadow={USE_SHADOWS} castShadow={USE_SHADOWS} geometry={geometry} position={[0, -0.03, 0]}>
       <meshStandardMaterial vertexColors roughness={0.94} metalness={0.01} />
     </mesh>
   );
@@ -89,20 +93,20 @@ function StylizedTree({
 
   return (
     <group position={[x, groundY, z]} scale={scale}>
-      <mesh castShadow position={[0, trunkH * 0.45, 0]}>
+      <mesh castShadow={USE_SHADOWS} position={[0, trunkH * 0.45, 0]}>
         <cylinderGeometry args={[trunkR * 0.75, trunkR, trunkH, 7]} />
         <meshStandardMaterial color="#6b4423" roughness={0.96} />
       </mesh>
-      <mesh castShadow position={[0, trunkH + 0.35 * scale, 0]}>
+      <mesh castShadow={USE_SHADOWS} position={[0, trunkH + 0.35 * scale, 0]}>
         <coneGeometry args={[0.62 * scale, 0.95 * scale, 8]} />
         <meshStandardMaterial color={foliage} roughness={0.88} />
       </mesh>
-      <mesh castShadow position={[0, trunkH + 0.75 * scale, 0]}>
+      <mesh castShadow={USE_SHADOWS} position={[0, trunkH + 0.75 * scale, 0]}>
         <coneGeometry args={[0.48 * scale, 0.72 * scale, 8]} />
         <meshStandardMaterial color={foliage2} roughness={0.86} />
       </mesh>
       {variant % 4 === 0 ? (
-        <mesh castShadow position={[0, trunkH + 1.05 * scale, 0]}>
+        <mesh castShadow={USE_SHADOWS} position={[0, trunkH + 1.05 * scale, 0]}>
           <coneGeometry args={[0.3 * scale, 0.45 * scale, 7]} />
           <meshStandardMaterial color="#7ee08a" roughness={0.84} />
         </mesh>
@@ -178,7 +182,7 @@ function Rock({
 }) {
   const y = terrainHeight(x, z, flatRadius, 0.55) + 0.04 * scale;
   return (
-    <mesh castShadow position={[x, y, z]} rotation={[0.2, rot, 0.15]} scale={scale}>
+    <mesh castShadow={USE_SHADOWS} position={[x, y, z]} rotation={[0.2, rot, 0.15]} scale={scale}>
       <dodecahedronGeometry args={[0.22, 0]} />
       <meshStandardMaterial color={tint} roughness={0.98} flatShading />
     </mesh>
@@ -187,7 +191,7 @@ function Rock({
 
 function DistantHill({ x, z, radius, height, color }: { x: number; z: number; radius: number; height: number; color: string }) {
   return (
-    <mesh position={[x, height * 0.35 - 0.2, z]} receiveShadow>
+    <mesh position={[x, height * 0.35 - 0.2, z]} receiveShadow={USE_SHADOWS}>
       <sphereGeometry args={[radius, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.1]} />
       <meshStandardMaterial color={color} roughness={0.97} />
     </mesh>
@@ -198,7 +202,7 @@ function Pond({ x, z, radius, flatRadius }: { x: number; z: number; radius: numb
   const y = terrainHeight(x, z, flatRadius, 0.55) + 0.02;
   return (
     <group position={[x, y, z]}>
-      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh receiveShadow={USE_SHADOWS} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[radius, 40]} />
         <meshStandardMaterial
           color="#5ec4e8"
@@ -290,27 +294,29 @@ export function WorldEnvironment({ gridWidth, gridHeight }: Props) {
 
   return (
     <>
-      <Sky
-        distance={450000}
-        sunPosition={[80, 28, 40]}
-        inclination={0.52}
-        azimuth={0.22}
-        turbidity={6}
-        rayleigh={1.2}
-        mieCoefficient={0.004}
-        mieDirectionalG={0.75}
-      />
+      {IS_WEB ? (
+        <Sky
+          distance={450000}
+          sunPosition={[80, 28, 40]}
+          inclination={0.52}
+          azimuth={0.22}
+          turbidity={6}
+          rayleigh={1.2}
+          mieCoefficient={0.004}
+          mieDirectionalG={0.75}
+        />
+      ) : null}
       <color attach="background" args={['#8fd4ff']} />
-      <fog attach="fog" args={['#b8dff5', size * 0.55, size * 2.1]} />
+      {IS_WEB ? <fog attach="fog" args={['#b8dff5', size * 0.55, size * 2.1]} /> : null}
 
       <hemisphereLight args={['#e8f6ff', '#6a9e58', 0.55]} />
       <ambientLight intensity={0.28} color="#fff8ee" />
       <directionalLight
-        castShadow
+        castShadow={USE_SHADOWS}
         intensity={1.25}
         color="#fff4dc"
         position={[18, 26, 12]}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={USE_SHADOWS ? [1024, 1024] : undefined}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
         shadow-camera-far={90}
@@ -342,7 +348,7 @@ export function WorldEnvironment({ gridWidth, gridHeight }: Props) {
       ))}
 
       {/* Warm plot edge ring — subtle premium framing */}
-      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
+      <mesh receiveShadow={USE_SHADOWS} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
         <ringGeometry args={[flatRadius * 0.92, flatRadius * 1.02, 64]} />
         <meshStandardMaterial color="#8ed46a" roughness={0.96} transparent opacity={0.35} />
       </mesh>
@@ -366,14 +372,14 @@ export function GroundPlane({
 
   return (
     <mesh
-      receiveShadow
+      receiveShadow={USE_SHADOWS}
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, 0.012, 0]}
-      onPointerMove={(e) => {
+      onPointerMove={(e: { stopPropagation: () => void; point: THREE.Vector3 }) => {
         e.stopPropagation();
         onPointerMove?.(e.point);
       }}
-      onPointerDown={(e) => {
+      onPointerDown={(e: { stopPropagation: () => void; point: THREE.Vector3 }) => {
         e.stopPropagation();
         onPointerDown?.(e.point);
       }}

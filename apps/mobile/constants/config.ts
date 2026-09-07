@@ -7,4 +7,5 @@ export const config = {
   homeStaleTimeMs: 60_000,
   authTokenKey: 'bankez.auth.token',
   authUserKey: 'bankez.auth.user',
+  lastNameKey: 'bankez.auth.lastName',
 } as const;

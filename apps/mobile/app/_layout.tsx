@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, LogBox, StyleSheet, View } from 'react-native';
 import { SplashScreen } from '@/components/ui/SplashScreen';
 import { colors } from '@/constants/colors';
 import { useAuthStore } from '@/stores/authStore';
@@ -15,6 +15,13 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+LogBox.ignoreLogs([
+  'Unable to activate keep awake',
+  'THREE.GLTFLoader',
+  "Couldn't load texture",
+  'Multiple instances of Three.js',
+]);
 
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
@@ -35,8 +42,8 @@ export default function RootLayout() {
   if (!hydrated) {
     return (
       <View style={styles.boot}>
-        <ActivityIndicator color={colors.neonCyan} size="large" />
-        <StatusBar style="light" />
+        <ActivityIndicator color={colors.textMuted} size="large" />
+        <StatusBar style="dark" />
       </View>
     );
   }
@@ -46,8 +53,7 @@ export default function RootLayout() {
       {!splashDone ? <SplashScreen onDone={() => setSplashDone(true)} /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)/login" />
-        <Stack.Screen name="(auth)/onboarding" />
+        <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="session" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="results" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
@@ -55,11 +61,11 @@ export default function RootLayout() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="bookmarks" />
         <Stack.Screen name="locker" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="my-world" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="my-world" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="world-room/[layoutId]" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="arena" />
       </Stack>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
     </QueryClientProvider>
   );
 }

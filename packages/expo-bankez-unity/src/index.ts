@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import type { RnToUnityMessage, UnityToRnMessage } from '@bankez/game-bridge';
 import { decodeBridgeMessage, encodeBridgeMessage } from '@bankez/game-bridge';
 import {
-  NativeEventEmitter,
+  DeviceEventEmitter,
   NativeModules,
   Platform,
   requireNativeComponent,
@@ -13,13 +13,10 @@ import {
 type BankezUnityModule = {
   isAvailableSync?: () => boolean;
   postMessage?: (json: string) => void;
+  lockOrientation?: (mode: string) => void;
 };
 
 const NativeUnity: BankezUnityModule | undefined = NativeModules.BankezUnity;
-const unityEmitter =
-  Platform.OS === 'android' && NativeUnity
-    ? new NativeEventEmitter(NativeModules.BankezUnity)
-    : null;
 
 /** True when Unity android library is linked into the dev client build. */
 export function isUnityNativeAvailable(): boolean {
@@ -28,6 +25,15 @@ export function isUnityNativeAvailable(): boolean {
     return NativeUnity?.isAvailableSync?.() === true;
   } catch {
     return false;
+  }
+}
+
+export function lockScreenOrientation(mode: 'portrait' | 'landscape'): void {
+  if (Platform.OS !== 'android') return;
+  try {
+    NativeUnity?.lockOrientation?.(mode);
+  } catch {
+    // Orientation lock is best-effort on stub / web.
   }
 }
 
@@ -45,17 +51,30 @@ export type UnityViewProps = ViewProps & {
   onUnityMessage?: (message: UnityToRnMessage) => void;
 };
 
-/** Native Unity view — only renders when library is linked; otherwise null. */
-export const BankezUnityView: ComponentType<UnityViewProps> | null =
-  isUnityNativeAvailable()
-    ? requireNativeComponent<UnityViewProps>('BankezUnityView')
-    : null;
+const UNITY_VIEW_NAME = 'BankezUnityView';
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __bankezUnityView: ComponentType<UnityViewProps> | undefined;
+}
+
+/** Native Unity view — cached so Fast Refresh does not double-register. */
+function resolveUnityView(): ComponentType<UnityViewProps> | null {
+  if (Platform.OS !== 'android') return null;
+  if (!NativeUnity) return null;
+  if (!global.__bankezUnityView) {
+    global.__bankezUnityView = requireNativeComponent<UnityViewProps>(UNITY_VIEW_NAME);
+  }
+  return global.__bankezUnityView;
+}
+
+export const BankezUnityView: ComponentType<UnityViewProps> | null = resolveUnityView();
 
 /** Subscribe to Unity → RN bridge messages. */
 export function useUnityMessages(handler: (message: UnityToRnMessage) => void): void {
   useEffect(() => {
-    if (!unityEmitter) return;
-    const sub = unityEmitter.addListener('BankezUnityMessage', (json: string) => {
+    if (Platform.OS !== 'android') return;
+    const sub = DeviceEventEmitter.addListener('BankezUnityMessage', (json: string) => {
       try {
         const msg = decodeBridgeMessage(json);
         if (msg) handler(msg as UnityToRnMessage);

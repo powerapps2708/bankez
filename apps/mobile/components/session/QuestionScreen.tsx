@@ -1,5 +1,16 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, radius } from '@/constants/colors';
+import { Scratchpad } from './Scratchpad';
 import type { Question, SessionType } from '@/types';
 
 type Props = {
@@ -21,6 +32,13 @@ type Props = {
   onToggleBookmark?: () => void;
   onSelect: (option: number) => void;
   onNext: () => void;
+  /** Hint text once bought, so it stays visible if the learner scrolls away. */
+  hint?: string | null;
+  hintCost?: number;
+  hintPending?: boolean;
+  onBuyHint?: () => void;
+  /** Set when this question was added because a hint was bought on the last one. */
+  isFollowUp?: boolean;
 };
 
 export function QuestionScreen({
@@ -36,94 +54,216 @@ export function QuestionScreen({
   onToggleBookmark,
   onSelect,
   onNext,
+  hint,
+  hintCost,
+  hintPending,
+  onBuyHint,
+  isFollowUp,
 }: Props) {
+  const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
+  const [padOpen, setPadOpen] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSelected(null);
+  }, [question.id]);
+
   const showCombo = sessionType === 'mission' || sessionType === 'quest' || sessionType === 'game';
   const examMode = sessionType === 'exam';
-  const bg = examMode ? colors.surfaceLight : colors.background;
-  const textColor = examMode ? '#111827' : colors.textPrimary;
+  const progress = ((index + 1) / Math.max(total, 1)) * 100;
+  const padHeight = Math.round(Math.min(340, Math.max(190, screenHeight * 0.36)));
+
+  // Locks after the first tap: feedback arrives asynchronously, and without
+  // this a second tap in that window submits the same question twice.
+  function handleSelect(option: number) {
+    if (feedback || selected !== null) return;
+    setSelected(option);
+    onSelect(option);
+  }
 
   return (
-    <View style={[styles.container, { backgroundColor: bg }]}>
-      <View style={styles.header}>
-        <Text style={[styles.progress, { color: examMode ? '#6B7280' : colors.textSecondary }]}>
-          {index + 1} / {total}
-        </Text>
-        {!examMode && onToggleBookmark ? (
-          <Pressable onPress={onToggleBookmark} hitSlop={8} style={styles.bookmarkBtn}>
-            <Text style={styles.bookmarkIcon}>{bookmarked ? '★' : '☆'}</Text>
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.headerRow}>
+          <Text style={styles.progressText}>
+            {index + 1} / {total}
+          </Text>
+
+          <View style={styles.headerRight}>
+            {showCombo && comboLabel ? (
+              <Text style={styles.combo}>
+                {comboLabel} · {combo ?? 0}
+              </Text>
+            ) : null}
+            {examMode && timerSeconds != null ? (
+              <Text style={[styles.timer, timerSeconds < 60 && styles.timerUrgent]}>
+                {formatTime(timerSeconds)}
+              </Text>
+            ) : null}
+            {!examMode && onToggleBookmark ? (
+              <Pressable onPress={onToggleBookmark} hitSlop={10} style={styles.iconBtn}>
+                <Ionicons
+                  name={bookmarked ? 'bookmark' : 'bookmark-outline'}
+                  size={19}
+                  color={bookmarked ? colors.brandBlue : colors.textMuted}
+                />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${progress}%` }]} />
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.tagRow}>
+          {isFollowUp ? (
+            <View style={[styles.tag, styles.tagAccent]}>
+              <Ionicons name="repeat" size={12} color={colors.brandBlue} />
+              <Text style={[styles.tagText, styles.tagTextAccent]}>Same method, new numbers</Text>
+            </View>
+          ) : null}
+          {question.pyqSource ? (
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>{question.pyqSource}</Text>
+            </View>
+          ) : question.questionKind === 'demo' ? (
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Demo question</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <Text style={styles.question}>{question.questionText}</Text>
+
+        {hint ? (
+          <View style={styles.hintCard}>
+            <View style={styles.hintHead}>
+              <Ionicons name="bulb" size={15} color={colors.rewardGold} />
+              <Text style={styles.hintTitle}>Solved step by step</Text>
+            </View>
+            {hint
+              .split('\n')
+              .map((step) => step.trim())
+              .filter(Boolean)
+              .map((step, i) => (
+                <View key={i} style={styles.hintStep}>
+                  <View style={styles.hintStepNum}>
+                    <Text style={styles.hintStepNumText}>{i + 1}</Text>
+                  </View>
+                  <Text style={styles.hintBody}>{step}</Text>
+                </View>
+              ))}
+          </View>
+        ) : null}
+
+        <View style={styles.options}>
+          {question.options.map((option, i) => {
+            const isCorrectOption = Boolean(feedback) && feedback?.correctAnswer === i;
+            const isWrongSelection = Boolean(feedback) && !feedback?.isCorrect && selected === i;
+
+            return (
+              <Pressable
+                key={i}
+                disabled={Boolean(feedback) || selected !== null}
+                onPress={() => handleSelect(i)}
+                style={({ pressed }) => [
+                  styles.option,
+                  pressed && !feedback && styles.optionPressed,
+                  !feedback && selected === i && styles.optionSelected,
+                  isCorrectOption && styles.optionCorrect,
+                  isWrongSelection && styles.optionWrong,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.bullet,
+                    isCorrectOption && styles.bulletCorrect,
+                    isWrongSelection && styles.bulletWrong,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.bulletText,
+                      (isCorrectOption || isWrongSelection) && styles.bulletTextOn,
+                    ]}
+                  >
+                    {String.fromCharCode(65 + i)}
+                  </Text>
+                </View>
+                <Text style={styles.optionText}>{option}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {onBuyHint && question.hasHint && !hint && !feedback ? (
+          <Pressable
+            onPress={onBuyHint}
+            disabled={hintPending}
+            style={({ pressed }) => [styles.hintBtn, (pressed || hintPending) && styles.pressed]}
+          >
+            <Ionicons name="bulb-outline" size={16} color={colors.textSecondary} />
+            <Text style={styles.hintBtnLabel}>
+              {hintPending ? 'Unlocking…' : 'Stuck? Show the worked solution'}
+            </Text>
+            <View style={styles.hintPrice}>
+              <Ionicons name="server" size={11} color={colors.rewardGold} />
+              <Text style={styles.hintPriceText}>{hintCost ?? 15}</Text>
+            </View>
           </Pressable>
         ) : null}
-        {examMode && timerSeconds != null ? (
-          <Text style={[styles.timer, timerSeconds < 60 && styles.timerUrgent]}>
-            ⏱ {formatTime(timerSeconds)}
-          </Text>
+
+        {feedback ? (
+          <View style={styles.feedback}>
+            <Text style={feedback.isCorrect ? styles.correct : styles.wrong}>
+              {feedback.isCorrect ? 'Correct' : 'Not quite'}
+              {!examMode && feedback.coinsEarned > 0 ? `  ·  +${feedback.coinsEarned} coins` : ''}
+            </Text>
+            {feedback.explanation ? (
+              <Text style={styles.explanation}>{feedback.explanation}</Text>
+            ) : null}
+          </View>
         ) : null}
-        {showCombo && comboLabel ? (
-          <Text style={styles.combo}>{comboLabel} · {combo ?? 0}</Text>
-        ) : null}
-      </View>
+      </ScrollView>
 
-      <Text style={[styles.question, { color: textColor }]}>{question.questionText}</Text>
-
-      {question.pyqSource ? (
-        <View style={styles.pyqBadge}>
-          <Text style={styles.pyqBadgeLabel}>Previous Year Question</Text>
-          <Text style={styles.pyqBadgeSource}>{question.pyqSource}</Text>
-        </View>
-      ) : null}
-
-      {question.questionKind === 'demo' ? (
-        <View style={styles.demoBadge}>
-          <Text style={styles.demoBadgeLabel}>Practice Question</Text>
-          <Text style={styles.demoBadgeSub}>Demo format — not an actual exam paper item</Text>
-        </View>
-      ) : null}
-
-      {question.questionKind === 'practice' && !question.pyqSource ? (
-        <View style={styles.practiceBadge}>
-          <Text style={styles.practiceBadgeLabel}>Practice Question</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.options}>
-        {question.options.map((option, i) => {
-          const selected = feedback !== null && feedback !== undefined;
-          const isCorrectOption = feedback?.correctAnswer === i;
-          const isWrongSelection = feedback && !feedback.isCorrect && feedback.correctAnswer !== i;
-
-          return (
-            <Pressable
-              key={i}
-              disabled={Boolean(feedback)}
-              onPress={() => onSelect(i)}
-              style={[
-                styles.option,
-                examMode && styles.optionExam,
-                feedback && isCorrectOption && styles.optionCorrect,
-                feedback && isWrongSelection && styles.optionWrong,
-              ]}
-            >
-              <Text style={[styles.optionText, examMode && { color: '#111827' }]}>
-                {String.fromCharCode(65 + i)}. {option}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {padOpen ? (
+        <Scratchpad
+          key={question.id}
+          height={padHeight}
+          bottomInset={feedback ? 0 : insets.bottom}
+          onClose={() => setPadOpen(false)}
+        />
+      ) : (
+        <Pressable
+          onPress={() => setPadOpen(true)}
+          accessibilityLabel="Open rough work"
+          style={({ pressed }) => [
+            styles.roughBar,
+            !feedback && { paddingBottom: Math.max(insets.bottom, 10) + 10 },
+            pressed && styles.roughBarPressed,
+          ]}
+        >
+          <Ionicons name="create-outline" size={17} color={colors.textSecondary} />
+          <Text style={styles.roughLabel}>Rough work</Text>
+          <Ionicons name="chevron-up" size={16} color={colors.textMuted} />
+        </Pressable>
+      )}
 
       {feedback ? (
-        <View style={styles.feedback}>
-          <Text style={feedback.isCorrect ? styles.correct : styles.wrong}>
-            {feedback.isCorrect ? 'Correct!' : 'Not quite'}
-          </Text>
-          {feedback.explanation ? (
-            <Text style={styles.explanation}>{feedback.explanation}</Text>
-          ) : null}
-          {!examMode && feedback.coinsEarned > 0 ? (
-            <Text style={styles.reward}>+{feedback.coinsEarned} 🪙</Text>
-          ) : null}
-          <Pressable style={styles.nextBtn} onPress={onNext}>
-            <Text style={styles.nextLabel}>{index + 1 >= total ? 'FINISH' : 'NEXT'}</Text>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Pressable
+            style={({ pressed }) => [styles.nextBtn, pressed && styles.pressed]}
+            onPress={onNext}
+          >
+            <Text style={styles.nextLabel}>{index + 1 >= total ? 'Finish' : 'Next'}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -138,162 +278,149 @@ function formatTime(seconds: number): string {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    paddingTop: 56,
-    gap: 20,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  progress: {
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  combo: {
-    color: colors.rewardGold,
-    fontWeight: '800',
-  },
-  bookmarkBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  bookmarkIcon: {
-    color: colors.rewardGold,
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  timer: {
-    color: '#374151',
-    fontWeight: '800',
-    fontSize: 16,
-  },
-  timerUrgent: {
-    color: colors.errorSoft,
-  },
-  question: {
-    fontSize: 20,
-    fontWeight: '700',
-    lineHeight: 28,
-  },
-  pyqBadge: {
-    backgroundColor: 'rgba(59, 130, 246, 0.12)',
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(59, 130, 246, 0.25)',
-    gap: 2,
-  },
-  pyqBadgeLabel: {
-    color: colors.brandBlue,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  pyqBadgeSource: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  demoBadge: {
-    backgroundColor: 'rgba(251, 191, 36, 0.12)',
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.3)',
-    gap: 2,
-  },
-  demoBadgeLabel: {
-    color: colors.rewardGold,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  demoBadgeSub: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  practiceBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 8,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
-  practiceBadgeLabel: {
-    color: colors.textSecondary,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  options: {
+    paddingHorizontal: 14,
+    paddingBottom: 10,
     gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
-  option: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  progressText: { color: colors.textMuted, fontSize: 13, fontWeight: '500' },
+  combo: { color: colors.rewardGold, fontWeight: '600', fontSize: 13 },
+  timer: { color: colors.textPrimary, fontWeight: '600', fontSize: 15 },
+  timerUrgent: { color: colors.errorSoft },
+  iconBtn: { padding: 2 },
+  track: {
+    height: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.divider,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', backgroundColor: colors.brandBlue },
+  body: { paddingHorizontal: 14, paddingTop: 16, paddingBottom: 24, gap: 16 },
+  tag: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  optionExam: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E5E7EB',
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tagAccent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.brandTint,
+    borderColor: colors.brandBlue,
   },
-  optionCorrect: {
-    borderColor: colors.successGreen,
-    backgroundColor: 'rgba(0,200,150,0.15)',
+  tagText: { color: colors.textMuted, fontSize: 11, fontWeight: '500' },
+  tagTextAccent: { color: colors.brandBlue, fontWeight: '600' },
+  hintCard: {
+    gap: 7,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.rewardGold,
   },
-  optionWrong: {
-    borderColor: colors.errorSoft,
+  hintHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  hintTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
+  hintStep: { flexDirection: 'row', gap: 9, alignItems: 'flex-start' },
+  hintStepNum: {
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    marginTop: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.rewardGold,
   },
-  optionText: {
-    color: colors.textPrimary,
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  feedback: {
+  hintStepNumText: { color: colors.bgDeep, fontSize: 11, fontWeight: '700' },
+  hintBody: { flex: 1, color: colors.textSecondary, fontSize: 14, lineHeight: 21 },
+  hintBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    marginTop: 'auto',
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    borderStyle: 'dashed',
+    paddingVertical: 11,
+    paddingHorizontal: 12,
   },
-  correct: {
-    color: colors.successGreen,
-    fontWeight: '800',
-    fontSize: 18,
+  hintBtnLabel: { flex: 1, color: colors.textSecondary, fontSize: 14, fontWeight: '500' },
+  hintPrice: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  hintPriceText: { color: colors.rewardGold, fontSize: 13, fontWeight: '700' },
+  question: { color: colors.textPrimary, fontSize: 18, fontWeight: '500', lineHeight: 26 },
+  options: { gap: 8 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
-  wrong: {
-    color: colors.errorSoft,
-    fontWeight: '800',
-    fontSize: 18,
+  optionPressed: { backgroundColor: colors.surface },
+  optionSelected: { borderColor: colors.brandBlue, backgroundColor: colors.brandTint },
+  optionCorrect: { borderColor: colors.successGreen, backgroundColor: colors.successTint },
+  optionWrong: { borderColor: colors.errorSoft, backgroundColor: colors.errorTint },
+  bullet: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  explanation: {
-    color: colors.textSecondary,
-    lineHeight: 20,
+  bulletCorrect: { backgroundColor: colors.successGreen },
+  bulletWrong: { backgroundColor: colors.errorSoft },
+  bulletText: { color: colors.textSecondary, fontWeight: '600', fontSize: 12 },
+  bulletTextOn: { color: '#FFFFFF' },
+  optionText: { flex: 1, color: colors.textPrimary, fontSize: 15, lineHeight: 21 },
+  feedback: {
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: 12,
   },
-  reward: {
-    color: colors.rewardGold,
-    fontWeight: '700',
+  roughBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    backgroundColor: colors.bgDeep,
+  },
+  roughBarPressed: { backgroundColor: colors.surface },
+  roughLabel: { flex: 1, color: colors.textSecondary, fontSize: 14, fontWeight: '500' },
+  correct: { color: colors.successGreen, fontWeight: '600', fontSize: 15 },
+  wrong: { color: colors.errorSoft, fontWeight: '600', fontSize: 15 },
+  explanation: { color: colors.textSecondary, lineHeight: 20, fontSize: 14 },
+  footer: {
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    backgroundColor: colors.background,
   },
   nextBtn: {
     backgroundColor: colors.brandBlue,
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: radius.md,
+    paddingVertical: 13,
     alignItems: 'center',
-    marginTop: 8,
   },
-  nextLabel: {
-    color: colors.textPrimary,
-    fontWeight: '800',
-  },
+  pressed: { opacity: 0.85 },
+  nextLabel: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
 });

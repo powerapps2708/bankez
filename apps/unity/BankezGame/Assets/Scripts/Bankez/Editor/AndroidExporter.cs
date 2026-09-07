@@ -8,11 +8,12 @@ namespace Bankez.Build
 {
     /// <summary>
     /// CLI: Unity -executeMethod Bankez.Build.AndroidExporter.Export
-    /// Configure output path to packages/expo-bankez-unity/android/unityLibrary
+    /// Stages Gradle export, then copies inner unityLibrary module to packages/expo-bankez-unity/android/unityLibrary
     /// </summary>
     public static class AndroidExporter
     {
-        private const string OutputDir = "../../packages/expo-bankez-unity/android/unityLibrary";
+        private const string StagingDir = "../../../../packages/expo-bankez-unity/android/_unityExportStaging";
+        private const string FinalModuleDir = "../../../../packages/expo-bankez-unity/android/unityLibrary";
 
         public static void Export()
         {
@@ -29,8 +30,20 @@ namespace Bankez.Build
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             EditorUserBuildSettings.buildAppBundle = false;
 
-            // Export folder — Unity creates unityLibrary/ inside this path.
-            var exportRoot = Path.GetFullPath(Path.Combine(Application.dataPath, OutputDir));
+            // ARM64 + IL2CPP required for modern Android (Redmi Note 13 5G, etc.).
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures =
+                AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[AndroidExporter] Scripting: IL2CPP, ABIs: " + PlayerSettings.Android.targetArchitectures);
+
+            var exportRoot = Path.GetFullPath(Path.Combine(Application.dataPath, StagingDir));
+            if (Directory.Exists(exportRoot))
+            {
+                Directory.Delete(exportRoot, true);
+            }
+
             Directory.CreateDirectory(exportRoot);
 
             var options = new BuildPlayerOptions
@@ -50,8 +63,24 @@ namespace Bankez.Build
                 return;
             }
 
-            Debug.Log("[AndroidExporter] Exported Android project to " + exportRoot);
-            Debug.Log("[AndroidExporter] Next: cd apps/mobile && npx expo run:android");
+            var innerModule = Path.Combine(exportRoot, "unityLibrary");
+            if (!Directory.Exists(innerModule))
+            {
+                Debug.LogError("[AndroidExporter] Missing inner unityLibrary module at " + innerModule);
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            var finalDest = Path.GetFullPath(Path.Combine(Application.dataPath, FinalModuleDir));
+            if (Directory.Exists(finalDest))
+            {
+                Directory.Delete(finalDest, true);
+            }
+
+            FileUtil.CopyFileOrDirectory(innerModule, finalDest);
+
+            Debug.Log("[AndroidExporter] Exported unityLibrary module to " + finalDest);
+            Debug.Log("[AndroidExporter] Next: cd apps/mobile && EXPO_PUBLIC_UNITY_WORLD=true npx expo run:android");
             EditorApplication.Exit(0);
         }
     }

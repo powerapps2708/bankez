@@ -35,11 +35,11 @@ export function WorldScene({
 
   const activeItem = selectedBuilding;
   const visiblePlacements = useMemo(
-    () =>
-      movingPlacementId
-        ? world.landPlacements.filter((p) => p.id !== movingPlacementId)
-        : world.landPlacements,
-    [world.landPlacements, movingPlacementId],
+    () => {
+      const all = [...world.landPlacements, ...(world.arenaPlacements ?? [])];
+      return movingPlacementId ? all.filter((p) => p.id !== movingPlacementId) : all;
+    },
+    [world.landPlacements, world.arenaPlacements, movingPlacementId],
   );
 
   const ghostPlacement = useMemo(() => {

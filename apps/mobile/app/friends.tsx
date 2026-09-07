@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -13,7 +12,8 @@ import {
   View,
 } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { colors, gradients } from '@/constants/colors';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { colors, radius } from '@/constants/colors';
 import { FEATURES } from '@/constants/featureFlags';
 import {
   acceptFriend,
@@ -56,7 +56,7 @@ export default function FriendsScreen() {
       await requestFriend(token, friendCode.trim());
       setFriendCode('');
       await load();
-      Alert.alert('Sent!', 'Friend request sent.');
+      Alert.alert('Sent', 'Friend request sent.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not add friend';
       Alert.alert('Could not add', msg);
@@ -100,20 +100,23 @@ export default function FriendsScreen() {
 
   if (!FEATURES.social) {
     return (
-      <View style={styles.center}>
+      <View style={styles.container}>
+        <ScreenHeader title="Friends" />
         <Text style={styles.state}>Friends coming soon.</Text>
       </View>
     );
   }
 
   return (
-    <LinearGradient colors={[...gradients.home]} style={styles.container}>
+    <View style={styles.container}>
+      <ScreenHeader title="Friends" />
       <ScrollView
         contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={colors.neonCyan}
+            tintColor={colors.textMuted}
             onRefresh={() => {
               setRefreshing(true);
               void load();
@@ -121,11 +124,8 @@ export default function FriendsScreen() {
           />
         }
       >
-        <Text style={styles.title}>FRIENDS</Text>
-        <Text style={styles.sub}>Add by visit code, visit worlds, accept requests.</Text>
-
         <View style={styles.addBox}>
-          <Text style={styles.label}>VISIT CODE</Text>
+          <Text style={styles.label}>Add by code</Text>
           <TextInput
             value={friendCode}
             onChangeText={setFriendCode}
@@ -135,19 +135,19 @@ export default function FriendsScreen() {
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <Button title="ADD FRIEND" onPress={() => void handleAddFriend()} disabled={busy} />
+          <Button title="Add friend" onPress={() => void handleAddFriend()} disabled={busy} />
         </View>
 
         {loading ? (
-          <ActivityIndicator color={colors.neonCyan} style={styles.loader} />
+          <ActivityIndicator color={colors.textMuted} style={styles.loader} />
         ) : friends.length === 0 ? (
-          <Text style={styles.state}>No friends yet — share your visit code from My World.</Text>
+          <Text style={styles.state}>No friends yet — add someone with their code.</Text>
         ) : (
           friends.map((item) => (
             <View key={item.friendshipId} style={styles.card}>
               <View style={styles.cardTop}>
                 <Text style={styles.name}>{item.displayName}</Text>
-                <Text style={styles.level}>Lv.{item.level}</Text>
+                <Text style={styles.level}>Level {item.level}</Text>
               </View>
               <Text style={styles.status}>
                 {item.status === 'accepted'
@@ -162,76 +162,81 @@ export default function FriendsScreen() {
                     <Text style={styles.actionText}>Accept</Text>
                   </Pressable>
                 ) : null}
-                {item.status === 'accepted' ? (
-                  <Pressable style={styles.actionBtn} onPress={() => void handleVisit(item)}>
-                    <Text style={styles.actionText}>Visit World</Text>
+                {FEATURES.myWorld && item.status === 'accepted' ? (
+                  <Pressable style={styles.actionBtnGhost} onPress={() => void handleVisit(item)}>
+                    <Text style={styles.actionTextGhost}>Visit world</Text>
                   </Pressable>
                 ) : null}
                 <Pressable style={styles.actionBtnGhost} onPress={() => void handleRemove(item)}>
-                  <Text style={styles.actionTextGhost}>Remove</Text>
+                  <Text style={styles.actionTextDanger}>Remove</Text>
                 </Pressable>
               </View>
             </View>
           ))
         )}
       </ScrollView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 20, paddingBottom: 40 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgDeep },
-  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: 1 },
-  sub: { color: colors.textMuted, marginTop: 6, marginBottom: 20 },
+  container: { flex: 1, backgroundColor: colors.bgDeep },
+  content: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 32, gap: 8 },
   addBox: {
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    padding: 16,
-    marginBottom: 20,
+    padding: 14,
+    gap: 10,
+    marginBottom: 4,
   },
-  label: { color: colors.neonCyan, fontSize: 11, fontWeight: '700', marginBottom: 8 },
+  label: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
   input: {
-    backgroundColor: colors.bgDeep,
-    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     color: colors.textPrimary,
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12,
+    paddingVertical: 11,
+    fontSize: 14,
   },
   loader: { marginTop: 24 },
-  state: { color: colors.textMuted, textAlign: 'center', marginTop: 24 },
+  state: { color: colors.textMuted, textAlign: 'center', marginTop: 24, fontSize: 14 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     padding: 14,
-    marginBottom: 12,
+    gap: 4,
   },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  name: { color: colors.textPrimary, fontSize: 17, fontWeight: '700' },
-  level: { color: colors.neonCyan, fontWeight: '600' },
-  status: { color: colors.textMuted, marginTop: 4, marginBottom: 10 },
-  actions: { flexDirection: 'row', gap: 10 },
+  name: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
+  level: { color: colors.textMuted, fontSize: 12 },
+  status: { color: colors.textMuted, fontSize: 13, marginBottom: 8 },
+  actions: { flexDirection: 'row', gap: 8 },
   actionBtn: {
-    backgroundColor: colors.neonCyan,
+    backgroundColor: colors.brandBlue,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: radius.sm,
   },
-  actionText: { color: colors.bgDeep, fontWeight: '700', fontSize: 13 },
+  actionText: { color: '#FFFFFF', fontWeight: '600', fontSize: 13 },
   actionBtnGhost: {
     borderWidth: 1,
     borderColor: colors.cardBorder,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: radius.sm,
   },
-  actionTextGhost: { color: colors.textMuted, fontWeight: '600', fontSize: 13 },
+  actionTextGhost: { color: colors.textSecondary, fontWeight: '500', fontSize: 13 },
+  actionTextDanger: { color: colors.errorSoft, fontWeight: '500', fontSize: 13 },
 });

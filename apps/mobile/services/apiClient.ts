@@ -67,11 +67,15 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok || !json.success || json.data === undefined) {
+    // Errors Fastify itself produces (unhandled throws, bad routes, body parse
+    // failures) use a different shape to our own, so fall back to theirs
+    // rather than reporting a useless "Request failed".
+    const fallback = json as unknown as { message?: string; code?: string };
     throw new ApiError(
-      json.error?.message ?? 'Request failed',
-      json.error?.code ?? 'REQUEST_FAILED',
+      json.error?.message ?? fallback.message ?? `Request failed (${response.status})`,
+      json.error?.code ?? fallback.code ?? 'REQUEST_FAILED',
       response.status,
-      json.error?.retryable ?? false,
+      json.error?.retryable ?? response.status >= 500,
     );
   }
 

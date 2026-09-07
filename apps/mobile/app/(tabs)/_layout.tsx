@@ -1,30 +1,49 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Tabs, Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Platform, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LockedTabModal } from '@/components/ui/LockedTabModal';
 import { colors } from '@/constants/colors';
+import { useLockedOrientation } from '@/hooks/useLockedOrientation';
 import { FEATURES } from '@/constants/featureFlags';
 import { useAuthStore } from '@/stores/authStore';
 import { flushOfflineQueue } from '@/utils/offlineQueue';
 
+const TAB_ICONS = {
+  index: { on: 'home', off: 'home-outline' },
+  practice: { on: 'book', off: 'book-outline' },
+  tests: { on: 'document-text', off: 'document-text-outline' },
+  compete: { on: 'trophy', off: 'trophy-outline' },
+  games: { on: 'map', off: 'map-outline' },
+} as const satisfies Record<string, { on: keyof typeof Ionicons.glyphMap; off: keyof typeof Ionicons.glyphMap }>;
+
 function LockedTabButton({
   label,
+  icon,
   onPress,
 }: {
   label: string;
+  icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
 }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.lockedTab}>
-      <Text style={styles.lockedIcon}>🔒</Text>
+      <Ionicons name={icon} size={21} color={colors.textMuted} />
       <Text style={styles.lockedLabel}>{label}</Text>
     </Pressable>
   );
 }
 
 export default function TabsLayout() {
+  useLockedOrientation('portrait');
+  const insets = useSafeAreaInsets();
   const token = useAuthStore((s) => s.token);
   const [lockedModal, setLockedModal] = useState<'compete' | 'games' | null>(null);
+  const bottomPad =
+    Platform.OS === 'android'
+      ? Math.max(insets.bottom, 48) + 8
+      : Math.max(insets.bottom, 10);
 
   useFocusEffect(
     useCallback(() => {
@@ -39,12 +58,28 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarStyle: styles.tabBar,
-          tabBarActiveTintColor: colors.neonCyan,
-          tabBarInactiveTintColor: colors.textMuted,
-          tabBarLabelStyle: styles.tabLabel,
+        screenOptions={({ route }) => {
+          const icons = TAB_ICONS[route.name as keyof typeof TAB_ICONS];
+          return {
+            headerShown: false,
+            tabBarActiveTintColor: colors.brandBlue,
+            tabBarInactiveTintColor: colors.textMuted,
+            tabBarHideOnKeyboard: true,
+            tabBarLabelStyle: styles.tabLabel,
+            tabBarItemStyle: styles.tabItem,
+            tabBarSafeAreaInsets: { bottom: 0 },
+            tabBarStyle: [
+              styles.tabBar,
+              {
+                height: 52 + bottomPad,
+                paddingBottom: bottomPad,
+              },
+            ],
+            tabBarIcon: ({ color, focused }) =>
+              icons ? (
+                <Ionicons name={focused ? icons.on : icons.off} size={21} color={color} />
+              ) : null,
+          };
         }}
       >
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
@@ -58,7 +93,11 @@ export default function TabsLayout() {
               ? {}
               : {
                   tabBarButton: () => (
-                    <LockedTabButton label="Compete" onPress={() => setLockedModal('compete')} />
+                    <LockedTabButton
+                      label="Compete"
+                      icon="trophy-outline"
+                      onPress={() => setLockedModal('compete')}
+                    />
                   ),
                 }),
           }}
@@ -66,13 +105,12 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="games"
           options={{
-            title: 'Games',
+            title: 'Map',
             ...(FEATURES.gamesTab
               ? {}
               : {
-                  tabBarButton: () => (
-                    <LockedTabButton label="Games" onPress={() => setLockedModal('games')} />
-                  ),
+                  tabBarButton: () => null,
+                  tabBarItemStyle: { display: 'none' },
                 }),
           }}
         />
@@ -85,28 +123,28 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: colors.card,
-    borderTopColor: colors.cardBorder,
-    height: 64,
-    paddingBottom: 8,
-    paddingTop: 8,
+    borderTopColor: colors.divider,
+    borderTopWidth: 1,
+    paddingTop: 5,
+    elevation: 0,
+  },
+  tabItem: {
+    paddingTop: 2,
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '500',
   },
   lockedTab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-    opacity: 0.6,
-  },
-  lockedIcon: {
-    fontSize: 16,
+    gap: 3,
+    opacity: 0.5,
   },
   lockedLabel: {
     color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '500',
   },
 });

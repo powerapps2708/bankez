@@ -1,9 +1,10 @@
 import { router, Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { GameEntryRewardOverlay } from '@/components/rewards/GameEntryRewardOverlay';
-import { colors } from '@/constants/colors';
+import { colors, radius } from '@/constants/colors';
 import { completeOnboarding } from '@/services/authService';
 import { fetchHome } from '@/services/homeService';
 import { useAuthStore } from '@/stores/authStore';
@@ -18,6 +19,7 @@ const SUBJECTS: { id: Subject; label: string }[] = [
 ];
 
 export default function OnboardingScreen() {
+  const insets = useSafeAreaInsets();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
@@ -82,50 +84,51 @@ export default function OnboardingScreen() {
 
   return (
     <>
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Text style={styles.step}>STEP {step} / 3</Text>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.step}>Step {step} of 3</Text>
 
         {step === 1 ? (
           <>
-            <Text style={styles.title}>Target Exam</Text>
-            <View style={styles.chips}>
+            <Text style={styles.title}>Which exam are you preparing for?</Text>
+            <View style={styles.options}>
               {EXAMS.map((exam) => (
-                <Button
+                <SelectRow
                   key={exam}
-                  title={exam}
-                  variant={targetExam === exam ? 'primary' : 'secondary'}
+                  label={exam}
+                  selected={targetExam === exam}
                   onPress={() => setTargetExam(exam)}
                 />
               ))}
             </View>
-            <Button title="NEXT" onPress={() => setStep(2)} />
+            <Button title="Next" onPress={() => setStep(2)} />
           </>
         ) : null}
 
         {step === 2 ? (
           <>
-            <Text style={styles.title}>Subject Focus</Text>
-            <Text style={styles.sub}>We&apos;ll map your journey through these worlds.</Text>
-            <View style={styles.chips}>
+            <Text style={styles.title}>Pick your focus subjects</Text>
+            <Text style={styles.sub}>You can change this later.</Text>
+            <View style={styles.options}>
               {SUBJECTS.map((s) => (
-                <Button
+                <SelectRow
                   key={s.id}
-                  title={s.label}
-                  variant={focusSubjects.includes(s.id) ? 'primary' : 'secondary'}
+                  label={s.label}
+                  selected={focusSubjects.includes(s.id)}
                   onPress={() => toggleSubject(s.id)}
                 />
               ))}
             </View>
-            <Button title="NEXT" onPress={() => setStep(3)} />
+            <Button title="Next" onPress={() => setStep(3)} />
           </>
         ) : null}
 
         {step === 3 ? (
           <>
-            <Text style={styles.title}>Create Your Character</Text>
-            <View style={styles.avatarPreview}>
-              <Text style={styles.avatarEmoji}>🧑‍🎓</Text>
-            </View>
+            <Text style={styles.title}>What should we call you?</Text>
             <TextInput
               style={styles.input}
               placeholder="Display name"
@@ -135,7 +138,7 @@ export default function OnboardingScreen() {
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <Button
-              title={loading ? '...' : 'ENTER YOUR WORLD'}
+              title={loading ? 'Setting up…' : 'Get started'}
               onPress={() => void finish()}
               disabled={loading}
             />
@@ -153,31 +156,63 @@ export default function OnboardingScreen() {
   );
 }
 
+function SelectRow({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.selectRow,
+        selected && styles.selectRowActive,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={[styles.selectLabel, selected && styles.selectLabelActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 24, paddingTop: 56, gap: 16 },
-  step: { color: colors.neonCyan, fontWeight: '800', letterSpacing: 1 },
-  title: { color: colors.textPrimary, fontSize: 28, fontWeight: '900' },
-  sub: { color: colors.textSecondary },
-  chips: { gap: 8 },
-  avatarPreview: {
-    height: 120,
-    borderRadius: 16,
+  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 12 },
+  step: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '600', lineHeight: 30 },
+  sub: { color: colors.textMuted, fontSize: 13, marginTop: -6 },
+  options: { gap: 8, marginVertical: 4 },
+  selectRow: {
     backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.cardBorder,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
   },
-  avatarEmoji: { fontSize: 48 },
+  selectRowActive: { borderColor: colors.brandBlue, backgroundColor: colors.brandTint },
+  pressed: { opacity: 0.85 },
+  selectLabel: { color: colors.textPrimary, fontSize: 15 },
+  selectLabelActive: { color: colors.brandBlue, fontWeight: '600' },
   input: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     color: colors.textPrimary,
-    padding: 14,
-    fontSize: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
   },
-  error: { color: colors.errorSoft, fontWeight: '600' },
+  error: { color: colors.errorSoft, fontSize: 13 },
 });

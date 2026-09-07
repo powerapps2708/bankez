@@ -31,6 +31,8 @@ interface SessionState {
   setFeedback: (feedback: SessionState['feedback']) => void;
   addResultItem: (item: SessionResultItem) => void;
   recordAnswer: (questionId: string, option: number) => void;
+  /** Inserts the extra drill earned by buying a hint, right after the current question. */
+  insertFollowUp: (question: Question) => void;
   next: () => void;
   reset: () => void;
 }
@@ -86,6 +88,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set((state) => ({
       answered: { ...state.answered, [questionId]: option },
     })),
+
+  insertFollowUp: (question) =>
+    set((state) => {
+      if (state.questions.some((q) => q.id === question.id)) return state;
+      // Slotted immediately after the hinted question rather than appended, so
+      // the method is applied while it is still fresh.
+      const questions = [...state.questions];
+      questions.splice(state.currentIndex + 1, 0, question);
+      return { questions };
+    }),
 
   next: () =>
     set((state) => ({

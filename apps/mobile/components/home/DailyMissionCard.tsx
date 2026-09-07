@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { Button } from '@/components/ui/Button';
-import { colors } from '@/constants/colors';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius } from '@/constants/colors';
 import type { MissionSummary } from '@/types';
 
 type Props = {
@@ -9,29 +8,39 @@ type Props = {
 };
 
 export function DailyMissionCard({ mission }: Props) {
+  const pct = Math.min(100, (mission.progress / Math.max(mission.total, 1)) * 100);
+
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>⚡ DAILY MISSION</Text>
-      <Text style={styles.title}>{mission.title}</Text>
-      <Text style={styles.progress}>
-        {mission.progress}/{mission.total}
-      </Text>
-      <View style={styles.track}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${Math.min(100, (mission.progress / Math.max(mission.total, 1)) * 100)}%` },
-          ]}
-        />
+      <View style={styles.head}>
+        <Text style={styles.label}>Today</Text>
+        <Text style={styles.reward}>
+          +{mission.rewards.coins} coins · +{mission.rewards.xp} XP
+        </Text>
       </View>
-      <Text style={styles.reward}>
-        Reward: +{mission.rewards.coins} 🪙 +{mission.rewards.xp} XP
+
+      <Text style={styles.title}>{mission.title}</Text>
+
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${pct}%` }]} />
+      </View>
+      <Text style={styles.progress}>
+        {mission.progress} of {mission.total} done
       </Text>
-      <Button
-        title={mission.completed ? 'COMPLETED' : 'CONTINUE'}
+
+      <Pressable
         disabled={mission.completed}
         onPress={() => router.push({ pathname: '/session', params: { type: 'mission' } })}
-      />
+        style={({ pressed }) => [
+          styles.cta,
+          mission.completed && styles.ctaDone,
+          pressed && !mission.completed && styles.pressed,
+        ]}
+      >
+        <Text style={[styles.ctaLabel, mission.completed && styles.ctaLabelDone]}>
+          {mission.completed ? 'Completed' : 'Continue'}
+        </Text>
+      </Pressable>
     </View>
   );
 }
@@ -39,40 +48,39 @@ export function DailyMissionCard({ mission }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: radius.lg,
+    padding: 14,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    gap: 10,
+    gap: 8,
   },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: {
-    color: colors.neonCyan,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1,
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
-  title: {
-    color: colors.textPrimary,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  progress: {
-    color: colors.textSecondary,
-    fontWeight: '700',
-  },
+  reward: { color: colors.textMuted, fontSize: 11 },
+  title: { color: colors.textPrimary, fontSize: 17, fontWeight: '600' },
   track: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: colors.cardBorder,
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.divider,
     overflow: 'hidden',
   },
-  fill: {
-    height: '100%',
-    backgroundColor: colors.neonCyan,
+  fill: { height: '100%', backgroundColor: colors.brandBlue },
+  progress: { color: colors.textMuted, fontSize: 12 },
+  cta: {
+    marginTop: 2,
+    backgroundColor: colors.brandBlue,
+    borderRadius: radius.md,
+    paddingVertical: 11,
+    alignItems: 'center',
   },
-  reward: {
-    color: colors.rewardGold,
-    fontWeight: '600',
-    fontSize: 13,
-  },
+  ctaDone: { backgroundColor: colors.surface },
+  pressed: { opacity: 0.85 },
+  ctaLabel: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+  ctaLabelDone: { color: colors.textMuted },
 });

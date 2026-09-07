@@ -38,6 +38,9 @@ const pinnedModules = {
   'expo-constants': path.join(rootModules, 'expo-constants'),
   '@bankez/game-bridge': path.join(workspaceRoot, 'packages/game-bridge'),
   'expo-bankez-unity': path.join(workspaceRoot, 'packages/expo-bankez-unity'),
+  three: path.join(rootModules, 'three'),
+  '@react-three/fiber': path.join(rootModules, '@react-three/fiber'),
+  '@react-three/drei': path.join(rootModules, '@react-three/drei'),
 };
 
 config.resolver.extraNodeModules = {

@@ -56,6 +56,7 @@ namespace Bankez.Bridge
         public string id;
         public string slug;
         public string assetKey;
+        public string modelGlb;
         public int gridX;
         public int gridY;
         public int rotation;

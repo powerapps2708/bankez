@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26522cdc1f4596938b048c5b0b7bf6fd, type: 3}
+  m_Name: interior-painting-gold
+  m_EditorClassIdentifier: 
+  itemId: interior-painting-gold
+  displayName: Golden Frame Art
+  category: 2
+  coinCost: 120
+  requiredLevel: 0
+  unlockedByDefault: 0
+  gridWidth: 1
+  gridHeight: 1
+  allowRotation: 1
+  hasInterior: 0
+  placementRulesTag: 
+  prefab: {fileID: 1494219282249421039, guid: d0293e177e4210ca193a2ad18d32ca3f, type: 3}
+  assetKey: int-art-gold
+  placeholderFactoryMethod: 

@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber/native';
+import { Canvas } from '@/lib/r3f';
 import { router } from 'expo-router';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -134,7 +134,8 @@ export function MyWorldGame({
           <Canvas
             style={{ flex: 1, width, height: canvasH }}
             camera={{ fov: 50, near: 0.1, far: 150, position: [0, 8, 12] }}
-            gl={{ antialias: true, alpha: false }}
+            gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
+            dpr={[1, 1.5]}
           >
             <WorldScene
               world={world}

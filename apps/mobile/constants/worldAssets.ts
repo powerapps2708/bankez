@@ -44,14 +44,22 @@ export const WORLD_BUILDINGS: Record<string, ImageSourcePropType> = {
   'int-rug': require('../assets/world/buildings/int-rug.png'),
   'int-lamp': require('../assets/world/buildings/int-lamp.png'),
   'int-painting': require('../assets/world/buildings/int-painting.png'),
-  'int-paint': require('../assets/world/buildings/int-paint.png'),
+  'int-art-gold': require('../assets/world/buildings/int-art-gold.png'),
+  'int-art-master': require('../assets/world/buildings/int-art-master.png'),
   'int-marble': require('../assets/world/buildings/int-marble.png'),
+  'int-wood': require('../assets/world/buildings/int-wood.png'),
   'int-shelf': require('../assets/world/buildings/int-shelf.png'),
+  'int-shelf-tall': require('../assets/world/buildings/int-shelf-tall.png'),
   'int-plant': require('../assets/world/buildings/int-plant.png'),
+  'int-palm': require('../assets/world/buildings/int-palm.png'),
   'int-cat': require('../assets/world/buildings/int-cat.png'),
   'int-dog': require('../assets/world/buildings/int-dog.png'),
   'int-counter': require('../assets/world/buildings/int-counter.png'),
   'int-npc': require('../assets/world/buildings/int-npc.png'),
+  'int-sofa': require('../assets/world/buildings/int-sofa.png'),
+  'int-tv': require('../assets/world/buildings/int-tv.png'),
+  'int-trophy': require('../assets/world/buildings/int-trophy.png'),
+  'int-chandelier': require('../assets/world/buildings/int-chandelier.png'),
 };
 
 /** Pick ground tile from building slug/category when placed. */

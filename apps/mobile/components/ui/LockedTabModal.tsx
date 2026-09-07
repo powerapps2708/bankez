@@ -1,6 +1,6 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { colors } from '@/constants/colors';
+import { colors, radius } from '@/constants/colors';
 
 type Props = {
   visible: boolean;
@@ -12,12 +12,11 @@ export function LockedTabModal({ visible, onClose }: Props) {
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.emoji}>🔒</Text>
-          <Text style={styles.title}>UNLOCKS IN PHASE 2</Text>
+          <Text style={styles.title}>Coming soon</Text>
           <Text style={styles.body}>
-            Compete with friends and explore the game world — coming soon.
+            Competing with friends and the game world are still in the works.
           </Text>
-          <Button title="GOT IT" onPress={onClose} />
+          <Button title="Got it" onPress={onClose} />
         </View>
       </View>
     </Modal>
@@ -27,37 +26,27 @@ export function LockedTabModal({ visible, onClose }: Props) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(16,19,23,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   card: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 340,
     backgroundColor: colors.card,
-    borderRadius: 20,
-    padding: 24,
+    borderRadius: radius.lg,
+    padding: 20,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    gap: 12,
+    gap: 10,
   },
-  emoji: {
-    fontSize: 32,
-    textAlign: 'center',
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: 1,
-  },
+  title: { color: colors.textPrimary, fontSize: 17, fontWeight: '600', textAlign: 'center' },
   body: {
     color: colors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
 });

@@ -89,6 +89,13 @@ export function calculateMastery(correctCount: number, attemptedCount: number): 
   return Math.floor((correctCount / attemptedCount) * 100);
 }
 
+/**
+ * Price of a method hint. Deliberately at or above what a single correct answer
+ * pays (5 easy / 10 medium / 15 hard) so buying a hint can never be a way to
+ * farm coins, while still being affordable from one completed session.
+ */
+export { HINT_COST_COINS } from '@bankez/shared-types';
+
 export const PRACTICE_COMPLETION_MIN_ANSWERED = 10;
 export const PRACTICE_COMPLETION_BONUS = { coins: 20, xp: 30 };
 export const PERFECT_SCORE_BONUS = { coins: 50, xp: 75 };

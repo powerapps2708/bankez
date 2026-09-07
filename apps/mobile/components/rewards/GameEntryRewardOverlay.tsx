@@ -1,7 +1,6 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { colors, gradients } from '@/constants/colors';
+import { colors, radius } from '@/constants/colors';
 
 type Props = {
   visible: boolean;
@@ -13,16 +12,17 @@ type Props = {
 export function GameEntryRewardOverlay({ visible, coins, xp, onContinue }: Props) {
   return (
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onContinue}>
-      <LinearGradient colors={[...gradients.brand]} style={styles.backdrop}>
+      <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.emoji}>🎮</Text>
-          <Text style={styles.badge}>GAME ENTRY REWARD</Text>
-          <Text style={styles.sub}>Welcome to your world — first reward unlocked!</Text>
-          <Text style={styles.coins}>+{coins} 🪙</Text>
+          <Text style={styles.badge}>Welcome gift</Text>
+          <Text style={styles.coins}>+{coins}</Text>
+          <Text style={styles.coinsLabel}>coins</Text>
           <Text style={styles.xp}>+{xp} XP</Text>
-          <Button title="CLAIM & ENTER" onPress={onContinue} />
+          <View style={styles.action}>
+            <Button title="Claim and continue" onPress={onContinue} />
+          </View>
         </View>
-      </LinearGradient>
+      </View>
     </Modal>
   );
 }
@@ -30,34 +30,32 @@ export function GameEntryRewardOverlay({ visible, coins, xp, onContinue }: Props
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
+    backgroundColor: 'rgba(16,19,23,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   card: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 320,
     backgroundColor: colors.card,
-    borderRadius: 24,
-    padding: 28,
+    borderRadius: radius.lg,
+    padding: 22,
     alignItems: 'center',
-    gap: 10,
-    borderWidth: 2,
-    borderColor: colors.rewardGold,
+    gap: 2,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
-  emoji: { fontSize: 48 },
   badge: {
-    color: colors.rewardGold,
-    fontWeight: '900',
-    letterSpacing: 2,
-    fontSize: 14,
-  },
-  sub: {
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
+    color: colors.textMuted,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    fontSize: 11,
+    textTransform: 'uppercase',
     marginBottom: 8,
   },
-  coins: { color: colors.rewardGold, fontSize: 40, fontWeight: '900' },
-  xp: { color: colors.neonCyan, fontWeight: '800', fontSize: 18, marginBottom: 8 },
+  coins: { color: colors.textPrimary, fontSize: 40, fontWeight: '700' },
+  coinsLabel: { color: colors.textMuted, fontSize: 12 },
+  xp: { color: colors.textSecondary, fontSize: 14, marginTop: 6 },
+  action: { alignSelf: 'stretch', marginTop: 16 },
 });

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26522cdc1f4596938b048c5b0b7bf6fd, type: 3}
+  m_Name: suburban-home-d
+  m_EditorClassIdentifier: 
+  itemId: suburban-home-d
+  displayName: Corner Manor
+  category: 1
+  coinCost: 190
+  requiredLevel: 0
+  unlockedByDefault: 0
+  gridWidth: 3
+  gridHeight: 2
+  allowRotation: 1
+  hasInterior: 1
+  placementRulesTag: 
+  prefab: {fileID: 437729889451114248, guid: 86d6ea4aa03399eae90ba879003f155a, type: 3}
+  assetKey: kenney-d
+  placeholderFactoryMethod: 

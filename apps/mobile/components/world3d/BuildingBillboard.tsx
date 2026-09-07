@@ -1,4 +1,4 @@
-import { useLoader } from '@react-three/fiber';
+import { useLoader } from '@/lib/r3f';
 import { Suspense, useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { loadWorldBuildingTextureUri } from '@/components/world3d/worldAssetUri';

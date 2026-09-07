@@ -128,6 +128,25 @@ export function findSafeSpawnWorld(
   radius = PLAYER_RADIUS,
 ): [number, number] {
   const boxes = buildingBoxes(placements, gridWidth, gridHeight);
+  const tent = placements.find((p) => p.building.slug === 'starter-tent' || p.building.hasInterior);
+
+  if (tent) {
+    const offsets = [
+      { gx: tent.gridX + tent.building.width, gy: tent.gridY },
+      { gx: tent.gridX - 1, gy: tent.gridY },
+      { gx: tent.gridX, gy: tent.gridY + tent.building.height },
+      { gx: tent.gridX, gy: tent.gridY - 1 },
+    ];
+    for (const { gx, gy } of offsets) {
+      if (gx < 0 || gy < 0 || gx >= gridWidth || gy >= gridHeight) continue;
+      const [wx, wz] = gridToWorld(gx, gy, gridWidth, gridHeight);
+      const blocked = boxes.some((box) =>
+        collidesCircleRect(wx, wz, radius, box.minX, box.maxX, box.minZ, box.maxZ),
+      );
+      if (!blocked) return [wx, wz];
+    }
+  }
+
   const cx = Math.floor(gridWidth / 2);
   const cy = Math.floor(gridHeight / 2);
   const maxRadius = Math.max(gridWidth, gridHeight);

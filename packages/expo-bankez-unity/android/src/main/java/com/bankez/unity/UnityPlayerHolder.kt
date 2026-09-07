@@ -1,11 +1,19 @@
 package com.bankez.unity
 
+import android.app.Activity
+import android.graphics.Color
+import android.os.Build
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.facebook.react.bridge.ReactApplicationContext
+import java.io.File
+import java.lang.reflect.Proxy
 
 /**
- * Lazily loads UnityPlayer via reflection when unityLibrary AAR is present.
- * Keeps stub builds working without Unity export.
+ * Single UnityPlayer for the process. Reparented into the RN view so orientation
+ * remounts do not destroy the player (Unity cannot reliably re-init after destroy).
  */
 object UnityPlayerHolder {
     private const val BRIDGE_OBJECT = "BankezBridge"
@@ -27,18 +35,53 @@ object UnityPlayerHolder {
         return linked == true
     }
 
+    fun isRuntimeCompatible(context: ReactApplicationContext): Boolean {
+        if (!isLinked()) return false
+        val nativeDir = context.applicationInfo.nativeLibraryDir
+        if (!nativeDir.isNullOrEmpty() && File(nativeDir, "libmain.so").exists()) return true
+        for (abi in Build.SUPPORTED_ABIS.orEmpty()) {
+            if (File(nativeDir, "$abi/libmain.so").exists()) return true
+        }
+        return isLinked()
+    }
+
     fun attachPlayer(container: FrameLayout, context: ReactApplicationContext) {
         reactContext = context
-        if (!isLinked()) return
+        container.setBackgroundColor(Color.TRANSPARENT)
+        if (!isLinked()) {
+            android.util.Log.e("BankezUnity", "UnityPlayer class missing")
+            return
+        }
 
         try {
+            if (activePlayer != null) {
+                reparent(container)
+                resumePlayer()
+                punchSurfaceLater(container)
+                android.util.Log.i("BankezUnity", "UnityPlayer reparented")
+                return
+            }
+
             val clazz = Class.forName("com.unity3d.player.UnityPlayer")
             playerClass = clazz
-            val constructor = clazz.getConstructor(android.content.Context::class.java)
-            val player = constructor.newInstance(container.context)
-            activePlayer = player
+            val activity: Activity? = context.currentActivity
+            if (activity == null) {
+                android.util.Log.e("BankezUnity", "No current Activity — cannot construct UnityPlayer")
+                return
+            }
 
-            val view = clazz.getMethod("getView").invoke(player) as android.view.View
+            val lifecycleClass = Class.forName("com.unity3d.player.IUnityPlayerLifecycleEvents")
+            val listener = Proxy.newProxyInstance(
+                lifecycleClass.classLoader,
+                arrayOf(lifecycleClass),
+            ) { _, _, _ -> null }
+
+            val player = clazz
+                .getConstructor(android.content.Context::class.java, lifecycleClass)
+                .newInstance(activity, listener)
+
+            activePlayer = player
+            val view = player as View
             container.addView(
                 view,
                 FrameLayout.LayoutParams(
@@ -46,26 +89,44 @@ object UnityPlayerHolder {
                     FrameLayout.LayoutParams.MATCH_PARENT,
                 ),
             )
-
-            clazz.getMethod("windowFocusChanged", Boolean::class.javaPrimitiveType).invoke(player, true)
+            view.requestFocus()
+            resumePlayer()
+            punchSurfaceLater(container)
+            android.util.Log.i("BankezUnity", "UnityPlayer created and attached")
         } catch (ex: Exception) {
             android.util.Log.e("BankezUnity", "Failed to attach UnityPlayer", ex)
         }
     }
 
     fun detachPlayer(container: FrameLayout) {
-        val player = activePlayer ?: return
-        try {
-            playerClass?.getMethod("quit")?.invoke(player)
-        } catch (_: Exception) {
+        pausePlayer()
+        val view = activePlayer as? View ?: return
+        if (view.parent === container) {
+            container.removeView(view)
         }
-        container.removeAllViews()
-        activePlayer = null
+    }
+
+    fun pausePlayer() {
+        val player = activePlayer ?: return
+        val clazz = playerClass ?: return
+        runCatching { clazz.getMethod("onPause").invoke(player) }
+        runCatching { clazz.getMethod("windowFocusChanged", Boolean::class.javaPrimitiveType).invoke(player, false) }
+    }
+
+    fun resumePlayer() {
+        val player = activePlayer ?: return
+        val clazz = playerClass ?: return
+        runCatching { clazz.getMethod("onStart").invoke(player) }
+        runCatching { clazz.getMethod("onResume").invoke(player) }
+        runCatching { clazz.getMethod("windowFocusChanged", Boolean::class.javaPrimitiveType).invoke(player, true) }
+        val view = player as? View
+        view?.requestFocus()
+        if (view != null) punchSurface(view)
     }
 
     fun postMessage(json: String) {
-        if (!isLinked()) {
-            android.util.Log.i("BankezUnity", "stub postMessage: $json")
+        if (activePlayer == null) {
+            android.util.Log.w("BankezUnity", "postMessage before player: $json")
             return
         }
         try {
@@ -77,10 +138,45 @@ object UnityPlayerHolder {
         }
     }
 
-    /** Called from Unity C# via AndroidJavaClass("com.bankez.unity.UnityBridge") */
     @JvmStatic
     fun sendMessageToReactNative(json: String) {
         val ctx = reactContext ?: return
         BankezUnityModule.emitToReactNative(ctx, json)
+    }
+
+    private fun reparent(container: FrameLayout) {
+        val view = activePlayer as? View ?: return
+        val parent = view.parent as? ViewGroup
+        if (parent === container) return
+        parent?.removeView(view)
+        container.addView(
+            view,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+    }
+
+    private fun punchSurfaceLater(root: View) {
+        root.post { punchSurface(root) }
+        root.postDelayed({ punchSurface(root) }, 250)
+        root.postDelayed({ punchSurface(root) }, 800)
+    }
+
+    private fun punchSurface(view: View) {
+        if (view is SurfaceView) {
+            try {
+                view.setZOrderMediaOverlay(true)
+                view.setBackgroundColor(Color.TRANSPARENT)
+            } catch (ex: Exception) {
+                android.util.Log.w("BankezUnity", "SurfaceView z-order failed", ex)
+            }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                punchSurface(view.getChildAt(i))
+            }
+        }
     }
 }

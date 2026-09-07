@@ -1,0 +1,144 @@
+{
+  "items": {
+    "interior-welcome": {
+      "modelGlb": "interior/rugSquare.fbx",
+      "kenneyModel": "rugSquare",
+      "sprite": "world/buildings/int-welcome.png"
+    },
+    "interior-bed": {
+      "modelGlb": "interior/bedDouble.fbx",
+      "kenneyModel": "bedDouble",
+      "sprite": "world/buildings/int-bed.png"
+    },
+    "interior-desk": {
+      "modelGlb": "interior/desk.fbx",
+      "kenneyModel": "desk",
+      "sprite": "world/buildings/int-desk.png"
+    },
+    "interior-chair": {
+      "modelGlb": "interior/chair.fbx",
+      "kenneyModel": "chair",
+      "sprite": "world/buildings/int-chair.png"
+    },
+    "interior-rug": {
+      "modelGlb": "interior/rugRectangle.fbx",
+      "kenneyModel": "rugRectangle",
+      "sprite": "world/buildings/int-rug.png"
+    },
+    "interior-lamp": {
+      "modelGlb": "interior/lampRoundTable.fbx",
+      "kenneyModel": "lampRoundTable",
+      "sprite": "world/buildings/int-lamp.png"
+    },
+    "interior-painting": {
+      "modelGlb": "interior/books.fbx",
+      "kenneyModel": "books",
+      "sprite": "world/buildings/int-painting.png"
+    },
+    "interior-painting-gold": {
+      "modelGlb": "interior/paneling.fbx",
+      "kenneyModel": "paneling",
+      "sprite": "world/buildings/int-art-gold.png"
+    },
+    "interior-painting-master": {
+      "modelGlb": "interior/bookcaseClosedDoors.fbx",
+      "kenneyModel": "bookcaseClosedDoors",
+      "sprite": "world/buildings/int-art-master.png"
+    },
+    "interior-marble-floor": {
+      "modelGlb": "interior/floorFull.fbx",
+      "kenneyModel": "floorFull",
+      "sprite": "world/buildings/int-marble.png"
+    },
+    "interior-wood-floor": {
+      "modelGlb": "interior/floorHalf.fbx",
+      "kenneyModel": "floorHalf",
+      "sprite": "world/buildings/int-wood.png"
+    },
+    "interior-bookshelf": {
+      "modelGlb": "interior/bookcaseClosed.fbx",
+      "kenneyModel": "bookcaseClosed",
+      "sprite": "world/buildings/int-shelf.png"
+    },
+    "interior-bookshelf-tall": {
+      "modelGlb": "interior/bookcaseClosedWide.fbx",
+      "kenneyModel": "bookcaseClosedWide",
+      "sprite": "world/buildings/int-shelf-tall.png"
+    },
+    "interior-plant": {
+      "modelGlb": "interior/plantSmall1.fbx",
+      "kenneyModel": "plantSmall1",
+      "sprite": "world/buildings/int-plant.png"
+    },
+    "interior-plant-lux": {
+      "modelGlb": "interior/pottedPlant.fbx",
+      "kenneyModel": "pottedPlant",
+      "sprite": "world/buildings/int-palm.png"
+    },
+    "interior-pet-cat": {
+      "modelGlb": "interior/bear.fbx",
+      "kenneyModel": "bear",
+      "sprite": "world/buildings/int-cat.png"
+    },
+    "interior-pet-dog": {
+      "modelGlb": "interior/bear.fbx",
+      "kenneyModel": "bear",
+      "sprite": "world/buildings/int-dog.png"
+    },
+    "interior-shop-counter": {
+      "modelGlb": "interior/kitchenBar.fbx",
+      "kenneyModel": "kitchenBar",
+      "sprite": "world/buildings/int-counter.png"
+    },
+    "interior-npc-greeter": {
+      "modelGlb": "interior/chairDesk.fbx",
+      "kenneyModel": "chairDesk",
+      "sprite": "world/buildings/int-npc.png"
+    },
+    "interior-sofa": {
+      "modelGlb": "interior/loungeSofa.fbx",
+      "kenneyModel": "loungeSofa",
+      "sprite": "world/buildings/int-sofa.png"
+    },
+    "interior-tv": {
+      "modelGlb": "interior/televisionModern.fbx",
+      "kenneyModel": "televisionModern",
+      "sprite": "world/buildings/int-tv.png"
+    },
+    "interior-trophy-case": {
+      "modelGlb": "interior/cabinetTelevision.fbx",
+      "kenneyModel": "cabinetTelevision",
+      "sprite": "world/buildings/int-trophy.png"
+    },
+    "interior-chandelier": {
+      "modelGlb": "interior/lampSquareCeiling.fbx",
+      "kenneyModel": "lampSquareCeiling",
+      "sprite": "world/buildings/int-chandelier.png"
+    }
+  },
+  "kenneyModels": {
+    "rugSquare": "interior/rugSquare.fbx",
+    "bedDouble": "interior/bedDouble.fbx",
+    "desk": "interior/desk.fbx",
+    "chair": "interior/chair.fbx",
+    "rugRectangle": "interior/rugRectangle.fbx",
+    "lampRoundTable": "interior/lampRoundTable.fbx",
+    "books": "interior/books.fbx",
+    "paneling": "interior/paneling.fbx",
+    "bookcaseClosedDoors": "interior/bookcaseClosedDoors.fbx",
+    "floorFull": "interior/floorFull.fbx",
+    "floorHalf": "interior/floorHalf.fbx",
+    "bookcaseClosed": "interior/bookcaseClosed.fbx",
+    "bookcaseClosedWide": "interior/bookcaseClosedWide.fbx",
+    "plantSmall1": "interior/plantSmall1.fbx",
+    "pottedPlant": "interior/pottedPlant.fbx",
+    "bear": "interior/bear.fbx",
+    "kitchenBar": "interior/kitchenBar.fbx",
+    "chairDesk": "interior/chairDesk.fbx",
+    "loungeSofa": "interior/loungeSofa.fbx",
+    "televisionModern": "interior/televisionModern.fbx",
+    "cabinetTelevision": "interior/cabinetTelevision.fbx",
+    "lampSquareCeiling": "interior/lampSquareCeiling.fbx"
+  },
+  "license": "CC0 1.0 — Kenney.nl Furniture Kit"
+}

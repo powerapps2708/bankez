@@ -29,6 +29,21 @@ export function findSpawnPosition(
   gridHeight: number,
   placements: WorldPlacement[],
 ): GridPos {
+  const tent = placements.find((p) => p.building.slug === 'starter-tent' || p.building.hasInterior);
+  if (tent) {
+    const offsets = [
+      { x: tent.gridX + tent.building.width, y: tent.gridY },
+      { x: tent.gridX - 1, y: tent.gridY },
+      { x: tent.gridX, y: tent.gridY + tent.building.height },
+      { x: tent.gridX, y: tent.gridY - 1 },
+      { x: tent.gridX + tent.building.width, y: tent.gridY + tent.building.height - 1 },
+      { x: tent.gridX - 1, y: tent.gridY + tent.building.height - 1 },
+    ];
+    for (const spot of offsets) {
+      if (canWalkTo(spot.x, spot.y, placements, gridWidth, gridHeight)) return spot;
+    }
+  }
+
   const cx = Math.floor(gridWidth / 2);
   const cy = Math.floor(gridHeight / 2);
   for (let r = 0; r <= Math.max(gridWidth, gridHeight); r++) {

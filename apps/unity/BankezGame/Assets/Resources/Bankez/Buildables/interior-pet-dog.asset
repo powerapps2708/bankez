@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26522cdc1f4596938b048c5b0b7bf6fd, type: 3}
+  m_Name: interior-pet-dog
+  m_EditorClassIdentifier: 
+  itemId: interior-pet-dog
+  displayName: Dog
+  category: 4
+  coinCost: 80
+  requiredLevel: 0
+  unlockedByDefault: 0
+  gridWidth: 1
+  gridHeight: 1
+  allowRotation: 1
+  hasInterior: 0
+  placementRulesTag: 
+  prefab: {fileID: 5988088644072591674, guid: c9dca3c9ccd5050fab2ef298dbb9b614, type: 3}
+  assetKey: int-dog
+  placeholderFactoryMethod: 

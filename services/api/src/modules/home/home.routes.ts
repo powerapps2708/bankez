@@ -100,14 +100,15 @@ export const homeRoutes: FastifyPluginAsync = async (app) => {
 
     const questByTopic = new Map(weaknessQuests.map((q) => [q.topicSlug, q.id]));
 
-    const skillPrompt =
-      skillsToLevelUp.length > 0
-        ? skillsToLevelUp.map((s) => ({
-            topic: s.topic,
-            mastery: s.mastery,
-            questId: questByTopic.get(s.topic),
-          }))
-        : [];
+    const skillPrompt = skillsToLevelUp.map((s) => ({
+      topic: s.topic,
+      name: s.name,
+      subject: s.subject,
+      mastery: s.mastery,
+      masteryTarget: s.masteryTarget,
+      correctAnswersToMastery: s.correctAnswersToMastery,
+      questId: questByTopic.get(s.topic),
+    }));
 
     return reply.send({
       success: true,

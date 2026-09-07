@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Prisma, Question } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import type { Difficulty } from '@bankez/shared-types';
+import { QUICK_MATHS_SESSION_TYPE } from '../engines/arcade.engine.js';
 
 export function computeContentHash(questionText: string, options: string[]): string {
   const normalized = [
@@ -18,9 +19,11 @@ export function formatPyqSource(q: {
   questionNumber?: number | null;
 }): string | null {
   if (!q.examBody || !q.examYear) return null;
-  const parts = [q.examBody, String(q.examYear)];
+  // These questions are modelled on the shape of a real paper with fresh
+  // numbers, not lifted from it, so the label says "pattern" rather than
+  // implying the learner is looking at the original question.
+  const parts = [`${q.examBody} ${q.examYear} pattern`];
   if (q.paperLabel) parts.push(q.paperLabel);
-  if (q.questionNumber != null) parts.push(`Q${q.questionNumber}`);
   return parts.join(' · ');
 }
 
@@ -49,6 +52,8 @@ export function stripQuestionForClient(q: Question) {
     questionNumber: q.questionNumber ?? undefined,
     pyqSource: questionKind === 'pyq' ? formatPyqSource(q) : undefined,
     questionKind,
+    // The hint text itself stays server-side until it is paid for.
+    hasHint: Boolean(q.hint),
   };
 }
 
@@ -169,8 +174,10 @@ export async function getRecentlySeenQuestionIds(
     return answered.slice(0, limit);
   }
 
+  // Arcade runs hold generated arithmetic, not question-bank ids, and a player
+  // on a streak would otherwise push every real session out of this window.
   const sessions = await prisma.gameSession.findMany({
-    where: { userId },
+    where: { userId, sessionType: { not: QUICK_MATHS_SESSION_TYPE } },
     orderBy: { startedAt: 'desc' },
     take: 25,
     select: { answers: true },
@@ -178,22 +185,26 @@ export async function getRecentlySeenQuestionIds(
 
   const ids = [...answered];
   const seen = new Set(answered);
+
+  // GameSession.answers is untyped JSON shared by every session type, so only
+  // trust values that actually look like question ids. A malformed entry used
+  // to reach Prisma as `undefined` and blow up the whole query.
+  const add = (id: unknown) => {
+    if (typeof id !== 'string' || id.length === 0 || seen.has(id)) return;
+    ids.push(id);
+    seen.add(id);
+  };
+
   for (const session of sessions) {
     const state = session.answers as {
-      questionIds?: string[];
-      responses?: Array<{ questionId: string }>;
-    };
-    for (const id of state.questionIds ?? []) {
-      if (!seen.has(id)) {
-        ids.push(id);
-        seen.add(id);
-      }
-    }
+      questionIds?: unknown[];
+      responses?: unknown[];
+    } | null;
+    if (!state) continue;
+
+    for (const id of state.questionIds ?? []) add(id);
     for (const r of state.responses ?? []) {
-      if (!seen.has(r.questionId)) {
-        ids.push(r.questionId);
-        seen.add(r.questionId);
-      }
+      if (r && typeof r === 'object') add((r as { questionId?: unknown }).questionId);
     }
     if (ids.length >= limit) break;
   }

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26522cdc1f4596938b048c5b0b7bf6fd, type: 3}
+  m_Name: fence-panel-3
+  m_EditorClassIdentifier: 
+  itemId: fence-panel-3
+  displayName: Tall Fence
+  category: 2
+  coinCost: 48
+  requiredLevel: 0
+  unlockedByDefault: 0
+  gridWidth: 2
+  gridHeight: 1
+  allowRotation: 1
+  hasInterior: 0
+  placementRulesTag: 
+  prefab: {fileID: 1414997158211940609, guid: f8b9d3b20b6c5c6b6b63715df6796d88, type: 3}
+  assetKey: fence-3
+  placeholderFactoryMethod: 

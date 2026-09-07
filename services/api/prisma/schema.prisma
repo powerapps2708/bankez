@@ -139,6 +139,10 @@ model Question {
   options          Json
   correctAnswer    Int      @map("correct_answer")
   explanation      String?
+  /// Method coaching shown when a learner buys a hint. Teaches the approach, never the answer.
+  hint             String?
+  /// Identifies the generator template, so a sibling question of the same shape can be served as follow-up practice.
+  templateKey      String?  @map("template_key")
   subject          String
   topic            String
   examBody         String?  @map("exam_body")
@@ -157,6 +161,7 @@ model Question {
 
   @@index([subject, topic])
   @@index([examBody, examYear])
+  @@index([templateKey])
   @@map("questions")
 }
 
@@ -479,6 +484,9 @@ model BuildingCatalog {
   unlockLevel     Int     @default(1) @map("unlock_level")
   achievementKey  String? @map("achievement_key")
   assetKey        String  @map("asset_key")
+  modelGlb        String? @map("model_glb")
+  description     String?
+  rarity          String  @default("common")
   emoji           String  @default("🏠")
   width           Int     @default(1)
   height          Int     @default(1)

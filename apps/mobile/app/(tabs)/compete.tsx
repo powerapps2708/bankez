@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -10,8 +9,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
-import { colors, gradients } from '@/constants/colors';
+import { colors, radius } from '@/constants/colors';
 import {
   createChallenge,
   fetchChallengeLobby,
@@ -24,6 +24,7 @@ import type { ChallengeLobby, Subject } from '@/types';
 const SUBJECTS: Subject[] = ['maths', 'english', 'reasoning'];
 
 export default function CompeteScreen() {
+  const insets = useSafeAreaInsets();
   const token = useAuthStore((s) => s.token);
   const [lobby, setLobby] = useState<ChallengeLobby | null>(null);
   const [joinCode, setJoinCode] = useState('');
@@ -45,7 +46,11 @@ export default function CompeteScreen() {
     setLoading(true);
     setError(null);
     try {
-      const created = await createChallenge(token, { subject, questionCount: 8, durationMinutes: 5 });
+      const created = await createChallenge(token, {
+        subject,
+        questionCount: 8,
+        durationMinutes: 5,
+      });
       setLobby(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create challenge');
@@ -91,17 +96,20 @@ export default function CompeteScreen() {
   }
 
   return (
-    <LinearGradient colors={[...gradients.home]} style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>COMPETE</Text>
-        <Text style={styles.badge}>LOOK DIFFERENT · PLAY EQUAL</Text>
-        <Text style={styles.sub}>Same questions for everyone. Highest score wins coins.</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <Text style={styles.title}>Compete</Text>
+      <Text style={styles.sub}>Same questions for everyone. Highest score wins coins.</Text>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {!lobby ? (
-          <>
-            <Text style={styles.section}>CREATE CHALLENGE</Text>
+      {!lobby ? (
+        <>
+          <View style={styles.card}>
+            <Text style={styles.section}>Create a challenge</Text>
             <View style={styles.chips}>
               {SUBJECTS.map((s) => (
                 <Pressable
@@ -113,9 +121,11 @@ export default function CompeteScreen() {
                 </Pressable>
               ))}
             </View>
-            <Button title="CREATE CHALLENGE" onPress={() => void handleCreate()} disabled={loading} />
+            <Button title="Create challenge" onPress={() => void handleCreate()} disabled={loading} />
+          </View>
 
-            <Text style={styles.section}>JOIN WITH CODE</Text>
+          <View style={styles.card}>
+            <Text style={styles.section}>Join with a code</Text>
             <TextInput
               style={styles.input}
               placeholder="AB12CD"
@@ -124,100 +134,124 @@ export default function CompeteScreen() {
               value={joinCode}
               onChangeText={setJoinCode}
             />
-            <Button title="JOIN LOBBY" variant="secondary" onPress={() => void handleJoin()} disabled={loading} />
-          </>
-        ) : (
-          <View style={styles.lobbyCard}>
-            <Text style={styles.lobbyCode}>{lobby.code}</Text>
-            <Text style={styles.lobbyMeta}>
-              {lobby.subject} · {lobby.questionCount} Q · {lobby.durationMinutes} min
-            </Text>
-            <Text style={styles.lobbyStatus}>Status: {lobby.status.toUpperCase()}</Text>
-
-            <View style={styles.players}>
-              {lobby.participants.map((p) => (
-                <View key={p.userId} style={styles.playerRow}>
-                  <Text style={styles.playerName}>
-                    {p.displayName} {p.userId === lobby.participants.find((x) => x.isYou)?.userId ? '' : ''}
-                  </Text>
-                  <Text style={styles.playerScore}>
-                    {p.finished ? `${p.score} pts` : 'waiting…'}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {lobby.isCreator && lobby.status === 'waiting' ? (
-              <Button
-                title={`START (${lobby.participants.length} players)`}
-                onPress={() => void handleStart()}
-                disabled={loading || lobby.participants.length < 2}
-              />
-            ) : null}
-
-            {lobby.status === 'active' ? (
-              <Button title="PLAY CHALLENGE" onPress={handlePlay} />
-            ) : null}
-
-            <Button title="LEAVE LOBBY" variant="ghost" onPress={() => setLobby(null)} />
+            <Button
+              title="Join lobby"
+              variant="secondary"
+              onPress={() => void handleJoin()}
+              disabled={loading}
+            />
           </View>
-        )}
+        </>
+      ) : (
+        <View style={styles.card}>
+          <Text style={styles.lobbyCode}>{lobby.code}</Text>
+          <Text style={styles.lobbyMeta}>
+            {lobby.subject} · {lobby.questionCount} questions · {lobby.durationMinutes} min
+          </Text>
+          <Text style={styles.lobbyStatus}>{lobby.status.toUpperCase()}</Text>
 
-        {loading ? <ActivityIndicator color={colors.neonCyan} /> : null}
-      </ScrollView>
-    </LinearGradient>
+          <View style={styles.players}>
+            {lobby.participants.map((p) => (
+              <View key={p.userId} style={styles.playerRow}>
+                <Text style={styles.playerName}>{p.displayName}</Text>
+                <Text style={styles.playerScore}>{p.finished ? `${p.score} pts` : 'waiting…'}</Text>
+              </View>
+            ))}
+          </View>
+
+          {lobby.isCreator && lobby.status === 'waiting' ? (
+            <Button
+              title={`Start (${lobby.participants.length} players)`}
+              onPress={() => void handleStart()}
+              disabled={loading || lobby.participants.length < 2}
+            />
+          ) : null}
+
+          {lobby.status === 'active' ? (
+            <Button title="Play challenge" onPress={handlePlay} />
+          ) : null}
+
+          <Button title="Leave lobby" variant="ghost" onPress={() => setLobby(null)} />
+        </View>
+      )}
+
+      {loading ? <ActivityIndicator color={colors.textMuted} /> : null}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 20, paddingTop: 56, gap: 16, paddingBottom: 40 },
-  title: { color: colors.textPrimary, fontSize: 28, fontWeight: '900', letterSpacing: 2 },
-  badge: { color: colors.neonCyan, fontWeight: '800', fontSize: 11, letterSpacing: 1 },
-  sub: { color: colors.textSecondary, fontWeight: '600' },
-  error: { color: colors.errorSoft, fontWeight: '600' },
-  section: { color: colors.textMuted, fontWeight: '800', fontSize: 12, letterSpacing: 1, marginTop: 8 },
+  container: { flex: 1, backgroundColor: colors.bgDeep },
+  content: { paddingHorizontal: 14, paddingBottom: 24, gap: 10 },
+  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '600' },
+  sub: { color: colors.textMuted, fontSize: 13, marginBottom: 6 },
+  error: { color: colors.errorSoft, fontSize: 13 },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 14,
+    gap: 10,
+  },
+  section: {
+    color: colors.textMuted,
+    fontWeight: '600',
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
   chips: { flexDirection: 'row', gap: 8 },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.card,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  chipActive: { borderColor: colors.neonCyan },
-  chipText: { color: colors.textSecondary, fontWeight: '700', textTransform: 'capitalize' },
-  chipTextActive: { color: colors.neonCyan },
+  chipActive: { borderColor: colors.brandBlue, backgroundColor: colors.brandTint },
+  chipText: {
+    color: colors.textSecondary,
+    fontWeight: '500',
+    fontSize: 13,
+    textTransform: 'capitalize',
+  },
+  chipTextActive: { color: colors.brandBlue, fontWeight: '600' },
   input: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     color: colors.textPrimary,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: 2,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
-  lobbyCard: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
-    padding: 20,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
   lobbyCode: {
-    color: colors.rewardGold,
-    fontSize: 32,
-    fontWeight: '900',
+    color: colors.textPrimary,
+    fontSize: 30,
+    fontWeight: '700',
     letterSpacing: 4,
     textAlign: 'center',
   },
-  lobbyMeta: { color: colors.textSecondary, textAlign: 'center', fontWeight: '600' },
-  lobbyStatus: { color: colors.neonCyan, textAlign: 'center', fontWeight: '800' },
-  players: { gap: 8, marginVertical: 8 },
-  playerRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  playerName: { color: colors.textPrimary, fontWeight: '700' },
-  playerScore: { color: colors.textMuted, fontWeight: '600' },
+  lobbyMeta: { color: colors.textMuted, textAlign: 'center', fontSize: 13 },
+  lobbyStatus: {
+    color: colors.brandBlue,
+    textAlign: 'center',
+    fontWeight: '600',
+    fontSize: 11,
+    letterSpacing: 1,
+  },
+  players: { gap: 8, marginVertical: 4 },
+  playerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  playerName: { color: colors.textPrimary, fontWeight: '500', fontSize: 14 },
+  playerScore: { color: colors.textMuted, fontSize: 13 },
 });

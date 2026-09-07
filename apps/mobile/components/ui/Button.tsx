@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/constants/colors';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { colors, radius } from '@/constants/colors';
 
 type Props = {
   title: string;
@@ -38,9 +38,9 @@ export function Button({ title, onPress, variant = 'primary', disabled }: Props)
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
+    borderRadius: radius.md,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandBlue,
   },
   secondary: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
@@ -56,19 +56,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.8,
   },
   label: {
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    fontWeight: '600',
   },
   secondaryLabel: {
-    color: colors.neonCyan,
+    color: colors.textPrimary,
   },
   ghostLabel: {
     color: colors.textSecondary,

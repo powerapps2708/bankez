@@ -82,6 +82,9 @@ function mapCatalogItem(
     coinPrice: number;
     unlockLevel: number;
     assetKey: string;
+    modelGlb?: string | null;
+    description?: string | null;
+    rarity?: string;
     emoji: string;
     width: number;
     height: number;
@@ -103,6 +106,9 @@ function mapCatalogItem(
     unlockType: 'coin' as const,
     unlockLevel: b.unlockLevel,
     assetKey: b.assetKey,
+    modelGlb: b.modelGlb ?? undefined,
+    description: b.description ?? undefined,
+    rarity: b.rarity ?? 'common',
     emoji: b.emoji,
     width: b.width,
     height: b.height,
@@ -135,6 +141,7 @@ function mapPlacement(p: {
     name: string;
     emoji: string;
     assetKey: string;
+    modelGlb: string | null;
     width: number;
     height: number;
     category: string;
@@ -146,7 +153,7 @@ function mapPlacement(p: {
   return {
     id: p.id,
     buildingId: p.buildingId,
-    zone: 'land' as const,
+    zone: p.zone as 'land' | 'arena',
     gridX: p.gridX,
     gridY: p.gridY,
     rotation: p.rotation,
@@ -155,6 +162,7 @@ function mapPlacement(p: {
       name: p.building.name,
       emoji: p.building.emoji,
       assetKey: p.building.assetKey,
+      modelGlb: p.building.modelGlb ?? undefined,
       width: p.building.width,
       height: p.building.height,
       category: p.building.category,
@@ -186,13 +194,14 @@ async function buildWorldPayload(userId: string, viewerId: string) {
     (await ensureWorldExpansion(userId, player.level));
 
   const catalog = await prisma.buildingCatalog.findMany({
-    where: { isActive: true, zone: 'land' },
+    where: { isActive: true, zone: { in: ['land', 'arena'] } },
     orderBy: [{ category: 'asc' }, { coinPrice: 'asc' }],
   });
 
   const catalogItems = catalog.map((b) => mapCatalogItem(b, player.level));
   const mapped = placements.map(mapPlacement);
-  const worldPlacements = mapped.filter((p) => p.zone === 'land');
+  const landPlacements = mapped.filter((p) => p.zone === 'land');
+  const arenaPlacements = mapped.filter((p) => p.zone === 'arena');
 
   return {
     isOwner: userId === viewerId,
@@ -225,14 +234,14 @@ async function buildWorldPayload(userId: string, viewerId: string) {
           frameId: character.frameId ?? undefined,
         }
       : null,
-    landPlacements: worldPlacements,
-    arenaPlacements: [],
-    placements: worldPlacements,
+    landPlacements,
+    arenaPlacements,
+    placements: mapped,
     catalog: userId === viewerId ? catalogItems : undefined,
     stats: {
-      landCount: worldPlacements.length,
-      arenaCount: 0,
-      buildingCount: worldPlacements.length,
+      landCount: landPlacements.length,
+      arenaCount: arenaPlacements.length,
+      buildingCount: landPlacements.length + arenaPlacements.length,
     },
   };
 }
@@ -261,7 +270,6 @@ export const myWorldRoutes: FastifyPluginAsync = async (app) => {
 
     const player = await getPlayerSummary(prisma, auth.sub);
     const expansion = await ensureWorldExpansion(auth.sub, player.level);
-    await migrateArenaToLand(auth.sub);
     await ensureStarterPlacement(auth.sub, expansion.gridWidth, expansion.gridHeight);
 
     const data = await buildWorldPayload(auth.sub, auth.sub);
@@ -595,6 +603,7 @@ export const myWorldRoutes: FastifyPluginAsync = async (app) => {
             name: p.item.name,
             emoji: p.item.emoji,
             assetKey: p.item.assetKey,
+            modelGlb: p.item.modelGlb ?? undefined,
             width: p.item.width,
             height: p.item.height,
             category: p.item.category,

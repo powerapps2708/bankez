@@ -36,6 +36,7 @@ function toUnityPlacement(
     id: placement.id,
     slug: placement.building.slug,
     assetKey: placement.building.assetKey,
+    modelGlb: placement.building.modelGlb,
     gridX: placement.gridX,
     gridY: placement.gridY,
     rotation: placement.rotation,
@@ -50,6 +51,10 @@ export function toUnityWorldSnapshot(
   options: UnitySnapshotOptions,
 ): UnityWorldSnapshot {
   const selected = options.selectedBuilding ?? null;
+  const allPlacements = [
+    ...world.landPlacements.map(toUnityPlacement),
+    ...(world.arenaPlacements ?? []).map(toUnityPlacement),
+  ];
 
   return {
     version: UNITY_BRIDGE_VERSION,
@@ -71,7 +76,7 @@ export function toUnityWorldSnapshot(
     },
     coins: world.coins ?? 0,
     character: toCharacterLoadout(world.character),
-    placements: world.landPlacements.map(toUnityPlacement),
+    placements: allPlacements,
     buildMode: options.buildMode ?? false,
     selectedBuilding: selected
       ? {

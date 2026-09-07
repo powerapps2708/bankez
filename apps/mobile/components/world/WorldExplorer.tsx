@@ -53,7 +53,7 @@ export function WorldExplorer({
 
   const gridWidth = world.land.gridWidth;
   const gridHeight = world.land.gridHeight;
-  const placements = world.landPlacements;
+  const placements = [...world.landPlacements, ...(world.arenaPlacements ?? [])];
 
   const [cameraAngle, setCameraAngle] = useState(0);
   const [zoom, setZoom] = useState(1.15);
@@ -155,6 +155,7 @@ export function WorldExplorer({
                 onPlacementPress(p);
               }
             }}
+            highlightArena={buildMode}
             onPlacementLongPress={onPlacementLongPress}
           />
         </View>
@@ -208,11 +209,15 @@ export function WorldExplorer({
           ) : null}
           {enterTarget ? (
             <Button
-              title={`ENTER ${enterTarget.building.emoji}`}
+              title={`ENTER ${enterTarget.building.emoji} ${enterTarget.building.name.toUpperCase()}`}
               variant="primary"
               onPress={() => onPlacementPress(enterTarget)}
             />
-          ) : null}
+          ) : (
+            <Text style={styles.enterHint}>
+              Walk next to ⛺ tent (D-pad) — ENTER button appears here
+            </Text>
+          )}
         </View>
 
         {!buildMode ? (
@@ -236,6 +241,7 @@ export function WorldExplorer({
                         hairId: world.character.hairId,
                         outfitId: world.character.outfitId,
                         armorId: world.character.armorId,
+                        accessoryIds: world.character.accessoryIds,
                         effectId: world.character.effectId,
                         frameId: world.character.frameId,
                       }}
@@ -304,6 +310,13 @@ const styles = StyleSheet.create({
   hudBtnText: { color: colors.neonCyan, fontWeight: '800', fontSize: 12 },
   viewLabel: { color: colors.textSecondary, fontWeight: '700', fontSize: 12 },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, pointerEvents: 'auto' },
+  enterHint: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'center',
+  },
   dpadWrap: { alignItems: 'center', gap: 6, pointerEvents: 'auto' },
   dpadHint: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
   dpad: { gap: 4 },

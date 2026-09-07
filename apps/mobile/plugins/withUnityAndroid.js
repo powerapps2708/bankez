@@ -2,7 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { withSettingsGradle, withAppBuildGradle } = require('@expo/config-plugins');
 
-const UNITY_LIBRARY = '../packages/expo-bankez-unity/android/unityLibrary';
+// Relative to apps/mobile/android (Expo platformProjectRoot)
+const UNITY_LIBRARY = '../../../packages/expo-bankez-unity/android/unityLibrary';
 
 function withUnityAndroid(config) {
   config = withSettingsGradle(config, (cfg) => {

@@ -100,6 +100,9 @@ namespace Bankez.Bridge
                 case "SET_TOUCH_INPUT":
                     HandleTouchInput(envelope);
                     break;
+                case "SET_ACTION_INPUT":
+                    HandleActionInput(envelope);
+                    break;
                 case "PAUSE":
                     Time.timeScale = 0f;
                     break;
@@ -116,6 +119,26 @@ namespace Bankez.Bridge
             touch.SetMoveInput(new Vector2(envelope.moveStrafe, envelope.moveForward));
             touch.SetLookInput(new Vector2(envelope.lookDx, envelope.lookDy));
             touch.SetRunHeld(envelope.runHeld);
+        }
+
+        private void HandleActionInput(BridgeInboundEnvelope envelope)
+        {
+            var touch = FindObjectOfType<Bankez.Player.MobileTouchInputSource>();
+            if (touch == null || string.IsNullOrEmpty(envelope.action)) return;
+
+            switch (envelope.action)
+            {
+                case "jump":
+                    touch.PressJump();
+                    break;
+                case "interact":
+                    touch.PressInteract();
+                    break;
+                case "emote":
+                case "sit":
+                    touch.PressEmote();
+                    break;
+            }
         }
 
         public void Emit(BridgeOutboundMessage message)
@@ -170,6 +193,7 @@ namespace Bankez.Bridge
         public float lookDx;
         public float lookDy;
         public bool runHeld;
+        public string action;
     }
 
     [Serializable]

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   BankezUnityView,
-  isUnityNativeAvailable,
   postMessageToUnity,
   useUnityMessages,
   type UnityToRnMessage,
@@ -133,6 +132,13 @@ export function UnityWorldGame({
 
   useUnityMessages(handleUnityMessage);
 
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (!readyRef.current) sendLoad();
+    }, 900);
+    return () => clearTimeout(id);
+  }, [sendLoad]);
+
   const handleRotatePlace = useCallback(() => {
     setPlacementRotation((r) => (r + 1) % 4);
   }, []);
@@ -151,21 +157,28 @@ export function UnityWorldGame({
     touchRef.current.runHeld = active;
   }, []);
 
-  if (!isUnityNativeAvailable() || !BankezUnityView) {
+  const sendAction = useCallback((action: 'jump' | 'interact' | 'emote' | 'sit') => {
+    if (!readyRef.current) return;
+    postMessageToUnity({ type: 'SET_ACTION_INPUT', action });
+  }, []);
+
+  const handleJump = useCallback(() => sendAction('jump'), [sendAction]);
+  const handleInteract = useCallback(() => sendAction('interact'), [sendAction]);
+  const handleToggleSit = useCallback(() => sendAction('sit'), [sendAction]);
+  const handleEnterBuilding = useCallback(() => sendAction('interact'), [sendAction]);
+
+  if (!BankezUnityView) {
     return (
       <View style={styles.center}>
-        <Text style={styles.title}>Unity build not linked</Text>
-        <Text style={styles.hint}>
-          Export Unity android library, then rebuild Expo Dev Client. Using R3F fallback from host.
-        </Text>
-        <ActivityIndicator color={colors.neonCyan} style={{ marginTop: 16 }} />
+        <Text style={styles.title}>Unity view missing</Text>
+        <Text style={styles.hint}>Rebuild the Android Dev Client so the Unity library is linked.</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
-      <BankezUnityView style={styles.unity} />
+    <View style={styles.root} collapsable={false}>
+      <BankezUnityView style={styles.unity} pointerEvents="auto" />
       <GameHUD
         coins={world.coins ?? 0}
         landLabel={world.land.label}
@@ -175,11 +188,11 @@ export function UnityWorldGame({
         onExit={onExit}
         onToggleBuild={onOpenBuild}
         onOpenShowcase={onOpenShowcase}
-        onInteract={() => onOpenPractice?.()}
-        onEnterBuilding={() => {}}
-        onJump={() => {}}
+        onInteract={handleInteract}
+        onEnterBuilding={handleEnterBuilding}
+        onJump={handleJump}
         onSprint={handleSprint}
-        onToggleSit={() => {}}
+        onToggleSit={handleToggleSit}
         sitting={false}
         sprinting={touchRef.current.runHeld}
         touchMove={handleTouchMove}
@@ -193,8 +206,8 @@ export function UnityWorldGame({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0a1628' },
-  unity: { flex: 1 },
+  root: { flex: 1, backgroundColor: 'transparent' },
+  unity: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent' },
   center: {
     flex: 1,
     alignItems: 'center',

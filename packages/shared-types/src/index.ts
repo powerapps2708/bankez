@@ -30,11 +30,31 @@ export interface Question {
   paperLabel?: string;
   questionNumber?: number;
   pyqSource?: string;
-  /** demo = synthetic seed; pyq = licensed real PYQ metadata; practice = original */
+  /** demo = synthetic seed; pyq = built on a real paper's pattern; practice = original */
   questionKind?: 'demo' | 'pyq' | 'practice';
   difficulty: Difficulty;
   explanation?: string;
+  /** Whether a method hint can be bought for this question. */
+  hasHint?: boolean;
 }
+
+export interface HintResult {
+  hint: string;
+  coinsSpent: number;
+  coinBalance: number;
+}
+
+/**
+ * Coin price of a method hint. Shared so the button can show the cost before
+ * the server is asked to charge it.
+ */
+export const HINT_COST_COINS = 15;
+
+/** Session types where a hint can be bought. Timed exams and boss fights are excluded. */
+export const HINT_ENABLED_SESSIONS: SessionType[] = ['practice', 'mission', 'quest'];
+
+/** How many questions one practice round serves. */
+export const PRACTICE_ROUND_SIZE = 10;
 
 export interface QuestionWithAnswer extends Question {
   correctAnswer: number;
@@ -68,7 +88,12 @@ export interface QuestSummary {
 
 export interface SkillToLevelUp {
   topic: string;
+  name: string;
+  subject: Subject;
   mastery: number;
+  masteryTarget: number;
+  /** Correct answers in a row still needed to reach masteryTarget. */
+  correctAnswersToMastery: number;
   questId?: string;
 }
 
@@ -105,6 +130,11 @@ export interface AnswerFeedback {
   combo?: number;
   comboLabel?: string | null;
   newQuest?: { id: string; title: string } | null;
+  /**
+   * Extra drill appended to the session because a hint was bought on this
+   * question — same template, different numbers.
+   */
+  followUpQuestion?: Question | null;
 }
 
 export interface PracticeSessionStart {
@@ -231,6 +261,9 @@ export interface BuildingCatalogItem {
   coinPrice: number;
   unlockLevel: number;
   assetKey: string;
+  modelGlb?: string;
+  description?: string;
+  rarity?: string;
   emoji: string;
   width: number;
   height: number;
@@ -255,6 +288,7 @@ export interface WorldPlacement {
     name: string;
     emoji: string;
     assetKey: string;
+    modelGlb?: string;
     width: number;
     height: number;
     category: string;
@@ -275,6 +309,7 @@ export interface InteriorPlacement {
     name: string;
     emoji: string;
     assetKey: string;
+    modelGlb?: string;
     width: number;
     height: number;
     category: string;

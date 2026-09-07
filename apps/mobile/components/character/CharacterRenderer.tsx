@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.neonCyan,
+    borderColor: colors.cardBorder,
     overflow: 'hidden',
   },
   face: {

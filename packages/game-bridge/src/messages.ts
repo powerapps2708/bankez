@@ -17,6 +17,7 @@ export interface UnityPlacement {
   id: string;
   slug: string;
   assetKey: string;
+  modelGlb?: string;
   gridX: number;
   gridY: number;
   rotation: number;
@@ -72,6 +73,11 @@ export type RnToUnityMessage =
       lookDx: number;
       lookDy: number;
       runHeld: boolean;
+    }
+  | {
+      type: 'SET_ACTION_INPUT';
+      /** One-shot button press from mobile HUD (jump, interact, emote, sit). */
+      action: 'jump' | 'interact' | 'emote' | 'sit';
     }
   | { type: 'PAUSE' }
   | { type: 'RESUME' };

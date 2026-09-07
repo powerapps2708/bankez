@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { Button } from '@/components/ui/Button';
-import { colors } from '@/constants/colors';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius } from '@/constants/colors';
 import type { QuestSummary } from '@/types';
 
 type Props = {
@@ -9,28 +8,34 @@ type Props = {
 };
 
 export function ActiveQuestCard({ quest }: Props) {
+  const pct = Math.min(100, (quest.progress / Math.max(quest.total, 1)) * 100);
+
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>⚡ ACTIVE QUEST</Text>
-      <Text style={styles.title}>{quest.title}</Text>
-      <Text style={styles.progress}>
-        {quest.progress}/{quest.total}
-      </Text>
-      <View style={styles.track}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${Math.min(100, (quest.progress / Math.max(quest.total, 1)) * 100)}%` },
-          ]}
-        />
+      <View style={styles.head}>
+        <Text style={styles.label}>Quest</Text>
+        <Text style={styles.reward}>
+          +{quest.rewards.coins} coins · +{quest.rewards.xp} XP
+        </Text>
       </View>
-      <Text style={styles.reward}>
-        Reward: +{quest.rewards.coins} 🪙 +{quest.rewards.xp} XP
+
+      <Text style={styles.title}>{quest.title}</Text>
+
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${pct}%` }]} />
+      </View>
+      <Text style={styles.progress}>
+        {quest.progress} of {quest.total} done
       </Text>
-      <Button
-        title="CONTINUE QUEST"
-        onPress={() => router.push({ pathname: '/session', params: { type: 'quest', questId: quest.id } })}
-      />
+
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: '/session', params: { type: 'quest', questId: quest.id } })
+        }
+        style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
+      >
+        <Text style={styles.ctaLabel}>Continue quest</Text>
+      </Pressable>
     </View>
   );
 }
@@ -38,16 +43,39 @@ export function ActiveQuestCard({ quest }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: radius.lg,
+    padding: 14,
     borderWidth: 1,
-    borderColor: colors.worldPurple,
-    gap: 10,
+    borderColor: colors.cardBorder,
+    gap: 8,
   },
-  label: { color: colors.worldPurple, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  title: { color: colors.textPrimary, fontSize: 20, fontWeight: '800' },
-  progress: { color: colors.textSecondary, fontWeight: '700' },
-  track: { height: 6, borderRadius: 999, backgroundColor: colors.cardBorder, overflow: 'hidden' },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  reward: { color: colors.textMuted, fontSize: 11 },
+  title: { color: colors.textPrimary, fontSize: 17, fontWeight: '600' },
+  track: {
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.divider,
+    overflow: 'hidden',
+  },
   fill: { height: '100%', backgroundColor: colors.worldPurple },
-  reward: { color: colors.rewardGold, fontWeight: '600', fontSize: 13 },
+  progress: { color: colors.textMuted, fontSize: 12 },
+  cta: {
+    marginTop: 2,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    borderRadius: radius.md,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  pressed: { opacity: 0.85 },
+  ctaLabel: { color: colors.textPrimary, fontWeight: '600', fontSize: 14 },
 });

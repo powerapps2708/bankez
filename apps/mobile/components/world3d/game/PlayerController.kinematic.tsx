@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@/lib/r3f';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GameCharacter } from '@/components/world3d/GameCharacter';
@@ -19,7 +19,7 @@ const WALK_SPEED = 6;
 const SPRINT_SPEED = 10.5;
 const ACCEL = 32;
 const AIR_CONTROL = 0.35;
-const CHARACTER_SCALE = 0.82;
+const CHARACTER_SCALE = 1.15;
 const PLAYER_COLLISION_R = PLAYER_RADIUS * CHARACTER_SCALE;
 const QUIZ_X = -4;
 const QUIZ_Z = -3;
@@ -43,17 +43,17 @@ export function PlayerControllerKinematic({ world, refs, onNearEnterChange, onNe
 
   const gridWidth = world.land.gridWidth;
   const gridHeight = world.land.gridHeight;
-  const boxes = useRef(buildingBoxes(world.landPlacements, gridWidth, gridHeight));
+  const boxes = useRef(buildingBoxes([...world.landPlacements, ...(world.arenaPlacements ?? [])], gridWidth, gridHeight));
 
   useEffect(() => {
-    boxes.current = buildingBoxes(world.landPlacements, gridWidth, gridHeight);
-  }, [world.landPlacements, gridWidth, gridHeight]);
+    boxes.current = buildingBoxes([...world.landPlacements, ...(world.arenaPlacements ?? [])], gridWidth, gridHeight);
+  }, [world.landPlacements, world.arenaPlacements, gridWidth, gridHeight]);
 
   useEffect(() => {
-    const [x, z] = findSafeSpawnWorld(world.landPlacements, gridWidth, gridHeight);
+    const [x, z] = findSafeSpawnWorld([...world.landPlacements, ...(world.arenaPlacements ?? [])], gridWidth, gridHeight);
     refs.current.playerPos.set(x, 0, z);
     refs.current.playerVel.set(0, 0, 0);
-  }, [gridWidth, gridHeight, refs, world.landPlacements]);
+  }, [gridWidth, gridHeight, refs, world.landPlacements, world.arenaPlacements]);
 
   useFrame((_, delta) => {
     const g = refs.current;
@@ -174,7 +174,7 @@ export function PlayerControllerKinematic({ world, refs, onNearEnterChange, onNe
       if (!box.placement.building.hasInterior) continue;
       const dx = g.playerPos.x - box.centerX;
       const dz = g.playerPos.z - box.centerZ;
-      if (Math.hypot(dx, dz) < 2.6) nearEnter = box.placement;
+      if (Math.hypot(dx, dz) < 4.8) nearEnter = box.placement;
     }
     g.nearEnter = nearEnter;
     const enterId = nearEnter?.id ?? null;

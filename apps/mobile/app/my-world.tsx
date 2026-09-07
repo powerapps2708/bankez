@@ -6,8 +6,10 @@ import { WorldExplorer } from '@/components/world/WorldExplorer';
 import { WorldGameHost } from '@/components/unity/WorldGameHost';
 import { World3DErrorBoundary, World3DFallbackBanner } from '@/components/world3d/World3DErrorBoundary';
 import { colors } from '@/constants/colors';
+import { useLockedOrientation } from '@/hooks/useLockedOrientation';
 import { ApiError } from '@/services/apiClient';
 import { fetchMyWorld, movePlacement, placeBuilding, removePlacement, visitWorld } from '@/services/myWorldService';
+import { placementAllowedInZone } from '@/utils/worldZones';
 import { useAuthStore } from '@/stores/authStore';
 import { useRewardStore } from '@/stores/rewardStore';
 import type { BuildingCatalogItem, MyWorldData, WorldPlacement } from '@/types';
@@ -21,6 +23,7 @@ function randomUuid(): string {
 }
 
 export default function MyWorldScreen() {
+  useLockedOrientation('landscape');
   const { visitUserId } = useLocalSearchParams<{ visitUserId?: string }>();
   const token = useAuthStore((s) => s.token);
   const [world, setWorld] = useState<MyWorldData | null>(null);
@@ -33,6 +36,7 @@ export default function MyWorldScreen() {
   const [showcaseOpen, setShowcaseOpen] = useState(false);
   const [movingPlacementId, setMovingPlacementId] = useState<string | null>(null);
   const [coinAnimateFrom, setCoinAnimateFrom] = useState<number | null>(null);
+  const [placementZone, setPlacementZone] = useState<'land' | 'arena'>('land');
   const consumeSnapshot = useRewardStore((s) => s.consumeSnapshot);
 
   const load = useCallback(async (silent = false) => {
@@ -125,22 +129,44 @@ export default function MyWorldScreen() {
       return;
     }
 
+    if (
+      !placementAllowedInZone(
+        x,
+        y,
+        selectedBuilding.zone === 'arena' ? 'arena' : placementZone,
+        world.land.gridWidth,
+        world.land.gridHeight,
+      )
+    ) {
+      Alert.alert(
+        'Wrong zone',
+        selectedBuilding.zone === 'arena' || placementZone === 'arena'
+          ? 'Arena items go in the orange corner (bottom-right of the map).'
+          : 'Land items cannot be placed in the arena corner.',
+      );
+      return;
+    }
+
+    const apiZone = selectedBuilding.zone === 'arena' || placementZone === 'arena' ? 'arena' : 'land';
+
     setPlacing(true);
     try {
       const result = await placeBuilding(
         token,
-        { buildingId: selectedBuilding.id, zone: 'land', gridX: x, gridY: y, rotation },
+        { buildingId: selectedBuilding.id, zone: apiZone, gridX: x, gridY: y, rotation },
         randomUuid(),
       );
       setWorld((prev) => {
         if (!prev) return prev;
+        const key = apiZone === 'arena' ? 'arenaPlacements' : 'landPlacements';
         return {
           ...prev,
           coins: result.coinsRemaining,
-          landPlacements: [...prev.landPlacements, result.placement],
+          [key]: [...prev[key], result.placement],
           stats: {
             ...prev.stats,
-            landCount: prev.stats.landCount + 1,
+            landCount: apiZone === 'land' ? prev.stats.landCount + 1 : prev.stats.landCount,
+            arenaCount: apiZone === 'arena' ? prev.stats.arenaCount + 1 : prev.stats.arenaCount,
             buildingCount: prev.stats.buildingCount + 1,
           },
         };
@@ -278,6 +304,11 @@ export default function MyWorldScreen() {
           catalog={world.catalog}
           coins={world.coins ?? 0}
           selectedId={selectedBuilding?.id ?? null}
+          shopZone={placementZone}
+          onShopZoneChange={(z) => {
+            setPlacementZone(z);
+            setSelectedBuilding(null);
+          }}
           onSelect={(item) => {
             if (item.isProtected) {
               Alert.alert('Protected', 'Your starter tent stays — decorate around it!');
@@ -290,6 +321,8 @@ export default function MyWorldScreen() {
               );
               return;
             }
+            if (item.zone === 'arena') setPlacementZone('arena');
+            else if (item.zone === 'land') setPlacementZone('land');
             setSelectedBuilding(item);
             setBuildMode(true);
           }}
@@ -311,7 +344,7 @@ export default function MyWorldScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0a1628' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0a1628' },
+  root: { flex: 1, backgroundColor: 'transparent' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B1220' },
   error: { color: colors.errorSoft, textAlign: 'center', padding: 24 },
 });

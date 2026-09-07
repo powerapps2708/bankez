@@ -1,6 +1,3 @@
 {
-  "platforms": ["android"],
-  "android": {
-    "modules": ["com.bankez.unity.BankezUnityPackage"]
-  }
+  "platforms": ["android"]
 }

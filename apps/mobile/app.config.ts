@@ -4,15 +4,15 @@ const config: ExpoConfig = {
   name: 'Bankez',
   slug: 'bankez',
   version: '0.1.0',
-  orientation: 'portrait',
+  orientation: 'default',
   scheme: 'bankez',
-  userInterfaceStyle: 'dark',
+  userInterfaceStyle: 'light',
   newArchEnabled: true,
   icon: './assets/icon.png',
   splash: {
     image: './assets/splash-icon.png',
     resizeMode: 'contain',
-    backgroundColor: '#0F1117',
+    backgroundColor: '#FFFFFF',
   },
   web: {
     bundler: 'metro',
@@ -26,7 +26,7 @@ const config: ExpoConfig = {
   android: {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#0F1117',
+      backgroundColor: '#0B1220',
     },
     package: 'com.bankez.app',
   },

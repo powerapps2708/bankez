@@ -1,25 +1,20 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { BuildCatalogSheet, InteriorGrid } from '@/components/world/MyWorldView';
-import { Button } from '@/components/ui/Button';
-import { colors, gradients } from '@/constants/colors';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { InteriorRoom2D } from '@/components/interior3d/InteriorRoom2D';
+import { InteriorRoomGame } from '@/components/interior3d/InteriorRoomGame';
+import { BuildCatalogSheet } from '@/components/world/MyWorldView';
+import { World3DErrorBoundary } from '@/components/world3d/World3DErrorBoundary';
+import { colors } from '@/constants/colors';
+import { useLockedOrientation } from '@/hooks/useLockedOrientation';
+import { isExpoGoClient, isInterior3DEnabled } from '@/lib/worldRenderer';
 import {
   fetchInteriorRoom,
   placeInteriorItem,
   removeInteriorItem,
 } from '@/services/myWorldService';
 import { useAuthStore } from '@/stores/authStore';
-import type { BuildingCatalogItem, InteriorRoomData } from '@/types';
+import type { BuildingCatalogItem, InteriorPlacement, InteriorRoomData } from '@/types';
 
 function randomUuid(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -30,8 +25,10 @@ function randomUuid(): string {
 }
 
 export default function WorldRoomScreen() {
+  useLockedOrientation('landscape');
   const { layoutId } = useLocalSearchParams<{ layoutId: string }>();
   const token = useAuthStore((s) => s.token);
+  const use3D = isInterior3DEnabled();
   const [room, setRoom] = useState<InteriorRoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,73 +85,86 @@ export default function WorldRoomScreen() {
     }
   }
 
-  function handleLongPress(placementId: string, name: string) {
+  function handlePlacementPress(placement: InteriorPlacement) {
     if (!token) return;
-    Alert.alert('Remove item?', name, [
+    Alert.alert('Remove item?', placement.item.name, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
         style: 'destructive',
         onPress: () => {
-          void removeInteriorItem(token, placementId).then(() => void load());
+          void removeInteriorItem(token, placement.id).then(() => void load());
         },
       },
     ]);
   }
 
+  function openDecorate() {
+    setBuildMode(true);
+    setCatalogOpen(true);
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.neonCyan} size="large" />
+      </View>
+    );
+  }
+
+  if (error || !room) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error ?? 'Room not found'}</Text>
+      </View>
+    );
+  }
+
+  const shared2D = {
+    room,
+    buildMode,
+    selectedItem,
+    catalogOpen,
+    onBack: () => router.back(),
+    onDecorate: openDecorate,
+    onCellPress: (x: number, y: number) => void handleCellPress(x, y),
+    onPlacementLongPress: handlePlacementPress,
+    onCatalogSelect: (item: BuildingCatalogItem) => {
+      setSelectedItem(item);
+      setBuildMode(true);
+    },
+    onCatalogClose: () => setCatalogOpen(false),
+    expoGoHint: isExpoGoClient(),
+  };
+
+  if (!use3D) {
+    return <InteriorRoom2D {...shared2D} />;
+  }
+
   return (
-    <LinearGradient colors={[...gradients.home]} style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.back}>← BACK TO WORLD</Text>
-        </Pressable>
+    <View style={styles.root}>
+      <World3DErrorBoundary
+        fallback={
+          <InteriorRoom2D {...shared2D} expoGoHint={false} />
+        }
+      >
+        <InteriorRoomGame
+          gridWidth={room.gridWidth}
+          gridHeight={room.gridHeight}
+          buildingName={room.buildingName}
+          buildingEmoji={room.buildingEmoji}
+          coins={room.coins}
+          placements={room.placements}
+          buildMode={buildMode}
+          selectedItem={selectedItem}
+          onBack={() => router.back()}
+          onDecorate={openDecorate}
+          onCellPress={(x, y) => void handleCellPress(x, y)}
+          onPlacementPress={handlePlacementPress}
+        />
+      </World3DErrorBoundary>
 
-        {loading ? (
-          <ActivityIndicator color={colors.neonCyan} style={{ marginTop: 40 }} />
-        ) : error || !room ? (
-          <Text style={styles.error}>{error ?? 'Room not found'}</Text>
-        ) : (
-          <>
-            <View style={styles.header}>
-              <Text style={styles.emoji}>{room.buildingEmoji}</Text>
-              <View>
-                <Text style={styles.title}>INSIDE · {room.buildingName.toUpperCase()}</Text>
-                <Text style={styles.sub}>Furniture · paintings · pets · NPCs</Text>
-              </View>
-            </View>
-
-            <View style={styles.toolbar}>
-              <Text style={styles.coins}>🪙 {room.coins ?? 0}</Text>
-              <Button
-                title={buildMode ? 'DECORATING…' : 'DECORATE +'}
-                variant={buildMode ? 'primary' : 'secondary'}
-                onPress={() => {
-                  setBuildMode(true);
-                  setCatalogOpen(true);
-                }}
-              />
-            </View>
-
-            {buildMode && selectedItem ? (
-              <Text style={styles.hint}>
-                Tap inside to place {selectedItem.emoji} {selectedItem.name}
-              </Text>
-            ) : null}
-
-            <InteriorGrid
-              gridWidth={room.gridWidth}
-              gridHeight={room.gridHeight}
-              placements={room.placements}
-              buildMode={buildMode}
-              selectedItem={selectedItem}
-              onCellPress={(x, y) => void handleCellPress(x, y)}
-              onPlacementLongPress={(p) => handleLongPress(p.id, p.item.name)}
-            />
-          </>
-        )}
-      </ScrollView>
-
-      {room?.catalog ? (
+      {room.catalog ? (
         <BuildCatalogSheet
           visible={catalogOpen}
           catalog={room.catalog}
@@ -168,20 +178,12 @@ export default function WorldRoomScreen() {
           onClose={() => setCatalogOpen(false)}
         />
       ) : null}
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 20, paddingTop: 56, gap: 16, paddingBottom: 40 },
-  back: { color: colors.neonCyan, fontWeight: '700' },
-  error: { color: colors.errorSoft, textAlign: 'center', marginTop: 24 },
-  header: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  emoji: { fontSize: 48 },
-  title: { color: colors.textPrimary, fontWeight: '900', fontSize: 18, letterSpacing: 1 },
-  sub: { color: colors.textSecondary, fontWeight: '600', fontSize: 13 },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  coins: { color: colors.rewardGold, fontWeight: '900', fontSize: 18 },
-  hint: { color: colors.neonCyan, fontWeight: '600', textAlign: 'center', fontSize: 13 },
+  root: { flex: 1, backgroundColor: '#1a1520' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a1520' },
+  error: { color: colors.errorSoft, textAlign: 'center', padding: 24 },
 });

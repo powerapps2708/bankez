@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Bankez.Data;
@@ -9,7 +10,7 @@ using UnityEngine;
 namespace Bankez.Build
 {
     /// <summary>
-    /// Phase 2 — generates GameDatabase.asset + buildable definitions from API catalog slugs.
+    /// Generates GameDatabase.asset + buildable definitions from StreamingAssets/world-catalog.json.
     /// Menu: Bankez → Phase 2 → Sync Game Database
     /// </summary>
     public static class BankezGameDatabaseSetup
@@ -17,37 +18,32 @@ namespace Bankez.Build
         private const string ResourcesRoot = "Assets/Resources/Bankez";
         private const string BuildablesDir = "Assets/Resources/Bankez/Buildables";
         private const string DatabasePath = "Assets/Resources/Bankez/GameDatabase.asset";
-        private const string PrefabRoot = "Assets/Environment/Prefabs/";
-
-        private static readonly (string slug, string name, string assetKey, int cost, int w, int h, bool interior)[] LandCatalog =
-        {
-            ("starter-tent", "Study Tent", "bld-tent", 0, 2, 2, true),
-            ("starter-house", "Starter House", "bld-house", 150, 3, 3, true),
-            ("cozy-cottage", "Cozy Cottage", "bld-cottage", 280, 4, 3, true),
-            ("corner-shop", "Corner Shop", "bld-shop", 220, 3, 2, true),
-            ("pet-house", "Pet House", "bld-pethouse", 90, 2, 2, false),
-            ("starter-tree", "Focus Tree", "bld-tree", 30, 1, 1, false),
-            ("garden-bench", "Garden Bench", "bld-bench", 50, 1, 1, false),
-            ("street-lamp", "Street Lamp", "bld-lamp", 35, 1, 1, false),
-            ("coin-fountain", "Coin Fountain", "bld-fountain", 80, 2, 2, false),
-            ("word-library", "Word Library", "bld-library", 200, 3, 2, true),
-            ("logic-lab", "Logic Lab", "bld-lab", 220, 2, 2, true),
-            ("quant-tower", "Quant Tower", "bld-tower", 300, 2, 3, false),
-            ("knowledge-hall", "Hall of Knowledge", "bld-hall", 500, 4, 2, true),
-            ("boss-trophy", "Boss Trophy", "bld-trophy", 180, 1, 1, false),
-            ("flower-bed", "Flower Bed", "bld-flowers", 40, 2, 1, false),
-            ("arena-gate", "Arena Gate", "arena-gate", 80, 2, 1, false),
-            ("arena-ring", "Arena Ring", "arena-ring", 0, 4, 3, false),
-        };
+        private const string KenneyPrefabRoot = "Assets/Resources/Bankez/Kenney/";
+        private const string TempPrefabRoot = "Assets/Environment/Prefabs/";
+        private const string CatalogJsonPath = "Assets/StreamingAssets/world-catalog.json";
 
         [MenuItem("Bankez/Phase 2/Sync Game Database")]
         public static void SyncGameDatabase()
         {
+            var count = SyncGameDatabaseHeadless();
+            EditorUtility.DisplayDialog(
+                "Bankez Phase 2",
+                $"Synced {count} buildable definitions.\n\n" +
+                $"GameDatabase: {DatabasePath}\n\n" +
+                "Kenney prefabs assigned where modelGlb is set.",
+                "OK");
+        }
+
+        /// <summary>Batchmode-safe — no UI dialogs.</summary>
+        public static int SyncGameDatabaseHeadless()
+        {
             EnsureDirectory(ResourcesRoot);
             EnsureDirectory(BuildablesDir);
 
+            var entries = LoadCatalogEntries();
             var definitions = new List<BankezBuildableItemDefinition>();
-            foreach (var entry in LandCatalog)
+
+            foreach (var entry in entries)
             {
                 var def = CreateOrUpdateBuildable(entry);
                 definitions.Add(def);
@@ -66,37 +62,58 @@ namespace Bankez.Build
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            EditorUtility.DisplayDialog(
-                "Bankez Phase 2",
-                $"Synced {definitions.Count} buildable definitions.\n\n" +
-                $"GameDatabase: {DatabasePath}\n\n" +
-                "Next: Play MyWorld — placements spawn via assetKey → prefab.",
-                "OK");
+            Debug.Log($"[Bankez] Synced {definitions.Count} buildables → {DatabasePath}");
+            return definitions.Count;
         }
 
         [MenuItem("Bankez/Phase 2/Validate Buildable Coverage")]
         public static void ValidateCoverage()
         {
             var missing = new List<string>();
-            foreach (var entry in LandCatalog)
+            foreach (var entry in LoadCatalogEntries())
             {
-                if (!BankezBuildableAssetMap.TryGet(entry.assetKey, out var map) &&
-                    !BankezShopCatalog.TryGet(entry.slug, out _))
+                if (!string.IsNullOrEmpty(entry.modelGlb))
                 {
-                    missing.Add($"{entry.slug} ({entry.assetKey})");
+                    var slug = BankezKenneyPrefabRegistry.SlugFromModelGlb(entry.modelGlb);
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KenneyPrefabRoot + slug + ".prefab");
+                    if (prefab == null)
+                        missing.Add($"{entry.slug} → {entry.modelGlb}");
+                    continue;
                 }
+
+                if (!BankezBuildableAssetMap.TryGet(entry.assetKey, out _))
+                    missing.Add($"{entry.slug} ({entry.assetKey})");
             }
 
             EditorUtility.DisplayDialog(
                 "Buildable Validation",
                 missing.Count == 0
-                    ? "All land catalog entries have assetKey mappings."
-                    : "Missing mappings:\n" + string.Join("\n", missing),
+                    ? "All catalog entries resolve to prefabs or factory methods."
+                    : "Missing prefabs:\n" + string.Join("\n", missing),
                 "OK");
         }
 
-        private static BankezBuildableItemDefinition CreateOrUpdateBuildable(
-            (string slug, string name, string assetKey, int cost, int w, int h, bool interior) entry)
+        private static List<CatalogEntryJson> LoadCatalogEntries()
+        {
+            var fullPath = Path.Combine(Application.dataPath, "StreamingAssets/world-catalog.json");
+            if (!File.Exists(fullPath))
+            {
+                Debug.LogWarning("[Bankez] Missing world-catalog.json — run npm run sync:unity-catalog");
+                return new List<CatalogEntryJson>();
+            }
+
+            var json = File.ReadAllText(fullPath);
+            var wrapper = JsonUtility.FromJson<WorldCatalogJsonWrapper>(json);
+            if (wrapper?.entries == null || wrapper.entries.Length == 0)
+            {
+                Debug.LogWarning("[Bankez] world-catalog.json has no entries.");
+                return new List<CatalogEntryJson>();
+            }
+
+            return new List<CatalogEntryJson>(wrapper.entries);
+        }
+
+        private static BankezBuildableItemDefinition CreateOrUpdateBuildable(CatalogEntryJson entry)
         {
             var path = $"{BuildablesDir}/{entry.slug}.asset";
             var def = AssetDatabase.LoadAssetAtPath<BankezBuildableItemDefinition>(path);
@@ -109,24 +126,78 @@ namespace Bankez.Build
             def.itemId = entry.slug;
             def.displayName = entry.name;
             def.assetKey = entry.assetKey;
-            def.coinCost = entry.cost;
-            def.gridWidth = entry.w;
-            def.gridHeight = entry.h;
-            def.hasInterior = entry.interior;
-            def.unlockedByDefault = entry.cost == 0;
+            def.coinCost = entry.coinPrice;
+            def.gridWidth = entry.width;
+            def.gridHeight = entry.height;
+            def.hasInterior = entry.hasInterior;
+            def.unlockedByDefault = entry.coinPrice == 0;
+            def.category = MapCategory(entry.category, entry.zone);
 
-            if (BankezBuildableAssetMap.TryGet(entry.assetKey, out var map))
-            {
-                def.category = map.Category;
-                def.placeholderFactoryMethod = map.FactoryMethod;
-                if (map.HasPrefab)
-                {
-                    def.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabRoot + map.PrefabName + ".prefab");
-                }
-            }
+            def.prefab = ResolvePrefab(entry);
+            def.placeholderFactoryMethod = def.prefab == null
+                ? ResolveFactoryMethod(entry.assetKey)
+                : null;
 
             EditorUtility.SetDirty(def);
             return def;
+        }
+
+        private static GameObject ResolvePrefab(CatalogEntryJson entry)
+        {
+            if (!string.IsNullOrEmpty(entry.modelGlb))
+            {
+                var slug = BankezKenneyPrefabRegistry.SlugFromModelGlb(entry.modelGlb);
+                if (!string.IsNullOrEmpty(slug))
+                {
+                    var kenney = AssetDatabase.LoadAssetAtPath<GameObject>(KenneyPrefabRoot + slug + ".prefab");
+                    if (kenney != null) return kenney;
+                }
+            }
+
+            if (BankezBuildableAssetMap.TryGet(entry.assetKey, out var map) && map.HasPrefab)
+            {
+                return AssetDatabase.LoadAssetAtPath<GameObject>(TempPrefabRoot + map.PrefabName + ".prefab");
+            }
+
+            return null;
+        }
+
+        private static string ResolveFactoryMethod(string assetKey)
+        {
+            if (BankezBuildableAssetMap.TryGet(assetKey, out var map) &&
+                !string.IsNullOrEmpty(map.FactoryMethod))
+            {
+                return map.FactoryMethod;
+            }
+
+            return null;
+        }
+
+        private static BankezItemCategory MapCategory(string category, string zone)
+        {
+            if (zone == "arena") return BankezItemCategory.ArenaUpgrade;
+            if (zone == "interior")
+            {
+                return category switch
+                {
+                    "floor" => BankezItemCategory.Decoration,
+                    "furniture" or "light" or "art" or "decoration" => BankezItemCategory.Decoration,
+                    "pet" => BankezItemCategory.Pet,
+                    "npc" => BankezItemCategory.Npc,
+                    "shop" => BankezItemCategory.Shop,
+                    "trophy" => BankezItemCategory.Decoration,
+                    _ => BankezItemCategory.Decoration,
+                };
+            }
+
+            return category switch
+            {
+                "house" or "landmark" or "trophy" => BankezItemCategory.Building,
+                "shop" => BankezItemCategory.Shop,
+                "pet" => BankezItemCategory.Pet,
+                "garden" or "path" or "decoration" => BankezItemCategory.Decoration,
+                _ => BankezItemCategory.Building,
+            };
         }
 
         private static void EnsureDirectory(string path)
@@ -139,18 +210,36 @@ namespace Bankez.Build
                 {
                     var next = current + "/" + parts[i];
                     if (!AssetDatabase.IsValidFolder(next))
-                    {
                         AssetDatabase.CreateFolder(current, parts[i]);
-                    }
-
                     current = next;
                 }
             }
 
             if (!Directory.Exists(path))
-            {
                 Directory.CreateDirectory(path);
-            }
+        }
+
+        [Serializable]
+        private sealed class WorldCatalogJsonWrapper
+        {
+            public int version;
+            public CatalogEntryJson[] entries;
+        }
+
+        [Serializable]
+        private sealed class CatalogEntryJson
+        {
+            public string slug;
+            public string name;
+            public string category;
+            public string zone;
+            public int coinPrice;
+            public int unlockLevel;
+            public string assetKey;
+            public string modelGlb;
+            public int width;
+            public int height;
+            public bool hasInterior;
         }
     }
 }

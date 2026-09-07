@@ -15,6 +15,7 @@ namespace Bankez.Bridge
         [SerializeField] private float practiceZoneRadius = 8f;
 
         private Transform playerTransform;
+        private Player.PlayerInputAdapter playerInput;
 
         private void Awake()
         {
@@ -26,7 +27,8 @@ namespace Bankez.Bridge
             ResolvePlayer();
             if (playerTransform == null || worldScene?.CurrentSnapshot == null) return;
 
-            if (Input.GetKeyDown(KeyCode.E))
+            var interact = playerInput != null && playerInput.InteractPressed;
+            if (interact || Input.GetKeyDown(KeyCode.E))
             {
                 TryInteractBuilding();
                 TryOpenPractice();
@@ -37,7 +39,12 @@ namespace Bankez.Bridge
         {
             if (playerTransform != null) return;
             var spawner = FindObjectOfType<PlayerSpawnController>();
-            playerTransform = spawner?.ActivePlayer?.transform;
+            var player = spawner?.ActivePlayer;
+            playerTransform = player?.transform;
+            if (player != null)
+            {
+                playerInput = player.GetComponent<Player.PlayerInputAdapter>();
+            }
         }
 
         private void TryInteractBuilding()
