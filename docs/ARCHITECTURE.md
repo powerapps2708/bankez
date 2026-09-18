@@ -3,15 +3,15 @@
 
 | Field | Value |
 |---|---|
-| **Version** | 4.0 |
-| **Stack** | React Native + Expo (app) · **Unity** (game layer) |
+| **Version** | 4.1 |
+| **Stack** | React Native + Expo (app) · **PlayCanvas** (Adventure 3D islands) · API |
 | **Backend** | Node.js + PostgreSQL + Redis |
-| **Gaming Strategy** | [GAMING-ARCHITECTURE.md](./GAMING-ARCHITECTURE.md) |
+| **Gaming Strategy** | [GAMING-ARCHITECTURE.md](./GAMING-ARCHITECTURE.md) · [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md) |
 | **Testing** | Expo Dev Client → EAS Preview APK |
 | **Deployment** | EAS Build → Google Play Store |
 | **Payments** | **NONE — No billing SDK. App is 100% free.** |
 | **Build Plan** | [PHASE-PLAN.md](./PHASE-PLAN.md) |
-| **Last Updated** | August 24, 2026 |
+| **Last Updated** | September 9, 2026 |
 | **Status** | Canonical Technical Specification |
 
 ---
@@ -22,12 +22,12 @@
 ┌──────────────────────────────────────────────────────────────────┐
 │              LAYER 1 — REACT NATIVE + EXPO (App)                  │
 │  Auth · Practice · Exam · Profile · Economy UI · Navigation       │
-│  Question sessions · Compete lobby · Locker catalog               │
+│  Adventure Island Map · Island host chrome · Locker               │
 └──────────────────────────┬───────────────────────────────────────┘
-                           │ HTTPS REST + WebSocket (Phase 3+)
+                           │ HTTPS REST (+ short adventure session)
 ┌──────────────────────────▼───────────────────────────────────────┐
 │                     API (Node.js — Modular Monolith)              │
-│  /modules/* — questions, economy, worlds, my-world, arena, etc.   │
+│  /modules/* — questions, economy, adventure, worlds, etc.         │
 └──────────────────────────┬───────────────────────────────────────┘
                            │
         ┌──────────────────┼──────────────────┬─────────────────┐
@@ -36,27 +36,24 @@
 │  PostgreSQL   │  │     Redis     │  │   Firebase    │  │  WebSocket   │
 │  (Prisma ORM) │  │ Cache/Leader  │  │ Auth/Push/    │  │ Phase 3+     │
 └───────────────┘  └───────────────┘  └───────────────┘  └──────────────┘
-                           │
-                    ┌──────▼──────┐
-                    │ Admin CMS   │
-                    └─────────────┘
 
 ┌──────────────────────────────────────────────────────────────────┐
-│              LAYER 2 — UNITY (Game World — Phase 2+)              │
-│  3D character · MY WORLD · Arenas · Movement · Animation · VFX    │
-│  Embedded via native bridge · Server validates all economy        │
+│     LAYER 2 — PLAYCANVAS (Adventure islands — embedded)           │
+│  Bellwater first · TP character · Worlds · No separate economy    │
+│  Hosted build in WebView/iframe · Bankez validates coins/unlocks  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-> **Current:** Layer 2 = R3F prototype (`apps/mobile/components/world3d/`). Unity replaces in Phase 2. See [GAMING-ARCHITECTURE.md](./GAMING-ARCHITECTURE.md).
+> **Adventure (canonical):** [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md). Learning layer stays RN + API. PlayCanvas is the 3D Adventure runtime inside Bankez — not a separate product.
 
-### 1.1 React Native ↔ Unity Bridge (Phase 2 Target)
+### 1.1 React Native ↔ PlayCanvas Adventure Bridge
 
 | Concern | Owner |
 |---|---|
-| Launch MY WORLD | RN `app/my-world.tsx` |
-| World snapshot | REST `GET /my-world` → bridge payload |
-| Build / spend coins | Unity → RN → REST (server authoritative) |
+| Island map / unlock with coins | RN + `POST /v1/adventure/islands/:id/unlock` |
+| Launch island | RN host → WebView/iframe PlayCanvas build |
+| Session bootstrap | API short-lived adventure session (same Bankez user) |
+| Coins / rewards | API only (`spendCoins` / `awardEconomy`) |
 | Questions / exam | RN only |
 
 ### 1.2 Core Principles
@@ -65,14 +62,14 @@
 |---|---|---|
 | 1 | **Organized by domain** | One module = one folder = one responsibility |
 | 2 | **Questions are shared** | Single pool for Practice, Mission, Game, Exam, Compete, Arena |
-| 3 | **Economy is data-driven** | All coin/XP values in `reward_rules` table — never hardcoded in UI |
+| 3 | **Economy is data-driven** | All coin/XP values in `reward_rules` / economy engine — never hardcoded only in UI |
 | 4 | **Exam Mode is isolated** | `sessionType: 'exam'` → zero economy events |
 | 5 | **Fair compete is server-side** | Server generates immutable `question_ids[]` |
 | 6 | **No API overload** | Aggregate endpoints, pagination, caching — see §8 |
 | 7 | **Zero payments** | No billing SDK in dependencies — ever |
 | 8 | **Phase-gated build** | Feature flags per phase — see §12 |
-| 9 | **Game layer in Unity** | RN does not recreate AAA 3D; R3F is prototype only |
-| 10 | **Client never trusted for rewards** | Coins, XP, match results validated server-side |
+| 9 | **Adventure 3D in PlayCanvas** | Embedded in Bankez; same account/coins; modular islands |
+| 10 | **Client never trusted for rewards** | Coins, XP, unlocks validated server-side |
 
 ---
 

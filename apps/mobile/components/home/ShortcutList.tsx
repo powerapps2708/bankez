@@ -17,6 +17,26 @@ type Shortcut = {
  */
 export function ShortcutList() {
   const items: Shortcut[] = [
+    ...(FEATURES.bellwaterAdventure
+      ? [
+          {
+            key: 'bellwater',
+            label: 'Wonderland',
+            icon: 'boat-outline' as const,
+            onPress: () => router.push('/bellwater-island'),
+          },
+        ]
+      : []),
+    ...(FEATURES.rainyIsland
+      ? [
+          {
+            key: 'rainy',
+            label: 'Rainy Island',
+            icon: 'umbrella-outline' as const,
+            onPress: () => router.push('/rainy-island'),
+          },
+        ]
+      : []),
     {
       key: 'skills',
       label: 'Skill progress',

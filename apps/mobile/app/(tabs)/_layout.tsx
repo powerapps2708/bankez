@@ -15,7 +15,7 @@ const TAB_ICONS = {
   practice: { on: 'book', off: 'book-outline' },
   tests: { on: 'document-text', off: 'document-text-outline' },
   compete: { on: 'trophy', off: 'trophy-outline' },
-  games: { on: 'map', off: 'map-outline' },
+  games: { on: 'umbrella', off: 'umbrella-outline' },
 } as const satisfies Record<string, { on: keyof typeof Ionicons.glyphMap; off: keyof typeof Ionicons.glyphMap }>;
 
 function LockedTabButton({
@@ -105,7 +105,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="games"
           options={{
-            title: 'Map',
+            title: 'Islands',
             ...(FEATURES.gamesTab
               ? {}
               : {

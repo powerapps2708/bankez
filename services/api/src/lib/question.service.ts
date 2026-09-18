@@ -72,7 +72,7 @@ export async function pickRandomQuestions(
   count: number,
   excludeIds: string[] = [],
 ): Promise<Question[]> {
-  const pool = await prisma.question.findMany({
+  const fresh = await prisma.question.findMany({
     where: {
       ...where,
       isActive: true,
@@ -80,8 +80,70 @@ export async function pickRandomQuestions(
     },
   });
 
-  if (pool.length === 0) return [];
-  return shuffle(pool).slice(0, Math.min(count, pool.length));
+  const picked = shuffle(fresh).slice(0, Math.min(count, fresh.length));
+  if (picked.length >= count) return picked;
+
+  // The learner has already seen every matching row. Recycle rather than fail
+  // the session — a repeated question is better than "no questions available".
+  const used = new Set(picked.map((q) => q.id));
+  const recycled = await prisma.question.findMany({
+    where: {
+      ...where,
+      isActive: true,
+      ...(used.size > 0 ? { id: { notIn: [...used] } } : {}),
+    },
+  });
+  picked.push(...shuffle(recycled).slice(0, count - picked.length));
+  return picked;
+}
+
+/**
+ * Pick questions for a session, loosening filters until the bank actually
+ * returns something. Difficulty is dropped first, then topic, then subject,
+ * so a hard-only topic or a stale slug never leaves the learner stuck.
+ */
+export async function pickQuestionsRelaxed(
+  prisma: PrismaClient,
+  filters: {
+    subject?: string;
+    topic?: string;
+    difficulty?: string | { in: string[] };
+  },
+  count: number,
+  excludeIds: string[] = [],
+): Promise<Question[]> {
+  const attempts: Prisma.QuestionWhereInput[] = [];
+  const push = (where: Prisma.QuestionWhereInput) => {
+    attempts.push(where);
+  };
+
+  if (filters.subject || filters.topic || filters.difficulty) {
+    push({
+      ...(filters.subject ? { subject: filters.subject } : {}),
+      ...(filters.topic ? { topic: filters.topic } : {}),
+      ...(filters.difficulty ? { difficulty: filters.difficulty } : {}),
+    });
+  }
+  if (filters.difficulty && (filters.subject || filters.topic)) {
+    push({
+      ...(filters.subject ? { subject: filters.subject } : {}),
+      ...(filters.topic ? { topic: filters.topic } : {}),
+    });
+  }
+  if (filters.topic && filters.subject) {
+    push({ subject: filters.subject });
+  }
+  push({});
+
+  const seen = new Set<string>();
+  for (const where of attempts) {
+    const key = JSON.stringify(where);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const picked = await pickRandomQuestions(prisma, where, count, excludeIds);
+    if (picked.length > 0) return picked;
+  }
+  return [];
 }
 
 /** Difficulty mix by level — occasional easy questions in harder tiers. */
@@ -210,4 +272,45 @@ export async function getRecentlySeenQuestionIds(
   }
 
   return ids.slice(0, limit);
+}
+
+function istDateString(d = new Date()): string {
+  return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+/** Creates today's daily mission and fills it if the seed window missed this date. */
+export async function ensureTodayDailyMission(prisma: PrismaClient) {
+  const today = new Date(istDateString());
+  let mission = await prisma.dailyMission.findFirst({
+    where: { scheduledDate: today },
+  });
+
+  if (!mission) {
+    mission = await prisma.dailyMission.create({
+      data: {
+        scheduledDate: today,
+        title: 'CRACK 10 PYQs',
+        questionCount: 10,
+        rewards: { coins: 100, xp: 120 },
+        isPublished: true,
+      },
+    });
+  } else if (!mission.isPublished) {
+    mission = await prisma.dailyMission.update({
+      where: { id: mission.id },
+      data: { isPublished: true },
+    });
+  }
+
+  const linked = await prisma.dailyMissionQuestion.count({ where: { missionId: mission.id } });
+  if (linked === 0) {
+    const questions = await pickQuestionsRelaxed(prisma, {}, mission.questionCount);
+    for (let i = 0; i < questions.length; i++) {
+      await prisma.dailyMissionQuestion.create({
+        data: { missionId: mission.id, questionId: questions[i].id, sortOrder: i + 1 },
+      });
+    }
+  }
+
+  return mission;
 }

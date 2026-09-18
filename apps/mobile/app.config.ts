@@ -29,15 +29,15 @@ const config: ExpoConfig = {
       backgroundColor: '#0B1220',
     },
     package: 'com.bankez.app',
+    usesCleartextTraffic: true,
   },
-  plugins: ['expo-router', './plugins/withUnityAndroid.js'],
+  plugins: ['expo-router', 'expo-screen-orientation'],
   experiments: {
     autolinkingModuleResolution: true,
     typedRoutes: true,
   },
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/v1',
-    unityWorld: process.env.EXPO_PUBLIC_UNITY_WORLD === 'true',
   },
 };
 

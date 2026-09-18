@@ -21,7 +21,7 @@ import {
   getIdempotencyResponse,
   storeIdempotencyResponse,
 } from '../../lib/idempotency.js';
-import { getRecentlySeenQuestionIds, pickQuestionsForLevel, pickRandomQuestions, recordUserAnswer, stripQuestionForClient } from '../../lib/question.service.js';
+import { getRecentlySeenQuestionIds, pickQuestionsForLevel, pickQuestionsRelaxed, pickRandomQuestions, recordUserAnswer, stripQuestionForClient } from '../../lib/question.service.js';
 import type { Difficulty } from '@bankez/shared-types';
 
 interface SessionState {
@@ -204,7 +204,7 @@ export const worldsRoutes: FastifyPluginAsync = async (app) => {
     };
 
     const excludeIds = await getRecentlySeenQuestionIds(prisma, auth.sub);
-    const questions = passCriteria.difficulty
+    let questions = passCriteria.difficulty
       ? await pickRandomQuestions(
           prisma,
           where,
@@ -218,6 +218,19 @@ export const worldsRoutes: FastifyPluginAsync = async (app) => {
           level.levelNumber,
           excludeIds,
         );
+
+    if (questions.length === 0) {
+      questions = await pickQuestionsRelaxed(
+        prisma,
+        {
+          subject: passCriteria.subject,
+          topic: passCriteria.topic,
+          difficulty: passCriteria.difficulty,
+        },
+        passCriteria.questionCount,
+        excludeIds,
+      );
+    }
 
     if (questions.length === 0) {
       return reply.status(503).send({

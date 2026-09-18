@@ -8,7 +8,7 @@ import {
   getIdempotencyResponse,
   storeIdempotencyResponse,
 } from '../../lib/idempotency.js';
-import { stripQuestionForClient } from '../../lib/question.service.js';
+import { ensureTodayDailyMission, pickQuestionsRelaxed, stripQuestionForClient } from '../../lib/question.service.js';
 
 function istDateString(d = new Date()): string {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -28,6 +28,7 @@ export const missionsRoutes: FastifyPluginAsync = async (app) => {
     const auth = requireAuth(request, reply);
     if (!auth) return;
 
+    await ensureTodayDailyMission(prisma);
     const today = new Date(istDateString());
 
     const mission = await prisma.dailyMission.findFirst({
@@ -62,6 +63,7 @@ export const missionsRoutes: FastifyPluginAsync = async (app) => {
     const auth = requireAuth(request, reply);
     if (!auth) return;
 
+    await ensureTodayDailyMission(prisma);
     const today = new Date(istDateString());
     const mission = await prisma.dailyMission.findFirst({
       where: { scheduledDate: today, isPublished: true },
@@ -85,7 +87,22 @@ export const missionsRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
-    const questions = mission.questions.map((mq) => mq.question);
+    let questions = mission.questions.map((mq) => mq.question);
+    if (questions.length === 0) {
+      questions = await pickQuestionsRelaxed(prisma, {}, mission.questionCount);
+      for (let i = 0; i < questions.length; i++) {
+        await prisma.dailyMissionQuestion.create({
+          data: { missionId: mission.id, questionId: questions[i].id, sortOrder: i + 1 },
+        });
+      }
+    }
+    if (questions.length === 0) {
+      return reply.status(503).send({
+        success: false,
+        error: { code: 'NO_QUESTIONS', message: 'No questions found for filters' },
+      });
+    }
+
     const state: SessionState = {
       sessionType: 'mission',
       questionIds: questions.map((q) => q.id),

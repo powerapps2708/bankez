@@ -1,0 +1,87 @@
+{
+  "starterIslandId": "rainy_village",
+  "wallet": { "mockBalance": 3030 },
+  "islands": [
+    {
+      "id": "rainy_village",
+      "name": "The Rainy Village",
+      "tease": "Something is missing from the village tonight.",
+      "unlockCost": 0,
+      "environment": "village",
+      "weather": "rain",
+      "ownedByDefault": true,
+      "mainGame": "rainy_night_mysteries",
+      "lockSequence": ["moon", "leaf", "fish"],
+      "clues": [
+        { "id": "empty_dock", "title": "Empty dock", "body": "The water still holds the shape of a hull." },
+        { "id": "wet_rope", "title": "Wet rope", "body": "Cut. Recently." },
+        { "id": "footprints", "title": "Prints", "body": "Two sets. One hurried." },
+        { "id": "dropped_umbrella", "title": "Umbrella", "body": "Not from this weather. Left on purpose." },
+        { "id": "broken_lantern", "title": "Lantern", "body": "The glass is still warm." },
+        { "id": "strange_note", "title": "Note", "body": "West of the bridge. Before dawn." },
+        { "id": "fisher", "title": "Dockhand", "body": "I heard oars. Then nothing." }
+      ]
+    },
+    {
+      "id": "burning_canyon",
+      "name": "The Burning Canyon",
+      "tease": "Something is moving behind the lava mist.",
+      "unlockCost": 0,
+      "environment": "volcanic",
+      "weather": "ember",
+      "ownedByDefault": true,
+      "mainGame": "choice_adventure",
+      "lockSequence": ["fire", "star", "home"]
+    },
+    {
+      "id": "frozen_kingdom",
+      "name": "The Frozen Kingdom",
+      "tease": "Fresh footprints vanish into the snow.",
+      "unlockCost": 12000,
+      "environment": "snow",
+      "weather": "blizzard",
+      "ownedByDefault": false,
+      "mainGame": "mystery_detective"
+    },
+    {
+      "id": "sunken_city",
+      "name": "The Sunken City",
+      "tease": "Light falls through the wreck.",
+      "unlockCost": 25000,
+      "environment": "underwater",
+      "weather": "current",
+      "ownedByDefault": false,
+      "mainGame": "logic_treasure"
+    },
+    {
+      "id": "whispering_forest",
+      "name": "The Whispering Forest",
+      "tease": "The trees remember what moved.",
+      "unlockCost": 50000,
+      "environment": "forest",
+      "weather": "fog",
+      "ownedByDefault": false,
+      "mainGame": "what_changed"
+    },
+    {
+      "id": "desert_clocks",
+      "name": "Desert of Lost Clocks",
+      "tease": "The sand is running out.",
+      "unlockCost": 80000,
+      "environment": "desert",
+      "weather": "sandstorm",
+      "ownedByDefault": false,
+      "mainGame": "time_trial"
+    },
+    {
+      "id": "moonlight_island",
+      "name": "Moonlight Island",
+      "tease": "A constellation waits to be remembered.",
+      "unlockCost": 120000,
+      "environment": "night",
+      "weather": "stars",
+      "ownedByDefault": false,
+      "mainGame": "memory_constellation"
+    }
+  ]
+}

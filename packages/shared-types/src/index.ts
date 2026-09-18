@@ -160,7 +160,10 @@ export interface ApiResponse<T> {
 
 export interface AuthUser {
   id: string;
+  shortId?: string;
   displayName: string;
+  email?: string;
+  isGuest?: boolean;
   targetExam?: string;
   focusSubjects?: Subject[];
   onboardingComplete?: boolean;
@@ -248,7 +251,22 @@ export interface ChallengeLobby {
   durationMinutes: number;
   status: string;
   isCreator: boolean;
+  maxPlayers?: number;
+  isPublic?: boolean;
+  winnerId?: string | null;
   participants: ChallengeParticipant[];
+}
+
+export interface OpenChallengeLobby {
+  id: string;
+  code: string;
+  subject: string;
+  questionCount: number;
+  durationMinutes: number;
+  maxPlayers: number;
+  playerCount: number;
+  hostName: string;
+  hostShortId?: string | null;
 }
 
 export interface BuildingCatalogItem {

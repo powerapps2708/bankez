@@ -16,36 +16,48 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius } from '@/constants/colors';
 import { config } from '@/constants/config';
-import { devLogin } from '@/services/authService';
+import { emailLogin, guestLogin } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
 import { getItem, setItem } from '@/utils/storage';
+
+function isValidEmail(v: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+}
+
+async function getOrCreateDeviceId() {
+  const existing = await getItem(config.guestDeviceKey);
+  if (existing && existing.length >= 8) return existing;
+  const id = `d_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  await setItem(config.guestDeviceKey, id);
+  return id;
+}
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const signIn = useAuthStore((s) => s.signIn);
+  const [mode, setMode] = useState<'email' | 'guest'>('email');
+  const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [lastName, setLastName] = useState<string | null>(null);
+  const [lastEmail, setLastEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void getItem(config.lastNameKey).then(setLastName);
+    void getItem(config.lastEmailKey).then(setLastEmail);
   }, []);
 
-  async function enter(name: string) {
-    const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setError('Your name needs at least 2 characters');
+  async function enterEmail(addr: string, name?: string) {
+    const trimmed = addr.trim().toLowerCase();
+    if (!isValidEmail(trimmed)) {
+      setError('Enter a valid email address');
       return;
     }
-
     setLoading(true);
     setError(null);
-
     try {
-      const result = await devLogin(trimmed);
-      await setItem(config.lastNameKey, trimmed);
-      await signIn(result.accessToken, result.user);
+      const result = await emailLogin(trimmed, name?.trim() || undefined);
+      await setItem(config.lastEmailKey, trimmed);
+      await signIn(result.accessToken, { ...result.user, isGuest: false, email: trimmed });
       router.replace(result.user.onboardingComplete ? '/(tabs)' : '/(auth)/onboarding');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not connect. Check your internet.');
@@ -54,7 +66,22 @@ export default function LoginScreen() {
     }
   }
 
-  const canSubmit = displayName.trim().length >= 2 && !loading;
+  async function enterGuest() {
+    setLoading(true);
+    setError(null);
+    try {
+      const deviceId = await getOrCreateDeviceId();
+      const result = await guestLogin(deviceId, displayName.trim() || 'Guest');
+      await signIn(result.accessToken, { ...result.user, isGuest: true });
+      router.replace(result.user.onboardingComplete ? '/(tabs)' : '/(auth)/onboarding');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not start guest play.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const canEmail = isValidEmail(email) && !loading;
 
   return (
     <View style={styles.container}>
@@ -79,43 +106,132 @@ export default function LoginScreen() {
 
           <Text style={styles.headline}>Let&apos;s get you started.</Text>
           <Text style={styles.subhead}>
-            Daily practice for IBPS, SBI and RBI. No email, no password — just pick a name.
+            Sign in with email to keep your island and progress on every device — or play as a guest
+            on this phone only.
           </Text>
 
-          {lastName ? (
+          <View style={styles.modeRow}>
             <Pressable
-              disabled={loading}
-              onPress={() => void enter(lastName)}
-              style={({ pressed }) => [styles.resumeRow, pressed && styles.pressed]}
+              onPress={() => setMode('email')}
+              style={[styles.modeChip, mode === 'email' && styles.modeChipOn]}
             >
-              <View style={styles.resumeAvatar}>
-                <Text style={styles.resumeInitial}>{lastName.charAt(0).toUpperCase()}</Text>
-              </View>
-              <View style={styles.resumeText}>
-                <Text style={styles.resumeName}>{lastName}</Text>
-                <Text style={styles.resumeHint}>Continue where you left off</Text>
-              </View>
-              <Ionicons name="arrow-forward" size={18} color={colors.brandBlue} />
+              <Text style={[styles.modeLabel, mode === 'email' && styles.modeLabelOn]}>Email</Text>
             </Pressable>
-          ) : null}
-
-          <View style={styles.field}>
-            <Text style={styles.fieldLabel}>{lastName ? 'Or use another name' : 'Your name'}</Text>
-            <TextInput
-              autoCapitalize="words"
-              autoCorrect={false}
-              returnKeyType="go"
-              placeholder="e.g. Saumya"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              value={displayName}
-              onChangeText={(t) => {
-                setDisplayName(t);
-                if (error) setError(null);
-              }}
-              onSubmitEditing={() => void enter(displayName)}
-            />
+            <Pressable
+              onPress={() => setMode('guest')}
+              style={[styles.modeChip, mode === 'guest' && styles.modeChipOn]}
+            >
+              <Text style={[styles.modeLabel, mode === 'guest' && styles.modeLabelOn]}>Guest</Text>
+            </Pressable>
           </View>
+
+          {mode === 'email' ? (
+            <>
+              {lastEmail ? (
+                <Pressable
+                  disabled={loading}
+                  onPress={() => void enterEmail(lastEmail)}
+                  style={({ pressed }) => [styles.resumeRow, pressed && styles.pressed]}
+                >
+                  <View style={styles.resumeAvatar}>
+                    <Ionicons name="mail" size={16} color={colors.brandBlue} />
+                  </View>
+                  <View style={styles.resumeText}>
+                    <Text style={styles.resumeName}>{lastEmail}</Text>
+                    <Text style={styles.resumeHint}>Continue — progress synced to your email</Text>
+                  </View>
+                  <Ionicons name="arrow-forward" size={18} color={colors.brandBlue} />
+                </Pressable>
+              ) : null}
+
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Email</Text>
+                <TextInput
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  returnKeyType="go"
+                  placeholder="you@example.com"
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.input}
+                  value={email}
+                  onChangeText={(t) => {
+                    setEmail(t);
+                    if (error) setError(null);
+                  }}
+                  onSubmitEditing={() => void enterEmail(email, displayName)}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Display name (optional)</Text>
+                <TextInput
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  placeholder="e.g. Saumya"
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.input}
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                />
+              </View>
+
+              <Pressable
+                disabled={!canEmail}
+                onPress={() => void enterEmail(email, displayName)}
+                style={({ pressed }) => [
+                  styles.cta,
+                  !canEmail && styles.ctaDisabled,
+                  pressed && canEmail && styles.pressed,
+                ]}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.ctaLabel}>Continue with email</Text>
+                )}
+              </Pressable>
+              <Text style={styles.footnote}>
+                Same email on another phone → your island memory comes with you.
+              </Text>
+            </>
+          ) : (
+            <>
+              <View style={styles.guestCard}>
+                <Ionicons name="phone-portrait-outline" size={22} color={colors.brandBlue} />
+                <Text style={styles.guestTitle}>Play as guest</Text>
+                <Text style={styles.guestBody}>
+                  Your island stays on this device only. Uninstall or switch phones and that memory
+                  won&apos;t follow you.
+                </Text>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>What should we call you? (optional)</Text>
+                <TextInput
+                  autoCapitalize="words"
+                  placeholder="Guest"
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.input}
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                />
+              </View>
+
+              <Pressable
+                disabled={loading}
+                onPress={() => void enterGuest()}
+                style={({ pressed }) => [styles.cta, pressed && !loading && styles.pressed]}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.ctaLabel}>Continue as guest</Text>
+                )}
+              </Pressable>
+              <Text style={styles.footnote}>Want cloud save later? Sign in with email instead.</Text>
+            </>
+          )}
 
           {error ? (
             <View style={styles.errorRow}>
@@ -123,24 +239,6 @@ export default function LoginScreen() {
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
-
-          <Pressable
-            disabled={!canSubmit}
-            onPress={() => void enter(displayName)}
-            style={({ pressed }) => [
-              styles.cta,
-              !canSubmit && styles.ctaDisabled,
-              pressed && canSubmit && styles.pressed,
-            ]}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : (
-              <Text style={styles.ctaLabel}>Start practising</Text>
-            )}
-          </Pressable>
-
-          <Text style={styles.footnote}>Free, forever. No ads, no subscriptions.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -155,7 +253,20 @@ const styles = StyleSheet.create({
   mark: { width: 26, height: 26, borderRadius: 7 },
   brand: { color: colors.textPrimary, fontSize: 16, fontWeight: '600', letterSpacing: 0.2 },
   headline: { color: colors.textPrimary, fontSize: 30, fontWeight: '600', lineHeight: 38 },
-  subhead: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginBottom: 10 },
+  subhead: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginBottom: 6 },
+  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  modeChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+  },
+  modeChipOn: { borderColor: colors.brandBlue, backgroundColor: colors.brandTint },
+  modeLabel: { color: colors.textSecondary, fontWeight: '600', fontSize: 14 },
+  modeLabelOn: { color: colors.brandBlue },
   resumeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -173,9 +284,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  resumeInitial: { color: colors.brandBlue, fontWeight: '600', fontSize: 16 },
   resumeText: { flex: 1 },
-  resumeName: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
+  resumeName: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
   resumeHint: { color: colors.textSecondary, fontSize: 12, marginTop: 1 },
   field: { gap: 6, marginTop: 2 },
   fieldLabel: { color: colors.textMuted, fontSize: 12 },
@@ -189,6 +299,14 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 16,
   },
+  guestCard: {
+    backgroundColor: colors.brandTint,
+    borderRadius: radius.lg,
+    padding: 14,
+    gap: 6,
+  },
+  guestTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 16 },
+  guestBody: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   errorText: { color: colors.errorSoft, fontSize: 13, flex: 1 },
   cta: {
@@ -203,5 +321,5 @@ const styles = StyleSheet.create({
   ctaDisabled: { backgroundColor: colors.locked },
   pressed: { opacity: 0.85 },
   ctaLabel: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  footnote: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 6 },
+  footnote: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 4 },
 });

@@ -24,6 +24,20 @@ export async function devLogin(displayName: string, phone?: string): Promise<Dev
   });
 }
 
+export async function emailLogin(email: string, displayName?: string): Promise<DevLoginResult> {
+  return apiRequest<DevLoginResult>('/auth/email-login', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase(), displayName },
+  });
+}
+
+export async function guestLogin(deviceId: string, displayName?: string): Promise<DevLoginResult> {
+  return apiRequest<DevLoginResult>('/auth/guest-login', {
+    method: 'POST',
+    body: { deviceId, displayName },
+  });
+}
+
 export interface OnboardingResult extends AuthUser {
   onboardingComplete: boolean;
   entryReward?: {

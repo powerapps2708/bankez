@@ -21,16 +21,18 @@
     "smoke": "npm run smoke:phase8 --workspace=@bankez/api",
     "smoke:all": "npm run smoke:all --workspace=@bankez/api",
     "import:world-assets": "node scripts/import-kenney-world-assets.mjs",
-    "import:kenney-unity": "node scripts/import-kenney-unity-assets.mjs",
     "import:furniture-assets": "node scripts/import-kenney-furniture-assets.mjs",
-    "sync:unity-catalog": "npx tsx scripts/sync-unity-world-catalog.ts",
+    "godot": "./tools/godot/Godot_v4.7.2-stable_linux.x86_64 --path apps/godot-islands --rendering-method mobile",
+    "godot:editor": "./tools/godot/Godot_v4.7.2-stable_linux.x86_64 --editor --path apps/godot-islands",
+    "godot:export-web": "bash scripts/export-godot-web.sh",
+    "adventure": "npm run dev --workspace=@bankez/playcanvas-adventure",
+    "adventure:build": "npm run build --workspace=@bankez/playcanvas-adventure",
+    "adventure:preview": "npm run preview --workspace=@bankez/playcanvas-adventure",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check:no-payments": "bash scripts/ci/check-no-payments.sh",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down",
-    "unity:open": "echo 'Open apps/unity/BankezGame in Unity Hub — see apps/unity/README.md'",
-    "unity:export:android": "bash scripts/unity/export-android.sh"
+    "docker:down": "docker compose down"
   },
   "engines": {
     "node": ">=20"

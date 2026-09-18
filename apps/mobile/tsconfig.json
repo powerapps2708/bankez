@@ -3,9 +3,7 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": ["./*"],
-      "@bankez/game-bridge": ["../../packages/game-bridge/src/index.ts"],
-      "expo-bankez-unity": ["../../packages/expo-bankez-unity/src/index.ts"]
+      "@/*": ["./*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]

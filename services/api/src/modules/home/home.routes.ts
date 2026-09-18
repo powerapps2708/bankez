@@ -3,6 +3,7 @@ import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
 import { getPlayerSummary } from '../../services/economy.service.js';
 import { getSkillsToLevelUp } from '../../services/mastery.service.js';
+import { ensureTodayDailyMission } from '../../lib/question.service.js';
 
 function istDateString(d = new Date()): string {
   return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -19,6 +20,7 @@ export const homeRoutes: FastifyPluginAsync = async (app) => {
     if (!auth) return;
 
     const userId = auth.sub;
+    await ensureTodayDailyMission(prisma);
     const today = new Date(istDateString());
     const todayStart = new Date(`${istDateString()}T00:00:00+05:30`);
 

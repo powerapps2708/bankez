@@ -8,6 +8,7 @@ import { DailyMissionCard } from '@/components/home/DailyMissionCard';
 import { QuickMathsCard } from '@/components/home/QuickMathsCard';
 import { ShortcutList } from '@/components/home/ShortcutList';
 import { SpinWheelCard } from '@/components/home/SpinWheelCard';
+import { BellwaterIslandCard } from '@/components/home/BellwaterIslandCard';
 import { SeeMyWorldButton } from '@/components/home/SeeMyWorldButton';
 import { SkillPromptCard } from '@/components/home/SkillPromptCard';
 import { SectionLabel } from '@/components/ui/SectionLabel';
@@ -82,6 +83,8 @@ export default function HomeScreen() {
         ) : (
           <>
             <AnimatedPlayerBar displayName={name} player={data.player} animateFrom={animateFrom} />
+
+            <BellwaterIslandCard />
 
             <SeeMyWorldButton />
 

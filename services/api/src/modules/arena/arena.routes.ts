@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
 import { awardEconomy } from '../../services/economy.service.js';
+import { pickQuestionsRelaxed } from '../../lib/question.service.js';
 import {
   getIdempotencyKey,
   getIdempotencyResponse,
@@ -89,15 +90,7 @@ async function ensureArena(ownerId: string) {
 }
 
 async function pickQuestions(subject: string, count: number, difficulty?: string | null) {
-  return prisma.question.findMany({
-    where: {
-      isActive: true,
-      subject,
-      ...(difficulty ? { difficulty } : {}),
-    },
-    take: count,
-    orderBy: { createdAt: 'desc' },
-  });
+  return pickQuestionsRelaxed(prisma, { subject, difficulty: difficulty ?? undefined }, count);
 }
 
 export const arenaRoutes: FastifyPluginAsync = async (app) => {
@@ -254,7 +247,7 @@ export const arenaRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const questions = await pickQuestions(arena.subject, arena.questionCount, arena.difficulty);
-    if (questions.length < arena.questionCount) {
+    if (questions.length === 0) {
       return reply.status(503).send({
         success: false,
         error: { code: 'NOT_ENOUGH_QUESTIONS', message: 'Not enough questions' },

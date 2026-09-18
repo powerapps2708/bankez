@@ -337,10 +337,12 @@ export default function SessionRoute() {
       correct: result.score,
       total: result.total,
       coinsEarned: result.podium.find((p) => p.isYou)?.coinsEarned ?? 0,
-      xpEarned: 0,
-      bonusLines: result.winnerId
-        ? [{ label: result.allFinished ? 'Challenge complete' : 'Waiting for others…', coins: 0, xp: 0 }]
-        : [],
+      xpEarned: result.youWon ? 30 : 0,
+      bonusLines: result.youWon
+        ? [{ label: 'First to finish — you won!', coins: result.winnerCoins, xp: 30 }]
+        : result.winnerId
+          ? [{ label: 'Race over — someone finished first', coins: 0, xp: 0 }]
+          : [],
       items: result.results.map((r) => ({
         questionId: r.questionId,
         questionText: r.questionText,

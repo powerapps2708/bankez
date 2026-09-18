@@ -1,11 +1,22 @@
 import { apiRequest } from '@/services/apiClient';
-import type { ChallengeLobby, Question, Subject } from '@/types';
+import type { ChallengeLobby, OpenChallengeLobby, Question, Subject } from '@/types';
 
 export async function createChallenge(
   token: string,
-  params: { subject: Subject; questionCount?: number; durationMinutes?: number; difficulty?: 'easy' | 'medium' | 'hard' },
+  params: {
+    subject: Subject;
+    questionCount?: number;
+    durationMinutes?: number;
+    difficulty?: 'easy' | 'medium' | 'hard';
+    maxPlayers?: number;
+    isPublic?: boolean;
+  },
 ) {
   return apiRequest<ChallengeLobby>('/challenges', { method: 'POST', token, body: params });
+}
+
+export async function fetchOpenLobbies(token: string): Promise<OpenChallengeLobby[]> {
+  return apiRequest<OpenChallengeLobby[]>('/challenges/open', { token });
 }
 
 export async function fetchChallengeLobby(token: string, code: string): Promise<ChallengeLobby> {
@@ -17,6 +28,14 @@ export async function joinChallenge(token: string, code: string) {
     method: 'POST',
     token,
   });
+}
+
+/** Join a friend's waiting lobby using their short player ID. */
+export async function joinByPlayerId(token: string, shortId: string) {
+  return apiRequest<{ challengeId: string; code: string }>(
+    `/challenges/invite/${shortId.trim().toUpperCase()}`,
+    { method: 'POST', token },
+  );
 }
 
 export async function startChallenge(token: string, challengeId: string) {
@@ -51,6 +70,7 @@ export async function submitChallenge(
     total: number;
     winnerId: string | null;
     winnerCoins: number;
+    youWon?: boolean;
     allFinished: boolean;
     podium: Array<{
       userId: string;
@@ -58,6 +78,7 @@ export async function submitChallenge(
       score: number;
       coinsEarned: number;
       isYou: boolean;
+      isWinner?: boolean;
     }>;
     results: Array<{
       questionId: string;

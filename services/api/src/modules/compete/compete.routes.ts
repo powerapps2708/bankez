@@ -3,11 +3,16 @@ import { z } from 'zod';
 import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
 import { awardEconomy } from '../../services/economy.service.js';
+import { pickQuestionsRelaxed } from '../../lib/question.service.js';
 import {
   getIdempotencyKey,
   getIdempotencyResponse,
   storeIdempotencyResponse,
 } from '../../lib/idempotency.js';
+import { ensureUserShortId, findUserByShortId } from '../../lib/shortId.js';
+
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 20;
 
 function generateCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -45,7 +50,84 @@ function stripQuestion(q: {
   };
 }
 
+function lobbyPayload(
+  challenge: {
+    id: string;
+    code: string;
+    subject: string;
+    questionCount: number;
+    durationMinutes: number;
+    status: string;
+    creatorId: string;
+    maxPlayers: number;
+    isPublic: boolean;
+    winnerId: string | null;
+    participants: Array<{
+      userId: string;
+      displayName: string;
+      score: number;
+      coinsEarned: number;
+      finishedAt: Date | null;
+    }>;
+  },
+  viewerId: string,
+) {
+  return {
+    id: challenge.id,
+    code: challenge.code,
+    subject: challenge.subject,
+    questionCount: challenge.questionCount,
+    durationMinutes: challenge.durationMinutes,
+    status: challenge.status,
+    maxPlayers: challenge.maxPlayers,
+    isPublic: challenge.isPublic,
+    winnerId: challenge.winnerId,
+    isCreator: challenge.creatorId === viewerId,
+    participants: challenge.participants.map((p) => ({
+      userId: p.userId,
+      displayName: p.displayName,
+      score: p.score,
+      coinsEarned: p.coinsEarned,
+      finished: Boolean(p.finishedAt),
+      isYou: p.userId === viewerId,
+    })),
+  };
+}
+
 export const competeRoutes: FastifyPluginAsync = async (app) => {
+  /** Public waiting lobbies anyone can join. */
+  app.get('/challenges/open', async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return;
+
+    const lobbies = await prisma.challenge.findMany({
+      where: { status: 'waiting', isPublic: true },
+      include: {
+        participants: true,
+        creator: { select: { displayName: true, shortId: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 40,
+    });
+
+    return reply.send({
+      success: true,
+      data: lobbies
+        .filter((c) => c.participants.length < c.maxPlayers)
+        .map((c) => ({
+          id: c.id,
+          code: c.code,
+          subject: c.subject,
+          questionCount: c.questionCount,
+          durationMinutes: c.durationMinutes,
+          maxPlayers: c.maxPlayers,
+          playerCount: c.participants.length,
+          hostName: c.creator.displayName,
+          hostShortId: c.creator.shortId,
+        })),
+    });
+  });
+
   app.post('/challenges', async (request, reply) => {
     const auth = requireAuth(request, reply);
     if (!auth) return;
@@ -56,22 +138,18 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
         questionCount: z.number().int().min(5).max(20).default(10),
         durationMinutes: z.number().int().min(3).max(30).default(5),
         difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+        maxPlayers: z.number().int().min(MIN_PLAYERS).max(MAX_PLAYERS).default(20),
+        isPublic: z.boolean().default(true),
       })
       .parse(request.body);
 
-    const where = {
-      isActive: true,
-      subject: body.subject,
-      ...(body.difficulty ? { difficulty: body.difficulty } : {}),
-    };
+    const questions = await pickQuestionsRelaxed(
+      prisma,
+      { subject: body.subject, difficulty: body.difficulty },
+      body.questionCount,
+    );
 
-    const questions = await prisma.question.findMany({
-      where,
-      take: body.questionCount,
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (questions.length < body.questionCount) {
+    if (questions.length === 0) {
       return reply.status(503).send({
         success: false,
         error: { code: 'NOT_ENOUGH_QUESTIONS', message: 'Not enough questions for this challenge' },
@@ -80,6 +158,7 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
 
     const code = await uniqueCode();
     const user = await prisma.user.findUnique({ where: { id: auth.sub } });
+    await ensureUserShortId(auth.sub);
 
     const challenge = await prisma.challenge.create({
       data: {
@@ -90,6 +169,8 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
         durationMinutes: body.durationMinutes,
         difficulty: body.difficulty,
         questionIds: questions.map((q) => q.id),
+        maxPlayers: body.maxPlayers,
+        isPublic: body.isPublic,
         participants: {
           create: {
             userId: auth.sub,
@@ -102,21 +183,7 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
 
     return reply.send({
       success: true,
-      data: {
-        id: challenge.id,
-        code: challenge.code,
-        subject: challenge.subject,
-        questionCount: challenge.questionCount,
-        durationMinutes: challenge.durationMinutes,
-        status: challenge.status,
-        isCreator: true,
-        participants: challenge.participants.map((p) => ({
-          userId: p.userId,
-          displayName: p.displayName,
-          score: p.score,
-          finished: Boolean(p.finishedAt),
-        })),
-      },
+      data: lobbyPayload(challenge, auth.sub),
     });
   });
 
@@ -140,22 +207,7 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
 
     return reply.send({
       success: true,
-      data: {
-        id: challenge.id,
-        code: challenge.code,
-        subject: challenge.subject,
-        questionCount: challenge.questionCount,
-        durationMinutes: challenge.durationMinutes,
-        status: challenge.status,
-        isCreator: challenge.creatorId === auth.sub,
-        participants: challenge.participants.map((p) => ({
-          userId: p.userId,
-          displayName: p.displayName,
-          score: p.score,
-          coinsEarned: p.coinsEarned,
-          finished: Boolean(p.finishedAt),
-        })),
-      },
+      data: lobbyPayload(challenge, auth.sub),
     });
   });
 
@@ -187,6 +239,69 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
     const already = challenge.participants.find((p) => p.userId === auth.sub);
     if (already) {
       return reply.send({ success: true, data: { challengeId: challenge.id, code: challenge.code } });
+    }
+
+    if (challenge.participants.length >= challenge.maxPlayers) {
+      return reply.status(409).send({
+        success: false,
+        error: {
+          code: 'LOBBY_FULL',
+          message: `Lobby is full (${challenge.maxPlayers} players max)`,
+        },
+      });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: auth.sub } });
+    await prisma.challengeParticipant.create({
+      data: {
+        challengeId: challenge.id,
+        userId: auth.sub,
+        displayName: user?.displayName ?? 'Player',
+      },
+    });
+
+    return reply.send({
+      success: true,
+      data: { challengeId: challenge.id, code: challenge.code },
+    });
+  });
+
+  /** Join a friend's open waiting lobby via their short player ID. */
+  app.post('/challenges/invite/:shortId', async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return;
+
+    const { shortId } = z.object({ shortId: z.string().min(4).max(8) }).parse(request.params);
+    const host = await findUserByShortId(shortId);
+    if (!host) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'No player with that ID' },
+      });
+    }
+
+    const challenge = await prisma.challenge.findFirst({
+      where: { creatorId: host.id, status: 'waiting' },
+      include: { participants: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!challenge) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NO_LOBBY', message: `${host.displayName} has no open lobby right now` },
+      });
+    }
+
+    if (challenge.participants.some((p) => p.userId === auth.sub)) {
+      return reply.send({ success: true, data: { challengeId: challenge.id, code: challenge.code } });
+    }
+
+    if (challenge.participants.length >= challenge.maxPlayers) {
+      return reply.status(409).send({
+        success: false,
+        error: { code: 'LOBBY_FULL', message: 'Lobby is full' },
+      });
     }
 
     const user = await prisma.user.findUnique({ where: { id: auth.sub } });
@@ -229,18 +344,22 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
-    if (challenge.participants.length < 2) {
+    if (challenge.participants.length < MIN_PLAYERS) {
       return reply.status(400).send({
         success: false,
-        error: { code: 'NEED_PLAYERS', message: 'Need at least 2 players to start' },
+        error: {
+          code: 'NEED_PLAYERS',
+          message: `Need at least ${MIN_PLAYERS} players to start`,
+        },
       });
     }
 
-    const questionIds = challenge.questionIds as string[];
-    const questions = await prisma.question.findMany({ where: { id: { in: questionIds } } });
-    const ordered = questionIds
-      .map((qid) => questions.find((q) => q.id === qid))
-      .filter(Boolean) as typeof questions;
+    if (challenge.participants.length > challenge.maxPlayers) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'TOO_MANY', message: `Max ${challenge.maxPlayers} players` },
+      });
+    }
 
     await prisma.challenge.update({
       where: { id },
@@ -319,6 +438,7 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
         title: `Challenge ${challenge.code}`,
         sessionType: 'challenge',
         durationMinutes: challenge.durationMinutes,
+        // Same ordered list for every player
         questions: ordered.map(stripQuestion),
       },
     });
@@ -394,41 +514,48 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
       };
     });
 
+    const finishedAt = new Date();
     await prisma.challengeParticipant.update({
       where: { challengeId_userId: { challengeId: id, userId: auth.sub } },
-      data: { score, finishedAt: new Date() },
+      data: { score, finishedAt },
     });
+
+    let winnerId = challenge.winnerId;
+    let winnerCoins = 0;
+    let youWon = false;
+
+    // First to finish wins — lock winner on the earliest submit
+    if (!winnerId) {
+      winnerId = auth.sub;
+      youWon = true;
+      winnerCoins = Math.min(50 + challenge.questionCount * 5, 150);
+
+      await prisma.challenge.update({
+        where: { id },
+        data: { winnerId, status: 'completed' },
+      });
+
+      await prisma.challengeParticipant.update({
+        where: { challengeId_userId: { challengeId: id, userId: winnerId } },
+        data: { coinsEarned: winnerCoins },
+      });
+
+      await awardEconomy(prisma, {
+        userId: winnerId,
+        coins: winnerCoins,
+        xp: 30,
+        source: 'compete_win',
+        referenceId: id,
+        idempotencyKey: idempotencyKey ?? undefined,
+      });
+    }
 
     const updatedParticipants = await prisma.challengeParticipant.findMany({
       where: { challengeId: id },
     });
-
     const allFinished = updatedParticipants.every((p) => p.finishedAt);
-    let winnerId: string | null = null;
-    let winnerCoins = 0;
 
-    if (allFinished) {
-      const maxScore = Math.max(...updatedParticipants.map((p) => p.score));
-      const winners = updatedParticipants.filter((p) => p.score === maxScore);
-      winnerId = winners[0]?.userId ?? null;
-      winnerCoins = Math.min(50 + challenge.questionCount * 5, 150);
-
-      if (winnerId) {
-        await prisma.challengeParticipant.update({
-          where: { challengeId_userId: { challengeId: id, userId: winnerId } },
-          data: { coinsEarned: winnerCoins },
-        });
-
-        await awardEconomy(prisma, {
-          userId: winnerId,
-          coins: winnerCoins,
-          xp: 30,
-          source: 'compete_win',
-          referenceId: id,
-          idempotencyKey: idempotencyKey ?? undefined,
-        });
-      }
-
+    if (allFinished && challenge.status !== 'completed') {
       await prisma.challenge.update({ where: { id }, data: { status: 'completed' } });
     }
 
@@ -441,17 +568,28 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
         total: questionIds.length,
         passed: score > 0,
         winnerId,
-        winnerCoins,
+        winnerCoins: youWon ? winnerCoins : 0,
+        youWon,
         allFinished,
         podium: updatedParticipants
           .map((p) => ({
             userId: p.userId,
             displayName: p.displayName,
             score: p.userId === auth.sub ? score : p.score,
-            coinsEarned: p.userId === winnerId ? winnerCoins : p.coinsEarned,
+            coinsEarned: p.userId === winnerId ? (youWon ? winnerCoins : p.coinsEarned) : p.coinsEarned,
+            finishedAt: p.finishedAt?.toISOString() ?? null,
             isYou: p.userId === auth.sub,
+            isWinner: p.userId === winnerId,
           }))
-          .sort((a, b) => b.score - a.score),
+          // Race ranking: finished first → top; unfinished last
+          .sort((a, b) => {
+            if (a.finishedAt && b.finishedAt) {
+              return a.finishedAt.localeCompare(b.finishedAt);
+            }
+            if (a.finishedAt) return -1;
+            if (b.finishedAt) return 1;
+            return b.score - a.score;
+          }),
         results,
       },
     };

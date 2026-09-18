@@ -1,429 +1,180 @@
-# Bankez — Gaming Architecture & Unity Integration Strategy
+# Bankez — Gaming Architecture
 
 | Field | Value |
 |---|---|
-| **Version** | 1.0 |
-| **Status** | Canonical — gaming layer direction (Aug 2026 update) |
-| **Related** | [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [PHASE-PLAN.md](./PHASE-PLAN.md) · [MY_WORLD_GAME.md](./MY_WORLD_GAME.md) |
-| **Last Updated** | August 24, 2026 |
+| **Version** | 2.0 |
+| **Status** | Canonical — gaming layer direction (Sep 2026 update) |
+| **Related** | [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md) · [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [PHASE-PLAN.md](./PHASE-PLAN.md) · [MY_WORLD_GAME.md](./MY_WORLD_GAME.md) |
+| **Last Updated** | September 9, 2026 |
+
+---
+
+## 0. Sep 2026 clarification (read this first)
+
+**Bankez is one product with two major parts:**
+
+1. **Learning** — quizzes, mocks, practice (React Native + API).
+2. **Adventure** — spend Bankez coins to unlock and play **up to 7 islands** in 3D.
+
+**Adventure 3D runtime = PlayCanvas**, embedded inside Bankez (WebView / iframe), using the **same Bankez account and coin balance**.
+
+| Concern | Document |
+|---|---|
+| Adventure islands, unlock, PlayCanvas bridge, Bellwater | **[ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md)** ← **canonical** |
+| Older Unity-as-island-runtime plans | **Superseded** for Adventure; see archival note in §6 |
+
+**Do not** treat PlayCanvas Bellwater as a standalone game.  
+**Do not** create a second auth or coin economy inside PlayCanvas.
+
+Flow:
+
+```
+Bankez → Adventure → Island Map → Unlock with Bankez Coins → Enter 3D Island (PlayCanvas)
+```
+
+First build priority: **Bellwater Island** must look and walk like a real adventure game. Systems (detective, combat, claim, decorate) come after that.
 
 ---
 
 ## 1. Purpose
 
-This document records the **product direction upgrade** for Bankez gaming:
+This document records Bankez gaming direction:
 
 - The **education / app layer** stays in **React Native + Expo**.
-- The **real gameplay layer** (3D character, world, arenas, multiplayer) moves toward **Unity** as the long-term engine.
+- The **Adventure island layer** uses **PlayCanvas** as the 3D visual/gameplay runtime, **inside Bankez**.
 - Existing educational functionality, economy rules, and backend contracts **must not be removed**.
 
-It also provides the required **CURRENT ARCHITECTURE → NEW ARCHITECTURE** comparison before further gaming implementation.
+For Adventure-specific integration, prefer [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md).
 
 ---
 
-## 2. Core Principle (Unchanged)
+## 2. Core principle (unchanged)
 
 ```
 LEARN → EARN → CREATE → EXPLORE → SOCIALIZE → COMPETE → ACHIEVE → BUILD MORE
 ```
 
-Banking exam preparation remains the foundation. The game world is the **visible proof of learning effort** — not a replacement for study content.
+Banking exam preparation remains the foundation. Adventure islands are the **rewarded 3D destination for earned coins** — not a replacement for study content, and not a separate product.
 
 ---
 
-## 3. Two-Layer Product Architecture
+## 3. Two-layer product architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  LAYER 1 — EDUCATION / APP (React Native + Expo)                │
+│  LAYER 1 — EDUCATION + SHELL (React Native + Expo)              │
 │  Auth · Onboarding · Home · Practice · Tests · Exam Mode        │
-│  Profile · Analytics · Economy UI · Social entry · Settings     │
-│  Question sessions · Boss HUD · Compete lobby · Locker UI       │
+│  Profile · Analytics · Economy UI · Adventure Island Map        │
+│  Island host chrome (exit, objective, coins) · Settings         │
 └────────────────────────────┬────────────────────────────────────┘
-                             │ REST + WebSocket (authoritative)
+                             │ REST (authoritative) + short adventure session
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │  BACKEND (Node.js + PostgreSQL + Redis)                         │
-│  Users · Coins · XP · Inventory · Progression · Worlds          │
-│  Quests · Friends · Arena · Game sessions · Anti-cheat          │
+│  Users · Coins · XP · Inventory · Adventure unlocks/progress    │
+│  Quests · Friends · (optional later) Arena                      │
 └────────────────────────────┬────────────────────────────────────┘
-                             │ Sync payloads (world, character, session)
+                             │ Bootstrap + validated events
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  LAYER 2 — GAME WORLD / GAMEPLAY (Unity — target)               │
-│  3D character · Movement · Animation · MY WORLD · Arenas        │
-│  Building placement (visual) · Roaming · Multiplayer · VFX        │
+│  LAYER 2 — ADVENTURE 3D (PlayCanvas — embedded)                 │
+│  Islands (Bellwater first) · TP character · Camera · World      │
+│  Interactions · Story presentation · No independent economy     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### 3.1 What React Native Owns
+### 3.1 What React Native owns
 
 | Area | Rationale |
 |---|---|
 | Authentication & onboarding | Native forms, OTP, deep links |
 | All question / test / exam flows | Fast iteration, accessibility, exam credibility |
 | Economy & progression UI | Coins, XP, missions, skill tree |
-| Social entry points | Friends, invites, notifications |
+| **Adventure island map & unlock UX** | Spend Bankez coins; show permanent unlocks |
+| **Island host chrome** | Exit, objective line, coin chip — user never “left Bankez” |
 | Navigation shell | Tabs, modals, settings |
-| Locker / catalog UI | 2D inventory management |
-| Launching Unity | Embedded module / activity bridge |
+| Launching PlayCanvas | WebView / iframe embed with session bootstrap |
 
-### 3.2 What Unity Owns (Target)
+### 3.2 What PlayCanvas owns (Adventure)
 
 | Area | Rationale |
 |---|---|
-| Third-person character controller | Professional movement feel |
-| Animation state machines & blend trees | Idle, walk, run, jump, emotes, victory |
-| MY WORLD 3D environment | Explorable land, buildings, props |
-| Arena spaces | Themed layouts, obstacles, lighting |
-| In-world interactions | Enter building, emote, inspect trophy |
-| Multiplayer presence & sync | Player positions, lobby state |
-| VFX, camera polish, haptics hooks | Premium game feel |
-| Mobile performance tooling | LOD, pooling, Addressables |
+| Third-person character & camera | Adventure feel |
+| Island environments (Bellwater…) | Beautiful explorable 3D |
+| In-world interaction presentation | Doors, clues, NPCs, puzzles, combat FX |
+| Island-local gameplay presentation | Durable progress mirrored via API |
 
-### 3.3 What Must NEVER Be Client-Trusted
+### 3.3 What must NEVER be client-trusted
 
 | Data | Authority |
 |---|---|
 | Coins earned / spent | Server only |
 | XP & level progression | Server only |
-| Match scores & winners | Server only |
-| Inventory & unlocks | Server only |
-| Question sets in compete/arena | Server only |
-| Building purchases | Server only (idempotent REST) |
+| Island unlock / ownership | Server only |
+| Inventory & rewards | Server only |
+| Question sets | Server only |
 
-Unity may **display** and **request** actions; the API **validates** all outcomes.
+PlayCanvas may **display** and **request** actions; the API **validates** all economy outcomes.
 
 ---
 
-## 4. CURRENT ARCHITECTURE → NEW ARCHITECTURE
+## 4. Current → target (Adventure-focused)
 
-### 4.1 Summary Table
-
-| Area | Current (Codebase Today) | Target (New Direction) | Action |
+| Area | Current (codebase today) | Target | Action |
 |---|---|---|---|
-| **Mobile shell** | React Native + Expo SDK 54 | Same | **Keep** |
-| **Study / exam flows** | `session.tsx`, practice, exam modules | Same UX modes | **Keep** |
-| **Backend** | Fastify + Prisma + PostgreSQL | Same + multiplayer services | **Extend** |
-| **Economy** | Server-authoritative `economy.engine` | Same | **Keep** |
-| **World map / levels** | 2D map → quiz sessions | Same macro progression + Unity arenas | **Keep + bridge** |
-| **MY WORLD 3D** | R3F + Three.js procedural meshes | Unity explorable world | **Replace gradually** |
-| **Character** | Blocky procedural `GameCharacter.tsx` | Rigged 3D model + animation controller | **Unity + asset pipeline** |
-| **Build / place** | REST `POST /my-world/place` + R3F preview | RN catalog + Unity placement UX | **Refactor UI split** |
-| **Locker / cosmetics** | Layer-based 2D + API | Data-driven 3D cosmetic slots | **Extend schema + Unity** |
-| **Arena** | REST lobby API; UI redirects to My World | Unity arena scene + lobby sync | **Build Unity + wire API** |
-| **Compete** | REST async challenges | Same + live spectator in Unity (later) | **Keep REST; add realtime** |
-| **Multiplayer** | Documented Phase 2 WebSocket; not implemented | Unity Netcode / NGO / custom + gateway | **New infrastructure** |
-| **Chat** | Spec only | World/party/friend chat w/ moderation | **Backend + RN overlay** |
-| **Assets** | PNG catalog, empty GLB folder | Blender → Unity Addressables pipeline | **New pipeline** |
-| **Performance** | R3F `useFrame` kinematic controller | Unity LOD, pooling, mobile tiers | **Engine-native tooling** |
+| **Mobile shell** | RN + Expo | Same | **Keep** |
+| **Study / exam** | Intact | Same | **Keep — do not break** |
+| **Economy** | Server `economy.engine` | Same + adventure unlock spends | **Extend** |
+| **Adventure entry** | Godot WebView rainy island; local Godot wallet | PlayCanvas embed + Bankez unlock API | **Replace Godot path** |
+| **Island unlock** | Feature flags / local save | Permanent unlock rows on API | **New** |
+| **MY WORLD (R3F)** | Prototype | Separate from Adventure islands | **Do not block Bellwater** |
+| **Unity island runtime** | Removed on this machine | Not used for Adventure | **Superseded** |
 
-### 4.2 What Can Stay (Do Not Destroy)
+---
 
-| Component | Location | Notes |
-|---|---|---|
-| Question pool & sessions | `services/api` modules | Shared across all modes |
-| Game mode engine | `game-mode.engine.ts` | Boss HP, survival, speed-run configs |
-| Economy & reward rules | `economy.engine.ts`, `reward_rules` | Single source of truth |
-| My World backend | `my-world.routes.ts` | Placements, catalog, visit, privacy |
-| Character / locker API | `character.routes.ts` | Extend for 3D cosmetic IDs |
-| Arena / compete REST | `arena.routes.ts`, `compete.routes.ts` | Lobby lifecycle stays server-side |
-| World progression map | `worlds.routes.ts` | Macro worlds (Quant City, etc.) |
-| RN educational screens | `apps/mobile/app/*` | Exam Mode isolation preserved |
-| Shared types / schemas | `packages/shared-*` | Add Unity bridge DTOs here |
+## 5. How the user never feels they left Bankez
 
-### 4.3 What Needs Refactoring
+1. They tap **Adventure** inside Bankez tabs.  
+2. Island map shows **their Bankez coin balance**.  
+3. Unlock spends **Bankez coins** via API (permanent).  
+4. Enter opens a **full-screen Bankez host** with Exit + objective + optional coin chip.  
+5. PlayCanvas fills the canvas only — no second login, no PlayCanvas branding as the product.  
+6. Exit returns to the **same Island Map**.
 
-| Component | Why | Approach |
-|---|---|---|
-| `components/world3d/*` (R3F) | Prototype quality; not AAA target | Maintain as **dev prototype** until Unity MVP; then deprecate |
-| `MyWorldGame.tsx` barrel | Platform split web/native | Bridge launches Unity module instead |
-| `app/arena.tsx` | Redirect stub | Real arena entry → Unity scene |
-| Character representation | Flat layers vs 3D rig | Cosmetic schema → Unity addressable keys |
-| `BuildingMesh.tsx` | Procedural boxes | Unity prefabs from art pipeline |
-| Feature flags | 3-phase gating | 4-phase gaming flags (see PHASE-PLAN) |
+Detail: [ADVENTURE-ARCHITECTURE.md §2–4](./ADVENTURE-ARCHITECTURE.md).
 
-### 4.4 What Needs Unity (New Work)
+---
 
-| Deliverable | Priority |
+## 6. Archival note (Unity / older MY WORLD strategy)
+
+v1.0 of this file described **Unity** as the long-term engine for MY WORLD / arenas. That plan is **paused / superseded for Adventure islands**.
+
+- **7-island Adventure + Bellwater** → [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md) only.  
+- **My World building placement** → existing R3F / `my-world` API until a separate decision.  
+- Files named `UNITY-*.md` are **archival** unless explicitly revived.
+
+---
+
+## 7. Anti-patterns (Adventure)
+
+| Do not | Why |
 |---|---|
-| Unity project in monorepo (`apps/unity/` or `packages/game-client/`) | P0 — scaffold |
-| RN ↔ Unity bridge (expo dev client / native module) | P0 |
-| Character controller + animation state machine | P0 |
-| MY WORLD scene loader (read placement JSON from API) | P0 |
-| Camera rig (third-person follow) | P0 |
-| Arena scene template | P1 |
-| Multiplayer player sync | P2 |
-| Addressables / asset streaming | P1 |
-| VFX & audio hooks | P2 |
-
-### 4.5 What Needs Backend (New / Extended)
-
-| Deliverable | Priority |
-|---|---|
-| WebSocket gateway (presence, chat, live compete strip) | P2 |
-| World visit sessions (who is in whose world) | P2 |
-| Invite system (world / arena) | P2 |
-| Match result validation hardening | P1 |
-| Cosmetic catalog v2 (3D asset keys, rarity, slots) | P1 |
-| Friend graph + block/report | P2 |
-| Message moderation queue | P2 |
-
-### 4.6 What Needs 3D Assets & Animation (New)
-
-| Category | Tooling | Notes |
-|---|---|---|
-| Character base mesh + rig | Blender / Maya | Single cohesive Bankez art direction |
-| Hair, outfits, armor, FX | Modular attachments | Data-driven slot system |
-| Animations | Unity Animator + blend trees | idle, walk, run, sprint, jump, emote, victory |
-| Buildings & props | Blender → Unity prefabs | Match `BuildingCatalog` slugs |
-| Environment kits | Modular tiles | Land tier expansion |
-| VFX | Unity Particle System / VFX Graph | Mobile-optimized |
-| Audio | FMOD or Unity Audio | SFX + music stems |
-
-**Do not** mix random marketplace assets with inconsistent styles.
-
-**Canonical art bar:** [BANKEZ-VISUAL-ART-DIRECTION.md](./BANKEZ-VISUAL-ART-DIRECTION.md) — references are inspiration only; Bankez original identity, landmark vocabulary, and **EXTERNAL PRODUCTION ASSET REQUIRED** checklist.
-
-### 4.7 What Remains React Native
-
-Everything in Layer 1 (§3.1) plus:
-
-- Overlays on Unity (coins toast, invite modal, report/block)
-- Push notification handling
-- Deep links into world / arena / challenge
-- Exam Mode (100% RN — no Unity)
+| Separate PlayCanvas login | Breaks Bankez as product |
+| PlayCanvas-only coins | Double economy / exploits |
+| Shipping Bellwater as cube greybox | Fails the “real game” bar |
+| Building all 7 islands before Bellwater walks well | Dilutes quality |
+| Touching quiz / exam / `sessionStore` for Adventure | Scope contract |
 
 ---
 
-## 5. Current Implementation Status (Honest)
+## 8. Next engineering step
 
-> **Do not over-promise.** The codebase today is an early hybrid, not a shipped AAA game.
+After this architecture is accepted:
 
-| Feature | Status | Quality |
-|---|---|---|
-| Practice / Exam / Missions | ✅ Implemented | Production-oriented |
-| World map → level sessions | ✅ Implemented | 2D + quiz HUD |
-| Game mode engine (boss, survival, etc.) | ✅ Backend + session UI | Functional |
-| MY WORLD backend | ✅ Implemented | Server authoritative |
-| MY WORLD 3D (R3F) | ⚠️ Prototype | Procedural blocks, kinematic movement |
-| 3D character | ⚠️ Placeholder | Box geometry, no GLB, no mocap |
-| Locker / cosmetics | ✅ API + 2D UI | Layer keys, not 3D rig slots |
-| Compete (friend challenge) | ✅ REST flow | Async, not live multiplayer |
-| Arena | ⚠️ API only | No dedicated Unity/R3F arena UI |
-| World visit | ⚠️ API exists | Not full 3D visitor experience |
-| WebSocket / realtime | ❌ Not built | Spec only |
-| Unity integration | ❌ Not started | **Required for target quality** |
-| Chat / moderation | ❌ Not built | Spec in PRD §19 |
+1. Scaffold `apps/playcanvas-adventure` (ESM) + Bankez bridge stub  
+2. Temporary capsule character (**labeled temporary**) + third-person camera  
+3. Import **one coherent** GLB environment pack  
+4. Build Bellwater valley beauty pass  
+5. Wire RN Adventure map + unlock API  
 
-The existing R3F stack (`docs/MY_WORLD_GAME.md`) remains useful for **rapid prototyping** and **API validation** until Unity MVP replaces it.
-
----
-
-## 6. React Native ↔ Unity Integration Strategy
-
-> Inspect before coding. Exact package TBD after Unity scaffold spike.
-
-### 6.1 Recommended Pattern
-
-```
-RN Screen (my-world.tsx)
-  → fetch GET /my-world (placements, character, coins)
-  → pass JSON payload to Unity via bridge
-  → Unity loads scene, renders world
-  → user actions (place building, enter arena) → bridge event → RN → REST API
-  → server validates → updated payload → Unity refresh
-```
-
-### 6.2 Bridge Responsibilities
-
-| Direction | Payload examples |
-|---|---|
-| RN → Unity | `WorldSnapshot`, `CharacterLoadout`, `SessionConfig`, `FeatureFlags` |
-| Unity → RN | `NavigateToPractice`, `PlacementRequested`, `ArenaInvite`, `Error` |
-| Both | Auth token (short-lived), user id, API base URL |
-
-Use `@bankez/shared-types` for bridge DTOs — never ad-hoc JSON.
-
-### 6.3 Integration Options (Evaluate in Spike)
-
-| Option | Pros | Cons |
-|---|---|---|
-| **react-native-unity** (community) | Faster embed | Maintenance risk, Expo compatibility |
-| **Custom native module** (Dev Client) | Full control | More native work |
-| **Unity as Activity** (Android) | Clean lifecycle | iOS out of scope anyway |
-
-**Decision gate:** Phase 2 Week 1 — Unity embed spike on Expo Dev Client APK.
-
-### 6.4 Session Boundaries
-
-| Screen | Engine |
-|---|---|
-| Exam Mode | RN only |
-| Practice / Mission question UI | RN only |
-| MY WORLD explore / build | Unity |
-| Arena gameplay | Unity (questions may overlay in RN or Unity UI) |
-| Locker preview | RN catalog + optional Unity preview viewport |
-
----
-
-## 7. Multiplayer Architecture (Target)
-
-### 7.1 Requirements
-
-- Invite friends to world / arena
-- Roam together in explorable space
-- Locked / invite-only arenas
-- Same questions, same time, same rules (server authoritative)
-- Reconnection & anti-cheat for competitive modes
-
-### 7.2 Recommended Evaluation (Phase 3)
-
-| Layer | Candidates |
-|---|---|
-| Transport | WebSocket gateway in `services/api` or dedicated realtime service |
-| Unity networking | Unity Netcode for GameObjects, NGO, or Photon Fusion (mobile eval) |
-| Room model | World instance = room; arena = sub-room |
-| Authority | Server validates scores; Unity syncs presentation only |
-
-### 7.3 Phased Multiplayer Rollout
-
-| Stage | Capability |
-|---|---|
-| **Now** | Async REST compete & arena lobbies |
-| **Phase 3a** | Presence (who's online / in world) |
-| **Phase 3b** | Positional sync in visitor worlds |
-| **Phase 3c** | Live arena matches + spectator |
-| **Phase 3d** | World chat with moderation |
-
-Do **not** fake multiplayer with local-only UI state.
-
----
-
-## 8. Character System (Data-Driven Target)
-
-### 8.1 Cosmetic Slots
-
-```
-face, skin, eyes, eyebrows, nose, mouth, hair,
-outfit, armor, accessories[], effects[], emotes[]
-```
-
-Each catalog item:
-
-```typescript
-{
-  id: string;
-  slot: CosmeticSlot;
-  assetKey: string;       // Unity Addressable key
-  rarity: 'starter' | 'bronze' | 'silver' | 'gold' | 'epic' | 'legendary';
-  unlockType: 'coins' | 'achievement' | 'boss' | 'event';
-  coinPrice?: number;
-}
-```
-
-### 8.2 Animation States (Unity)
-
-| State | Triggers |
-|---|---|
-| Idle | Default grounded |
-| Walk / Run / Sprint | Move magnitude + sprint flag |
-| Jump / Land | Grounded transitions |
-| Interact | Near interactable |
-| Emote | User selected |
-| Celebrate / Defeat | Session outcome |
-| Victory | Boss / compete win |
-
-Use blend trees + smooth transitions. No robotic snapping.
-
-### 8.3 Fairness Reminder
-
-Cosmetics and armor **never** modify: accuracy, time, hints, negative marking, question difficulty, or reward multipliers in competitive modes.
-
----
-
-## 9. Performance Standards (Mobile)
-
-| Technique | Unity target |
-|---|---|
-| LOD groups | Character + buildings |
-| Texture compression | ASTC / ETC2 per platform |
-| Draw call batching | URP + GPU instancing for props |
-| Object pooling | VFX, UI damage numbers, projectiles |
-| Addressables | Stream buildings & cosmetics |
-| Scene management | Load/unload land tiers |
-| Target frame rate | 60fps mid-range Android; 30fps fallback tier |
-| Memory budget | TBD per device tier — profile in Phase 2 |
-
----
-
-## 10. Asset Pipeline
-
-```
-Art (Blender) → Unity Prefab → Addressables Group → Catalog slug mapping
-Audio → Unity AudioMixer → Mobile compression
-VFX → Prefab pool → Trigger from game events
-```
-
-### 10.1 Repository Folders (Target)
-
-```
-apps/unity/BankezGame/
-├── Assets/
-│   ├── Characters/
-│   ├── Animations/
-│   ├── Environments/
-│   ├── Buildings/
-│   ├── Props/
-│   ├── VFX/
-│   ├── Audio/
-│   ├── UI/              # In-world HUD only
-│   └── Addressables/
-packages/game-bridge/      # RN ↔ Unity TypeScript types + native glue
-apps/mobile/assets/        # 2D only — not 3D game assets
-```
-
----
-
-## 11. Four-Phase Gaming Roadmap
-
-| Phase | Name | Gaming deliverables |
-|---|---|---|
-| **1** | Education + foundations | RN app, economy, world map sessions, My World **API**, R3F **prototype**, locker |
-| **2** | Real 3D world | Unity embed, character rig, MY WORLD scene, build UX, arena template |
-| **3** | Multiplayer + social | Visit worlds together, invites, chat, live arena, WebSocket gateway |
-| **4** | Scale + polish | 100+ levels content, advanced building, events, performance hardening, Play Store |
-
-Full checklists: [PHASE-PLAN.md](./PHASE-PLAN.md)
-
----
-
-## 12. Incremental Implementation Order
-
-1. **Document & align** (this file + PRD/ARCHITECTURE updates) ✅
-2. **Freeze R3F prototype** — fix bugs only; no major R3F investment
-3. **Unity scaffold + RN bridge spike** (Dev Client APK)
-4. **Load existing `GET /my-world` JSON in Unity**
-5. **Replace R3F entry with Unity module** behind feature flag
-6. **Character MVP** — one rig, walk/run/jump
-7. **Arena scene + REST lobby wiring**
-8. **Multiplayer spike** — 2 clients in same world
-9. **Deprecate R3F** when Unity parity reached
-
----
-
-## 13. Anti-Patterns (Explicitly Rejected)
-
-| Anti-pattern | Why |
-|---|---|
-| Quiz screens styled as "games" with no gameplay | Violates product direction |
-| Fake 3D (static images + parallax only) | Misleading; document as placeholder only |
-| Client-side coin grants | Cheatable |
-| Cosmetic stat boosts in compete | Breaks "LOOK DIFFERENT. PLAY EQUAL." |
-| Global unmoderated chat | Safety risk |
-| Paid loot boxes | Out of scope + policy |
-| Building entire AAA game in RN + R3F | Wrong tool for target quality |
-
----
-
-*End of Gaming Architecture Document*
+Do **not** start detective / combat / claim / decorate systems before the walkable beautiful world.

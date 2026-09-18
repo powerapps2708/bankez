@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>BANKez Wonderland</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #3d2e24;
+        --ink-soft: #5a4538;
+        --cream: #fff8ec;
+        --panel: rgba(255, 246, 230, 0.82);
+        --panel-edge: rgba(120, 82, 48, 0.22);
+        --line: rgba(120, 82, 48, 0.18);
+        --accent: #b56a3c;
+        --accent-soft: #d4a574;
+        --gold: #c4924a;
+      }
+      html, body {
+        margin: 0; width: 100%; height: 100%; overflow: hidden;
+        background: #2a221c;
+        font-family: "Source Sans 3", system-ui, sans-serif;
+      }
+      #application-canvas {
+        display: block; width: 100%; height: 100%;
+        touch-action: none;
+        image-rendering: auto;
+        transform: translateZ(0);
+      }
+      /* Soft vignette — draws eye to center / player */
+      #vignette {
+        position: fixed; inset: 0; pointer-events: none; z-index: 4;
+        background:
+          radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(40, 24, 18, 0.28) 100%);
+      }
+      #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+      /* Own layer above look-zone — must NOT wrap full-screen over USE/JUMP */
+      #hud-tools {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        right: max(14px, env(safe-area-inset-right));
+        display: flex; flex-direction: column; gap: 8px;
+        pointer-events: auto;
+        z-index: 12;
+      }
+      #music-toggle,
+      #bag-toggle {
+        width: 44px; height: 44px; border-radius: 16px;
+        border: 1px solid var(--panel-edge);
+        background: var(--panel); color: var(--ink-soft); font-size: 16px; cursor: pointer;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 8px 24px rgba(60, 30, 10, 0.12);
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #bag-toggle[aria-pressed="true"] {
+        color: var(--accent);
+        border-color: rgba(196, 140, 60, 0.45);
+      }
+      #resource-hud {
+        position: absolute;
+        top: max(14px, env(safe-area-inset-top));
+        left: max(14px, env(safe-area-inset-left));
+        display: none; gap: 4px; align-items: stretch;
+        color: var(--ink);
+        background:
+          linear-gradient(160deg, rgba(255,250,240,0.9) 0%, rgba(245,230,205,0.86) 100%);
+        border: 1px solid var(--panel-edge);
+        padding: 10px 12px; border-radius: 18px;
+        backdrop-filter: blur(14px);
+        box-shadow:
+          0 10px 28px rgba(60, 30, 10, 0.14),
+          inset 0 1px 0 rgba(255,255,255,0.55);
+      }
+      #resource-hud.show { display: flex; }
+      #resource-hud .res {
+        min-width: 54px; text-align: center;
+        padding: 2px 6px;
+      }
+      #resource-hud .ico {
+        display: block; font-size: 14px; line-height: 1.1; margin-bottom: 1px;
+        filter: saturate(0.85);
+      }
+      #resource-hud em {
+        display: block; font-style: normal; font-size: 9px;
+        letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.55;
+        color: var(--ink-soft);
+      }
+      #resource-hud strong {
+        display: block; font-family: Fraunces, Georgia, serif;
+        font-size: 18px; font-weight: 600; color: var(--accent);
+        transition: transform 0.2s ease;
+      }
+      #resource-hud strong.bounce {
+        animation: numBounce 0.42s ease;
+      }
+      @keyframes numBounce {
+        0% { transform: scale(1); }
+        35% { transform: scale(1.22); }
+        100% { transform: scale(1); }
+      }
+      #brand-chip {
+        position: absolute; left: 50%;
+        top: max(12px, env(safe-area-inset-top));
+        transform: translateX(-50%);
+        color: #fff8ec;
+        font-family: Fraunces, Georgia, serif;
+        font-size: 20px; font-weight: 600; letter-spacing: 0.02em;
+        text-shadow: 0 2px 18px rgba(40, 20, 10, 0.45), 0 0 40px rgba(255, 200, 140, 0.25);
+        pointer-events: none;
+      }
+      #brand-chip span {
+        opacity: 0.7; font-family: Fraunces, Georgia, serif; font-size: 12px;
+        margin-left: 10px; letter-spacing: 0.16em; font-weight: 500;
+      }
+      #objective {
+        display: none;
+        position: absolute; left: 50%;
+        top: max(48px, calc(env(safe-area-inset-top) + 40px));
+        transform: translateX(-50%);
+        color: var(--ink-soft);
+        font-size: 12px; letter-spacing: 0.03em;
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        padding: 7px 16px; border-radius: 999px;
+        backdrop-filter: blur(10px);
+        max-width: min(80vw, 420px); text-align: center;
+        box-shadow: 0 8px 20px rgba(60, 30, 10, 0.1);
+      }
+      #objective.show { display: block; }
+      #resource-hud.flash { animation: hudPulse 0.5s ease; }
+      #resource-tip {
+        position: absolute;
+        top: max(68px, calc(env(safe-area-inset-top) + 56px));
+        left: max(22px, calc(env(safe-area-inset-left) + 8px));
+        color: var(--gold);
+        font-family: Fraunces, Georgia, serif;
+        font-size: 18px; font-weight: 600;
+        opacity: 0; transform: translateY(8px) scale(0.92);
+        transition: opacity .2s, transform .2s;
+        text-shadow: 0 2px 12px rgba(0,0,0,0.35);
+        pointer-events: none;
+      }
+      #resource-tip.show { opacity: 1; transform: translateY(0) scale(1); }
+      #resource-tip.pop { animation: tipPop 0.7s ease; }
+      @keyframes tipPop {
+        0% { transform: translateY(10px) scale(0.85); opacity: 0; }
+        30% { transform: translateY(-4px) scale(1.08); opacity: 1; }
+        100% { transform: translateY(-18px) scale(1); opacity: 0; }
+      }
+      @keyframes hudPulse {
+        0% { box-shadow: 0 0 0 0 rgba(196,146,74,0); }
+        40% { box-shadow: 0 0 0 5px rgba(196,146,74,0.22); }
+        100% { box-shadow: 0 0 0 0 rgba(196,146,74,0); }
+      }
+      #whisper {
+        position: absolute; left: 50%;
+        bottom: max(120px, calc(env(safe-area-inset-bottom) + 110px));
+        transform: translateX(-50%) translateY(8px);
+        opacity: 0; transition: opacity .28s ease, transform .28s ease;
+        color: var(--ink); font-size: 14px; line-height: 1.45;
+        background: var(--panel); border: 1px solid var(--panel-edge);
+        padding: 12px 18px; border-radius: 16px;
+        max-width: min(82vw, 440px); text-align: center;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 12px 32px rgba(60, 30, 10, 0.16);
+      }
+      #whisper.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #interact-prompt {
+        position: absolute; left: 50%;
+        bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+        transform: translateX(-50%) translateY(8px);
+        opacity: 0; transition: opacity .18s, transform .18s;
+        color: #3d2e24; font-size: 13px; font-weight: 600;
+        background: linear-gradient(180deg, #ffe9c4 0%, #f0c98a 100%);
+        border: 1px solid rgba(180, 120, 50, 0.35);
+        padding: 10px 18px; border-radius: 999px;
+        box-shadow:
+          0 0 0 3px rgba(255, 220, 160, 0.35),
+          0 8px 28px rgba(120, 60, 20, 0.28),
+          0 0 24px rgba(255, 200, 120, 0.45);
+        animation: promptGlow 1.8s ease-in-out infinite;
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      #interact-prompt.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #desktop-buy {
+        display: none;
+        position: fixed;
+        right: max(22px, env(safe-area-inset-right));
+        bottom: max(28px, env(safe-area-inset-bottom));
+        z-index: 8;
+        pointer-events: auto;
+        min-width: 120px;
+        padding: 14px 22px;
+        border-radius: 999px;
+        border: 1px solid rgba(180, 120, 50, 0.4);
+        background: linear-gradient(180deg, #ffe9c4 0%, #e8b86a 100%);
+        color: #3d2e24;
+        font: 700 15px Fraunces, Georgia, serif;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        box-shadow:
+          0 0 0 4px rgba(255, 220, 160, 0.35),
+          0 10px 28px rgba(80, 40, 10, 0.28),
+          0 0 28px rgba(255, 200, 120, 0.45);
+      }
+      #desktop-buy.show { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+      #desktop-buy:hover { filter: brightness(1.05); transform: translateY(-1px); }
+      #desktop-buy:active { transform: translateY(1px); }
+      body.touch-play #desktop-buy,
+      body.embedded #desktop-buy,
+      body.choosing-build #desktop-buy { display: none !important; }
+      @keyframes promptGlow {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(255, 220, 160, 0.3), 0 8px 28px rgba(120, 60, 20, 0.25), 0 0 18px rgba(255, 200, 120, 0.35); }
+        50% { box-shadow: 0 0 0 5px rgba(255, 220, 160, 0.45), 0 8px 28px rgba(120, 60, 20, 0.3), 0 0 32px rgba(255, 200, 120, 0.55); }
+      }
+      #temp-note {
+        position: absolute; left: 14px;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        color: rgba(245,240,230,0.42); font-size: 11px; letter-spacing: 0.02em;
+      }
+      #boot {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        background:
+          radial-gradient(ellipse at 50% 20%, #2a4554 0%, transparent 55%),
+          linear-gradient(180deg, #15242c 0%, #0d171c 100%);
+        color: #f5f0e6; z-index: 20; text-align: center; gap: 10px;
+      }
+      #boot.hidden { display: none; }
+      #boot .kicker { opacity: .62; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
+      #boot h1 {
+        margin: 0; font-weight: 600; font-size: clamp(28px, 6vw, 40px);
+        font-family: Fraunces, Georgia, serif;
+      }
+      #touch-ui { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+      @media (pointer: coarse) {
+        #touch-ui { display: block; }
+        #temp-note { display: none; }
+      }
+      body.embedded #touch-ui,
+      body.touch-play #touch-ui { display: block; }
+      body.embedded #temp-note,
+      body.touch-play #temp-note { display: none; }
+      #stick-zone, #look-zone {
+        position: absolute; pointer-events: auto;
+        touch-action: none;
+        /* Leave top free for bag/music; leave bottom-right free for USE/JUMP */
+        top: max(64px, calc(env(safe-area-inset-top) + 52px));
+      }
+      #stick-zone {
+        left: 0; width: 46%;
+        bottom: 0;
+      }
+      #look-zone {
+        right: 0; width: 54%;
+        bottom: max(200px, calc(env(safe-area-inset-bottom) + 180px));
+      }
+      #speech-layer {
+        position: fixed; inset: 0; pointer-events: none; z-index: 7; overflow: hidden;
+      }
+      .npc-bubble {
+        position: absolute;
+        transform: translate(-50%, calc(-100% - 8px));
+        max-width: min(46vw, 168px);
+        padding: 6px 10px;
+        border-radius: 14px 14px 14px 4px;
+        background: rgba(255, 248, 236, 0.96);
+        color: #3d2e24;
+        border: 1px solid rgba(196, 160, 110, 0.45);
+        box-shadow: 0 6px 18px rgba(40, 24, 10, 0.18);
+        font-family: "Source Sans 3", system-ui, sans-serif;
+        font-size: 12px; font-weight: 600; line-height: 1.25;
+        letter-spacing: 0.01em;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        white-space: normal;
+      }
+      .npc-bubble.show { opacity: 1; }
+      .npc-bubble::after {
+        content: "";
+        position: absolute; left: 14px; bottom: -6px;
+        width: 10px; height: 10px;
+        background: rgba(255, 248, 236, 0.96);
+        border-right: 1px solid rgba(196, 160, 110, 0.45);
+        border-bottom: 1px solid rgba(196, 160, 110, 0.45);
+        transform: rotate(45deg);
+      }
+      #stick-base {
+        position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px;
+        border-radius: 50%; border: 1px solid rgba(255,255,255,0.16);
+        background: rgba(12,28,36,0.28); opacity: 0; pointer-events: none;
+        transition: opacity .12s ease;
+      }
+      #stick-knob {
+        position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
+        margin: 0; border-radius: 50%;
+        background: rgba(232,210,160,0.55);
+        border: 1px solid rgba(247,241,230,0.35);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      .touch-btn {
+        pointer-events: auto; position: absolute; width: 72px; height: 72px; border-radius: 50%;
+        border: 1px solid rgba(255, 240, 210, 0.35);
+        background: rgba(28, 22, 16, 0.72);
+        color: #fff8ec; font: 700 12px "Source Sans 3", system-ui, sans-serif;
+        letter-spacing: 0.08em; backdrop-filter: blur(8px);
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+      }
+      #btn-interact {
+        right: max(22px, env(safe-area-inset-right));
+        bottom: max(118px, calc(env(safe-area-inset-bottom) + 108px));
+      }
+      #btn-jump {
+        right: max(22px, env(safe-area-inset-right));
+        bottom: max(38px, calc(env(safe-area-inset-bottom) + 34px));
+      }
+      /* Own top layer — never under look-zone / HUD (fixes dead USE·JUMP on phone WebView) */
+      #touch-actions {
+        display: none;
+        position: fixed; inset: 0;
+        pointer-events: none;
+        z-index: 20;
+      }
+      body.touch-play #touch-actions,
+      body.embedded #touch-actions { display: block; }
+      body.choosing-build #touch-actions { visibility: hidden; pointer-events: none; }
+      /* Phone: no keyboard letters in the prompt */
+      body.touch-play #interact-prompt,
+      body.embedded #interact-prompt {
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 50%;
+        right: auto;
+        max-width: min(52vw, 260px);
+        font-size: 12px;
+        padding: 8px 14px;
+        pointer-events: none; /* USE button is the action — prompt is hint only */
+      }
+      body.touch-play #temp-note,
+      body.embedded #temp-note { display: none !important; }
+
+      #build-choice-overlay {
+        display: none; position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom));
+        transform: translateX(-50%); z-index: 25; pointer-events: auto;
+        width: min(94vw, 520px); gap: 14px;
+        padding: 20px 18px 18px;
+        background:
+          linear-gradient(180deg, rgba(28, 40, 36, 0.94) 0%, rgba(14, 22, 24, 0.96) 100%);
+        border: 1px solid rgba(232, 210, 160, 0.28);
+        border-radius: 22px; color: #fff8f0;
+        backdrop-filter: blur(18px);
+        box-shadow:
+          0 24px 60px rgba(0,0,0,0.45),
+          inset 0 1px 0 rgba(255,255,255,0.08);
+      }
+      #build-choice-overlay.show { display: grid; animation: buildIn .28s ease; }
+      /* Phone: full readable sheet — shops scroll, Cancel/Continue always on screen */
+      body.touch-play #build-choice-overlay,
+      body.embedded #build-choice-overlay {
+        width: min(98vw, 720px);
+        max-height: min(82vh, 460px);
+        bottom: max(6px, env(safe-area-inset-bottom));
+        padding: 10px 12px 12px;
+        gap: 8px;
+        border-radius: 16px;
+        backdrop-filter: none;
+        overflow: hidden;
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+        align-content: stretch;
+      }
+      body.touch-play #build-kicker,
+      body.embedded #build-kicker { display: none; }
+      body.touch-play #build-title,
+      body.embedded #build-title { font-size: 17px; margin: 0; }
+      body.touch-play #build-blurb,
+      body.embedded #build-blurb {
+        font-size: 11px; line-height: 1.25; margin: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      body.touch-play #build-cost,
+      body.embedded #build-cost { gap: 6px; margin: 0; }
+      body.touch-play #build-cost .chip,
+      body.embedded #build-cost .chip { padding: 4px 8px; font-size: 11px; }
+      body.touch-play #build-options,
+      body.embedded #build-options {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 2px 2px 8px;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+      }
+      body.touch-play #build-options button,
+      body.embedded #build-options button {
+        flex: 0 0 auto;
+        width: 92px;
+        min-height: 72px;
+        padding: 8px 6px;
+        border-radius: 12px;
+        gap: 4px;
+        scroll-snap-align: start;
+      }
+      body.touch-play #build-options button .swatch,
+      body.embedded #build-options button .swatch { width: 22px; height: 22px; border-radius: 7px; }
+      body.touch-play #build-options button .name,
+      body.embedded #build-options button .name { font-size: 12px; }
+      body.touch-play #build-options button .tag,
+      body.embedded #build-options button .tag { display: none; }
+      body.touch-play #build-actions,
+      body.embedded #build-actions {
+        gap: 8px;
+        margin: 0;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 2;
+        padding-top: 2px;
+        background: linear-gradient(180deg, transparent, rgba(14, 22, 24, 0.96) 30%);
+      }
+      body.touch-play #build-actions button,
+      body.embedded #build-actions button {
+        padding: 12px 10px;
+        font-size: 14px;
+        border-radius: 12px;
+        min-height: 44px;
+      }
+      body.choosing-build #touch-ui { visibility: hidden; pointer-events: none; }
+      body.choosing-build #hud-tools { visibility: hidden; pointer-events: none; }
+      @media (orientation: landscape) and (max-height: 480px) {
+        body.touch-play #build-choice-overlay,
+        body.embedded #build-choice-overlay {
+          max-height: min(88vh, 340px);
+          padding: 8px 10px 10px;
+          gap: 6px;
+        }
+        body.touch-play #build-blurb,
+        body.embedded #build-blurb { display: none; }
+        body.touch-play #build-cost,
+        body.embedded #build-cost { display: none; }
+        body.touch-play #build-options button,
+        body.embedded #build-options button {
+          width: 84px;
+          min-height: 58px;
+          padding: 6px 4px;
+        }
+        body.touch-play #build-actions button,
+        body.embedded #build-actions button {
+          padding: 10px;
+          min-height: 40px;
+          font-size: 13px;
+        }
+      }
+      @keyframes buildIn {
+        from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+        to { opacity: 1; transform: translateX(-50%) translateY(0); }
+      }
+      #build-kicker {
+        text-align: center; font-size: 10px; letter-spacing: 0.22em;
+        text-transform: uppercase; color: rgba(232,210,160,0.75);
+      }
+      #build-title {
+        font-family: Fraunces, Georgia, serif; font-size: 26px; text-align: center;
+        font-weight: 600; margin-top: -4px; letter-spacing: 0.01em;
+        color: #e8d2a0;
+      }
+      #build-blurb {
+        text-align: center; font-size: 13px; line-height: 1.4;
+        color: rgba(247,241,230,0.7); margin-bottom: 2px;
+      }
+      #build-cost {
+        display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+        margin: 2px 0 4px;
+      }
+      #build-cost .chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 11px; border-radius: 999px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.1);
+        font-size: 12px; color: rgba(247,241,230,0.9);
+      }
+      #build-cost .chip strong {
+        font-family: Fraunces, Georgia, serif; color: var(--accent); font-weight: 600;
+      }
+      #build-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+        gap: 8px;
+        max-height: 42vh;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+      #build-options button {
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.04);
+        color: #fff8f0; border-radius: 16px; padding: 14px 8px 12px;
+        font-size: 12px; cursor: pointer; min-height: 88px;
+        font-family: "Source Sans 3", sans-serif;
+        display: grid; gap: 4px; place-items: center;
+        transition: border-color .15s, background .15s, transform .12s;
+      }
+      #build-options button .swatch {
+        width: 28px; height: 28px; border-radius: 10px;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15);
+      }
+      #build-options button .swatch.s0 {
+        background: linear-gradient(135deg, #f7a8c8, #7eb6ef);
+      }
+      #build-options button .swatch.s1 {
+        background: linear-gradient(135deg, #7cb87a, #e890a8);
+      }
+      #build-options button .swatch.s2 {
+        background: linear-gradient(135deg, #8a5a3a, #e8c48a);
+      }
+      #build-options button .swatch.s3 {
+        background: linear-gradient(135deg, #c45a3a, #e8a070);
+      }
+      #build-options button .swatch.s4 {
+        background: linear-gradient(135deg, #6aaa88, #d8f0e0);
+      }
+      #build-options button .swatch.s5 {
+        background: linear-gradient(135deg, #f0b040, #5a8ae8);
+      }
+      #build-options button .swatch.s6 {
+        background: linear-gradient(135deg, #4a7a48, #c4a46a);
+      }
+      #build-options button .name {
+        font-family: Fraunces, Georgia, serif; font-size: 13px; font-weight: 600;
+        text-align: center; line-height: 1.2;
+        color: #fff8f0;
+      }
+      #build-options button .tag {
+        font-size: 10px; letter-spacing: 0.04em;
+        color: rgba(255, 248, 240, 0.65);
+      }
+      #build-options button:hover { background: rgba(255,255,255,0.08); transform: translateY(-1px); }
+      #build-options button.active {
+        border-color: rgba(232, 210, 160, 0.85);
+        background: linear-gradient(180deg, rgba(232,210,160,0.22), rgba(232,210,160,0.08));
+        box-shadow: 0 0 0 1px rgba(232,210,160,0.15), 0 10px 24px rgba(0,0,0,0.2);
+      }
+      #build-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-top: 2px; }
+      #build-actions button {
+        border: 0; border-radius: 14px; padding: 14px; cursor: pointer; font-size: 14px;
+        font-family: "Source Sans 3", sans-serif; font-weight: 600;
+        transition: transform .12s ease, filter .12s ease;
+      }
+      #build-actions button:hover { filter: brightness(1.06); }
+      #build-actions button:active { transform: scale(0.98); }
+      #build-confirm {
+        background: linear-gradient(180deg, #f0d9a8, #e0c484);
+        color: #1a2428;
+        box-shadow: 0 8px 20px rgba(224,196,132,0.25);
+      }
+      #build-cancel { background: rgba(255,255,255,0.08); color: #fff8f0; border: 1px solid rgba(255,255,255,0.1); }
+      body.touch-play #music-toggle,
+      body.embedded #music-toggle,
+      body.touch-play #bag-toggle,
+      body.embedded #bag-toggle,
+      body.touch-play #resource-hud,
+      body.embedded #resource-hud,
+      body.touch-play #objective,
+      body.embedded #objective,
+      body.touch-play #whisper,
+      body.embedded #whisper,
+      body.touch-play .touch-btn,
+      body.embedded .touch-btn {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      body.touch-play #music-toggle,
+      body.embedded #music-toggle,
+      body.touch-play #bag-toggle,
+      body.embedded #bag-toggle,
+      body.touch-play #resource-hud,
+      body.embedded #resource-hud,
+      body.touch-play #objective,
+      body.embedded #objective,
+      body.touch-play #whisper,
+      body.embedded #whisper {
+        background: rgba(255, 246, 230, 0.94);
+        color: #3d2e24;
+      }
+      body.touch-play .touch-btn,
+      body.embedded .touch-btn {
+        background: rgba(40, 28, 20, 0.72);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot">
+      <div class="kicker">BANKEZ · WONDERLAND</div>
+      <h1>Your Island</h1>
+      <div class="kicker">Loading…</div>
+    </div>
+    <canvas id="application-canvas"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+    <div id="hud">
+      <div id="resource-hud"></div>
+      <div id="resource-tip"></div>
+      <div id="brand-chip">Wonderland <span>YOUR ISLAND</span></div>
+      <div id="objective"></div>
+      <div id="whisper"></div>
+      <div id="speech-layer" aria-hidden="true"></div>
+      <div id="interact-prompt" role="button" tabindex="0">E  Interact</div>
+      <button type="button" id="desktop-buy" aria-label="Buy with B">B · Buy</button>
+      <div id="temp-note">WASD move · mouse look · B buy shop · E interact · Shift run</div>
+    </div>
+    <div id="hud-tools">
+      <button type="button" id="bag-toggle" title="Show counts" aria-pressed="false" aria-label="Show resource counts">⌂</button>
+      <button type="button" id="music-toggle" title="Music" aria-pressed="true">♪</button>
+    </div>
+    <div id="build-choice-overlay" aria-hidden="true">
+      <div id="build-kicker">Your island</div>
+      <div id="build-title">Build</div>
+      <div id="build-blurb"></div>
+      <div id="build-cost"></div>
+      <div id="build-options">
+        <button type="button" data-choice="0"><span class="swatch s0"></span><span class="name">A</span><span class="tag"></span></button>
+        <button type="button" data-choice="1"><span class="swatch s1"></span><span class="name">B</span><span class="tag"></span></button>
+        <button type="button" data-choice="2"><span class="swatch s2"></span><span class="name">C</span><span class="tag"></span></button>
+        <button type="button" data-choice="3"><span class="swatch s3"></span><span class="name">D</span><span class="tag"></span></button>
+        <button type="button" data-choice="4"><span class="swatch s4"></span><span class="name">E</span><span class="tag"></span></button>
+        <button type="button" data-choice="5"><span class="swatch s5"></span><span class="name">F</span><span class="tag"></span></button>
+        <button type="button" data-choice="6"><span class="swatch s6"></span><span class="name">G</span><span class="tag"></span></button>
+      </div>
+      <div id="build-actions">
+        <button type="button" id="build-cancel">Cancel</button>
+        <button type="button" id="build-confirm">Plant garden</button>
+      </div>
+    </div>
+    <div id="touch-ui">
+      <div id="stick-zone" aria-hidden="true">
+        <div id="stick-base"><div id="stick-knob"></div></div>
+      </div>
+      <div id="look-zone" aria-hidden="true"></div>
+    </div>
+    <div id="touch-actions" aria-label="Phone actions">
+      <button type="button" class="touch-btn" id="btn-interact">USE</button>
+      <button type="button" class="touch-btn" id="btn-jump">JUMP</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

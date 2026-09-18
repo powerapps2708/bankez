@@ -213,25 +213,49 @@ async function seedMockTests() {
   };
 
   for (const def of MOCK_TEST_DEFS) {
-    const existing = await prisma.mockTest.findFirst({ where: { title: def.title } });
-    if (existing) continue;
+    let test = await prisma.mockTest.findFirst({ where: { title: def.title } });
+    if (!test) {
+      test = await prisma.mockTest.create({
+        data: {
+          title: def.title,
+          examType: def.examType,
+          durationMinutes: def.duration,
+          totalQuestions: def.total,
+          negativeMarking: 0.25,
+          isExamMode: true,
+          isActive: true,
+          sections: def.sections,
+        },
+      });
+    } else {
+      await prisma.mockTest.update({
+        where: { id: test.id },
+        data: {
+          examType: def.examType,
+          durationMinutes: def.duration,
+          totalQuestions: def.total,
+          isExamMode: true,
+          isActive: true,
+          sections: def.sections,
+        },
+      });
+    }
 
-    const test = await prisma.mockTest.create({
-      data: {
-        title: def.title,
-        examType: def.examType,
-        durationMinutes: def.duration,
-        totalQuestions: def.total,
-        negativeMarking: 0.25,
-        isExamMode: true,
-        isActive: true,
-        sections: def.sections,
-      },
-    });
+    await prisma.mockTestQuestion.deleteMany({ where: { mockTestId: test.id } });
 
     const questionIds: string[] = [];
     for (const [subject, count] of Object.entries(def.sections)) {
-      const picks = takeUnique(bySubject[subject as keyof typeof bySubject], count);
+      const pool = bySubject[subject as keyof typeof bySubject] ?? [];
+      let picks = takeUnique(pool, count);
+      if (picks.length < count) {
+        // Other mocks already claimed the unused rows. Reuse across tests,
+        // but never twice inside the same paper (the join table is unique).
+        for (const id of pool) {
+          if (picks.includes(id)) continue;
+          picks.push(id);
+          if (picks.length >= count) break;
+        }
+      }
       questionIds.push(...picks);
     }
 
@@ -239,6 +263,10 @@ async function seedMockTests() {
       await prisma.mockTestQuestion.create({
         data: { mockTestId: test.id, questionId: questionIds[i], sortOrder: i + 1 },
       });
+    }
+
+    if (questionIds.length < def.total) {
+      console.warn(`Mock "${def.title}" only attached ${questionIds.length}/${def.total} questions`);
     }
   }
 }
@@ -415,7 +443,53 @@ async function main() {
   console.log('Seeding building catalog (My World)...');
   await seedBuildings();
 
+  await printQuestionCoverage();
+
   console.log('Seed complete.');
+}
+
+async function printQuestionCoverage() {
+  const skillNodes = await prisma.skillNode.findMany({ orderBy: [{ subject: 'asc' }, { sortOrder: 'asc' }] });
+  const counts = await prisma.question.groupBy({
+    by: ['subject', 'topic'],
+    where: { isActive: true },
+    _count: { id: true },
+  });
+  const countMap = new Map(counts.map((c) => [`${c.subject}:${c.topic}`, c._count.id]));
+  const emptyTopics: string[] = [];
+  for (const node of skillNodes) {
+    const n = countMap.get(`${node.subject}:${node.slug}`) ?? 0;
+    if (n === 0) emptyTopics.push(`${node.subject}/${node.slug}`);
+  }
+  if (emptyTopics.length > 0) {
+    console.warn(`Empty practice topics: ${emptyTopics.join(', ')}`);
+  } else {
+    console.log(`Practice coverage: ${skillNodes.length} topics, all have questions.`);
+  }
+
+  const mocks = await prisma.mockTest.findMany({
+    where: { isActive: true },
+    include: { _count: { select: { questions: true } } },
+  });
+  for (const mock of mocks) {
+    if (mock._count.questions === 0) {
+      console.warn(`Empty mock test: ${mock.title}`);
+    }
+  }
+  console.log(
+    `Mock tests: ${mocks.length} papers, ${mocks.reduce((s, m) => s + m._count.questions, 0)} attached questions.`,
+  );
+
+  const today = istToday();
+  const mission = await prisma.dailyMission.findFirst({
+    where: { scheduledDate: today },
+    include: { _count: { select: { questions: true } } },
+  });
+  console.log(
+    mission
+      ? `Today's mission has ${mission._count.questions} questions.`
+      : 'Today has no daily mission row.',
+  );
 }
 
 main()

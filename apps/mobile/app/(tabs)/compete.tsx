@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,22 +15,47 @@ import { colors, radius } from '@/constants/colors';
 import {
   createChallenge,
   fetchChallengeLobby,
+  fetchOpenLobbies,
+  joinByPlayerId,
   joinChallenge,
   startChallenge,
 } from '@/services/competeService';
+import { getMe } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
-import type { ChallengeLobby, Subject } from '@/types';
+import type { ChallengeLobby, OpenChallengeLobby, Subject } from '@/types';
 
 const SUBJECTS: Subject[] = ['maths', 'english', 'reasoning'];
+const ROOM_SIZES = [2, 4, 8, 12, 20] as const;
 
 export default function CompeteScreen() {
   const insets = useSafeAreaInsets();
   const token = useAuthStore((s) => s.token);
+  const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+
   const [lobby, setLobby] = useState<ChallengeLobby | null>(null);
+  const [openLobbies, setOpenLobbies] = useState<OpenChallengeLobby[]>([]);
   const [joinCode, setJoinCode] = useState('');
+  const [friendId, setFriendId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [subject, setSubject] = useState<Subject>('maths');
+  const [maxPlayers, setMaxPlayers] = useState<(typeof ROOM_SIZES)[number]>(8);
+  const [isPublic, setIsPublic] = useState(true);
+
+  const myShortId = user?.shortId;
+
+  useEffect(() => {
+    if (!token || myShortId) return;
+    void (async () => {
+      try {
+        const me = await getMe(token);
+        setUser(me);
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, [token, myShortId, setUser]);
 
   const refreshLobby = useCallback(
     async (code: string) => {
@@ -41,6 +66,28 @@ export default function CompeteScreen() {
     [token],
   );
 
+  const refreshOpen = useCallback(async () => {
+    if (!token) return;
+    try {
+      const list = await fetchOpenLobbies(token);
+      setOpenLobbies(list);
+    } catch {
+      /* ignore list errors on background poll */
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void refreshOpen();
+    const id = setInterval(() => void refreshOpen(), 8000);
+    return () => clearInterval(id);
+  }, [refreshOpen]);
+
+  useEffect(() => {
+    if (!lobby || lobby.status === 'completed') return;
+    const id = setInterval(() => void refreshLobby(lobby.code), 2500);
+    return () => clearInterval(id);
+  }, [lobby?.code, lobby?.status, refreshLobby]);
+
   async function handleCreate() {
     if (!token) return;
     setLoading(true);
@@ -50,8 +97,11 @@ export default function CompeteScreen() {
         subject,
         questionCount: 8,
         durationMinutes: 5,
+        maxPlayers,
+        isPublic,
       });
       setLobby(created);
+      void refreshOpen();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create challenge');
     } finally {
@@ -59,15 +109,43 @@ export default function CompeteScreen() {
     }
   }
 
-  async function handleJoin() {
+  async function handleJoinCode() {
     if (!token || joinCode.trim().length < 4) return;
     setLoading(true);
     setError(null);
     try {
-      await joinChallenge(token, joinCode.trim());
-      await refreshLobby(joinCode.trim());
+      const joined = await joinChallenge(token, joinCode.trim());
+      await refreshLobby(joined.code);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not join');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleJoinFriend() {
+    if (!token || friendId.trim().length < 4) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const joined = await joinByPlayerId(token, friendId.trim());
+      await refreshLobby(joined.code);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not join friend');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleJoinOpen(code: string) {
+    if (!token) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const joined = await joinChallenge(token, code);
+      await refreshLobby(joined.code);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not join lobby');
     } finally {
       setLoading(false);
     }
@@ -102,14 +180,26 @@ export default function CompeteScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={styles.title}>Compete</Text>
-      <Text style={styles.sub}>Same questions for everyone. Highest score wins coins.</Text>
+      <Text style={styles.sub}>
+        Same questions for everyone. First to finish wins. Rooms 2–20 players.
+      </Text>
+
+      {myShortId ? (
+        <View style={styles.idCard}>
+          <Text style={styles.idLabel}>Your player ID</Text>
+          <Text style={styles.idValue} selectable>
+            {myShortId}
+          </Text>
+          <Text style={styles.idHint}>Friends enter this ID to join your open lobby</Text>
+        </View>
+      ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {!lobby ? (
         <>
           <View style={styles.card}>
-            <Text style={styles.section}>Create a challenge</Text>
+            <Text style={styles.section}>Create a room</Text>
             <View style={styles.chips}>
               {SUBJECTS.map((s) => (
                 <Pressable
@@ -121,11 +211,31 @@ export default function CompeteScreen() {
                 </Pressable>
               ))}
             </View>
-            <Button title="Create challenge" onPress={() => void handleCreate()} disabled={loading} />
+            <Text style={styles.section}>Max players</Text>
+            <View style={styles.chips}>
+              {ROOM_SIZES.map((n) => (
+                <Pressable
+                  key={n}
+                  onPress={() => setMaxPlayers(n)}
+                  style={[styles.chip, maxPlayers === n && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, maxPlayers === n && styles.chipTextActive]}>{n}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable
+              onPress={() => setIsPublic((v) => !v)}
+              style={[styles.chip, isPublic && styles.chipActive, { alignSelf: 'flex-start' }]}
+            >
+              <Text style={[styles.chipText, isPublic && styles.chipTextActive]}>
+                {isPublic ? 'Public lobby' : 'Invite only'}
+              </Text>
+            </Pressable>
+            <Button title="Create lobby" onPress={() => void handleCreate()} disabled={loading} />
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.section}>Join with a code</Text>
+            <Text style={styles.section}>Join with room code</Text>
             <TextInput
               style={styles.input}
               placeholder="AB12CD"
@@ -137,38 +247,99 @@ export default function CompeteScreen() {
             <Button
               title="Join lobby"
               variant="secondary"
-              onPress={() => void handleJoin()}
+              onPress={() => void handleJoinCode()}
               disabled={loading}
             />
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.section}>Invite — friend&apos;s player ID</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="K7M2P"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="characters"
+              value={friendId}
+              onChangeText={setFriendId}
+            />
+            <Button
+              title="Join friend's lobby"
+              variant="secondary"
+              onPress={() => void handleJoinFriend()}
+              disabled={loading}
+            />
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.section}>Open lobbies</Text>
+              <Pressable onPress={() => void refreshOpen()}>
+                <Text style={styles.refresh}>Refresh</Text>
+              </Pressable>
+            </View>
+            {openLobbies.length === 0 ? (
+              <Text style={styles.empty}>No public lobbies right now — create one!</Text>
+            ) : (
+              openLobbies.map((o) => (
+                <Pressable key={o.id} style={styles.openRow} onPress={() => void handleJoinOpen(o.code)}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.openTitle}>
+                      {o.hostName} · {o.code}
+                    </Text>
+                    <Text style={styles.openMeta}>
+                      {o.subject} · {o.playerCount}/{o.maxPlayers} · {o.questionCount} Q
+                      {o.hostShortId ? ` · host ${o.hostShortId}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={styles.joinLink}>Join</Text>
+                </Pressable>
+              ))
+            )}
           </View>
         </>
       ) : (
         <View style={styles.card}>
           <Text style={styles.lobbyCode}>{lobby.code}</Text>
           <Text style={styles.lobbyMeta}>
-            {lobby.subject} · {lobby.questionCount} questions · {lobby.durationMinutes} min
+            {lobby.subject} · {lobby.questionCount} Q · {lobby.participants.length}/
+            {lobby.maxPlayers ?? 20} players
           </Text>
-          <Text style={styles.lobbyStatus}>{lobby.status.toUpperCase()}</Text>
+          <Text style={styles.lobbyStatus}>
+            {lobby.status.toUpperCase()}
+            {lobby.isPublic === false ? ' · INVITE ONLY' : ' · PUBLIC'}
+          </Text>
+          {myShortId && lobby.isCreator ? (
+            <Text style={styles.idHint}>Share room code {lobby.code} or your ID {myShortId}</Text>
+          ) : null}
 
           <View style={styles.players}>
             {lobby.participants.map((p) => (
               <View key={p.userId} style={styles.playerRow}>
-                <Text style={styles.playerName}>{p.displayName}</Text>
-                <Text style={styles.playerScore}>{p.finished ? `${p.score} pts` : 'waiting…'}</Text>
+                <Text style={styles.playerName}>
+                  {p.displayName}
+                  {p.isYou ? ' (you)' : ''}
+                </Text>
+                <Text style={styles.playerScore}>
+                  {p.finished ? `${p.score} pts · done` : 'in lobby…'}
+                </Text>
               </View>
             ))}
           </View>
 
           {lobby.isCreator && lobby.status === 'waiting' ? (
             <Button
-              title={`Start (${lobby.participants.length} players)`}
+              title={`Start race (${lobby.participants.length} players)`}
               onPress={() => void handleStart()}
               disabled={loading || lobby.participants.length < 2}
             />
           ) : null}
 
-          {lobby.status === 'active' ? (
-            <Button title="Play challenge" onPress={handlePlay} />
+          {lobby.status === 'waiting' && !lobby.isCreator ? (
+            <Text style={styles.idHint}>Waiting for host to start…</Text>
+          ) : null}
+
+          {lobby.status === 'active' || lobby.status === 'completed' ? (
+            <Button title="Play now" onPress={handlePlay} />
           ) : null}
 
           <Button title="Leave lobby" variant="ghost" onPress={() => setLobby(null)} />
@@ -186,6 +357,29 @@ const styles = StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: 22, fontWeight: '600' },
   sub: { color: colors.textMuted, fontSize: 13, marginBottom: 6 },
   error: { color: colors.errorSoft, fontSize: 13 },
+  idCard: {
+    backgroundColor: colors.brandTint,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.brandBlue,
+    padding: 14,
+    gap: 4,
+    alignItems: 'center',
+  },
+  idLabel: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  idValue: {
+    color: colors.brandBlue,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: 4,
+  },
+  idHint: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -201,7 +395,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
-  chips: { flexDirection: 'row', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 13,
     paddingVertical: 7,
@@ -254,4 +448,18 @@ const styles = StyleSheet.create({
   },
   playerName: { color: colors.textPrimary, fontWeight: '500', fontSize: 14 },
   playerScore: { color: colors.textMuted, fontSize: 13 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  refresh: { color: colors.brandBlue, fontWeight: '600', fontSize: 12 },
+  empty: { color: colors.textMuted, fontSize: 13 },
+  openRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  openTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 14 },
+  openMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  joinLink: { color: colors.brandBlue, fontWeight: '700', fontSize: 13 },
 });

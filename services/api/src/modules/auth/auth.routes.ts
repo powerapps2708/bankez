@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { getBearerToken, requireAuth, signToken, verifyToken } from '../../lib/auth.js';
 import { ensureUserLevel, awardEconomy } from '../../services/economy.service.js';
+import { ensureUserShortId } from '../../lib/shortId.js';
 
 const GAME_ENTRY_COINS = 100;
 const GAME_ENTRY_XP = 50;
@@ -12,6 +13,44 @@ const DevLoginSchema = z.object({
   displayName: z.string().min(2).max(32),
   phone: z.string().optional(),
 });
+
+const EmailLoginSchema = z.object({
+  email: z.string().email().max(120),
+  displayName: z.string().min(2).max(32).optional(),
+});
+
+const GuestLoginSchema = z.object({
+  deviceId: z.string().min(8).max(80),
+  displayName: z.string().min(2).max(32).optional(),
+});
+
+function userPayload(user: {
+  id: string;
+  displayName: string;
+  email: string | null;
+  shortId?: string | null;
+  targetExam: string | null;
+  focusSubjects: unknown;
+  character: unknown;
+  worldSettings: unknown;
+}) {
+  const settings = (user.worldSettings as { guest?: boolean } | null) ?? null;
+  return {
+    id: user.id,
+    shortId: user.shortId ?? undefined,
+    displayName: user.displayName,
+    email: user.email ?? undefined,
+    isGuest: Boolean(settings?.guest) && !user.email,
+    targetExam: user.targetExam ?? undefined,
+    focusSubjects: (user.focusSubjects as string[] | null) ?? undefined,
+    onboardingComplete: Boolean(user.character),
+  };
+}
+
+async function withShortId<T extends { id: string; shortId?: string | null }>(user: T) {
+  const shortId = user.shortId ?? (await ensureUserShortId(user.id));
+  return { ...user, shortId };
+}
 
 export const authRoutes: FastifyPluginAsync = async (app) => {
   app.post('/dev-login', async (request, reply) => {
@@ -33,19 +72,14 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         await ensureUserLevel(prisma, user.id);
       }
 
+      user = await withShortId(user);
       const token = signToken({ sub: user.id, displayName: user.displayName });
 
       return reply.send({
         success: true,
         data: {
           accessToken: token,
-          user: {
-            id: user.id,
-            displayName: user.displayName,
-            targetExam: user.targetExam ?? undefined,
-            focusSubjects: (user.focusSubjects as string[] | null) ?? undefined,
-            onboardingComplete: Boolean(user.character),
-          },
+          user: userPayload(user),
         },
       });
     } catch (err) {
@@ -55,6 +89,105 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         error: {
           code: 'DB_UNAVAILABLE',
           message: 'Database not ready. Run: npm run docker:up && npm run api:db:migrate',
+          retryable: true,
+        },
+      });
+    }
+  });
+
+  /** Email login — cloud account; progress syncs across devices. */
+  app.post('/email-login', async (request, reply) => {
+    const body = EmailLoginSchema.parse(request.body);
+    const email = body.email.trim().toLowerCase();
+    const displayName =
+      body.displayName?.trim() ||
+      email.split('@')[0]?.replace(/[._-]+/g, ' ').slice(0, 32) ||
+      'Explorer';
+
+    try {
+      let user = await prisma.user.findUnique({
+        where: { email },
+        include: { character: true },
+      });
+
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            email,
+            displayName: displayName.length >= 2 ? displayName : 'Explorer',
+            worldSettings: { guest: false },
+          },
+          include: { character: true },
+        });
+        await ensureUserLevel(prisma, user.id);
+      } else if (body.displayName?.trim() && body.displayName.trim() !== user.displayName) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { displayName: body.displayName.trim(), worldSettings: { guest: false } },
+          include: { character: true },
+        });
+      }
+
+      user = await withShortId(user);
+      const token = signToken({ sub: user.id, displayName: user.displayName });
+      return reply.send({
+        success: true,
+        data: { accessToken: token, user: userPayload({ ...user, email }) },
+      });
+    } catch (err) {
+      request.log.error(err);
+      return reply.status(503).send({
+        success: false,
+        error: {
+          code: 'DB_UNAVAILABLE',
+          message: 'Database not ready.',
+          retryable: true,
+        },
+      });
+    }
+  });
+
+  /** Guest login — device-bound; Wonderland stays local-only (no cloud sync). */
+  app.post('/guest-login', async (request, reply) => {
+    const body = GuestLoginSchema.parse(request.body);
+    const deviceKey = `guest:${body.deviceId}`;
+    const displayName = body.displayName?.trim() || 'Guest';
+
+    try {
+      // Store device id in phone field (unique) — guests have no email
+      let user = await prisma.user.findUnique({
+        where: { phone: deviceKey },
+        include: { character: true },
+      });
+
+      if (!user) {
+        user = await prisma.user.create({
+          data: {
+            phone: deviceKey,
+            displayName,
+            worldSettings: { guest: true },
+          },
+          include: { character: true },
+        });
+        await ensureUserLevel(prisma, user.id);
+      }
+
+      user = await withShortId(user);
+      const token = signToken({ sub: user.id, displayName: user.displayName });
+      return reply.send({
+        success: true,
+        data: {
+          accessToken: token,
+          user: { ...userPayload(user), isGuest: true, email: undefined },
+        },
+      });
+    } catch (err) {
+      request.log.error(err);
+      return reply.status(503).send({
+        success: false,
+        error: {
+          code: 'DB_UNAVAILABLE',
+          message: 'Database not ready.',
           retryable: true,
         },
       });
@@ -168,14 +301,11 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
+      const withId = await withShortId(user);
       return reply.send({
         success: true,
         data: {
-          id: user.id,
-          displayName: user.displayName,
-          targetExam: user.targetExam ?? undefined,
-          focusSubjects: (user.focusSubjects as string[] | null) ?? undefined,
-          onboardingComplete: Boolean(user.character),
+          ...userPayload(withId),
           character: user.character
             ? {
                 faceId: (user.character.faceConfig as { faceId?: string }).faceId,

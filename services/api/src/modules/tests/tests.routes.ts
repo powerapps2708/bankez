@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
 import { updateMasteryForTopic } from '../../services/mastery.service.js';
-import { stripQuestionForClient } from '../../lib/question.service.js';
+import { pickQuestionsRelaxed, stripQuestionForClient } from '../../lib/question.service.js';
 import {
   getIdempotencyKey,
   getIdempotencyResponse,
@@ -62,6 +62,45 @@ export const testsRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
+    let questions = test.questions.map((mq) => mq.question);
+    if (questions.length === 0) {
+      const sections = (test.sections as Record<string, number> | null) ?? {
+        maths: test.totalQuestions,
+      };
+      const attached: { questionId: string; sortOrder: number }[] = [];
+      const used = new Set<string>();
+      for (const [subject, count] of Object.entries(sections)) {
+        const picks = await pickQuestionsRelaxed(
+          prisma,
+          { subject },
+          count,
+          [...used],
+        );
+        for (const q of picks) {
+          if (used.has(q.id)) continue;
+          used.add(q.id);
+          questions.push(q);
+          attached.push({ questionId: q.id, sortOrder: attached.length + 1 });
+        }
+      }
+      if (questions.length === 0) {
+        questions = await pickQuestionsRelaxed(prisma, {}, test.totalQuestions);
+        for (const q of questions) {
+          attached.push({ questionId: q.id, sortOrder: attached.length + 1 });
+        }
+      }
+      if (attached.length > 0) {
+        await prisma.mockTestQuestion.createMany({ data: attached.map((row) => ({ ...row, mockTestId: test.id })) });
+      }
+    }
+
+    if (questions.length === 0) {
+      return reply.status(503).send({
+        success: false,
+        error: { code: 'NO_QUESTIONS', message: 'Not enough questions to start this test' },
+      });
+    }
+
     const attempt = await prisma.testAttempt.create({
       data: {
         userId: auth.sub,
@@ -82,7 +121,7 @@ export const testsRoutes: FastifyPluginAsync = async (app) => {
         durationMinutes: test.durationMinutes,
         negativeMarking: test.negativeMarking,
         sessionType: 'exam',
-        questions: test.questions.map((mq) => stripQuestionForClient(mq.question)),
+        questions: questions.map(stripQuestionForClient),
       },
     });
   });

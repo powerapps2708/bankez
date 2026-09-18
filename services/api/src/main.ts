@@ -20,6 +20,8 @@ import { arenaRoutes } from './modules/arena/arena.routes.js';
 import { rewardsRoutes } from './modules/rewards/rewards.routes.js';
 import { arcadeRoutes } from './modules/arcade/arcade.routes.js';
 import { friendsRoutes } from './modules/friends/friends.routes.js';
+import { islandsRoutes } from './modules/islands/islands.routes.js';
+import { adventureRoutes } from './modules/adventure/adventure.routes.js';
 import { prisma } from './lib/prisma.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -51,6 +53,8 @@ async function buildApp() {
   await app.register(arcadeRoutes, { prefix: '/v1' });
   await app.register(friendsRoutes, { prefix: '/v1' });
   await app.register(adminRoutes, { prefix: '/v1/admin' });
+  await app.register(islandsRoutes);
+  await app.register(adventureRoutes);
 
   app.addHook('onClose', async () => {
     await prisma.$disconnect();

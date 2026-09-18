@@ -1,0 +1,24 @@
+{
+  "name": "@bankez/playcanvas-adventure",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5177",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5177",
+    "typecheck": "tsc --noEmit",
+    "usb:phone": "bash scripts/usb-phone.sh",
+    "preview:lan": "vite preview --host 0.0.0.0 --port 5179"
+  },
+  "dependencies": {
+    "playcanvas": "^2.22.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.0",
+    "@gltf-transform/core": "^4.5.0",
+    "@gltf-transform/functions": "^4.5.0",
+    "typescript": "^5.9.2",
+    "vite": "^6.3.5"
+  }
+}

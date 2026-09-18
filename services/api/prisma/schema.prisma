@@ -13,6 +13,7 @@ model User {
   id             String   @id @default(uuid())
   phone          String?  @unique
   email          String?  @unique
+  shortId        String?  @unique @map("short_id")
   displayName    String   @map("display_name")
   targetExam     String?  @map("target_exam")
   focusSubjects  Json?    @map("focus_subjects")
@@ -447,6 +448,9 @@ model Challenge {
   difficulty      String?
   status          String   @default("waiting")
   questionIds     Json     @map("question_ids")
+  maxPlayers      Int      @default(20) @map("max_players")
+  isPublic        Boolean  @default(true) @map("is_public")
+  winnerId        String?  @map("winner_id")
   createdAt       DateTime @default(now()) @map("created_at")
 
   creator      User                   @relation("ChallengeCreator", fields: [creatorId], references: [id])

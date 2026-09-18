@@ -2,23 +2,22 @@
 
 **Banking exam prep whose learning progression becomes your personal game world.**
 
-React Native + Expo (app) · **Unity** (3D game world — Phase 2)  
+React Native + Expo (app) · **PlayCanvas** (Adventure islands, embedded) · Fastify API  
 Test on Expo → Deploy on Google Play Store  
 **100% free — no payments, no ads, no subscriptions.**
 
 ---
 
-## Build Plan — 4 Phases
+## Build Plan — product surfaces
 
-| Phase | Focus | Rule |
+| Surface | Focus | Rule |
 |---|---|---|
-| **Phase 1** | Education + foundational game systems | Learning engine + economy + world APIs |
-| **Phase 2** | Real 3D world + character + arenas (**Unity**) | Explorable MY WORLD on device |
-| **Phase 3** | Multiplayer + social worlds | Visit, chat, live arena |
-| **Phase 4** | Scale + polish + Play Store launch | 100+ levels path, performance |
+| **Learning** | Practice, mocks, exams | Intact; do not break for Adventure work |
+| **Adventure** | 7 unlockable 3D islands (Bellwater first) | Bankez coins + account; PlayCanvas embed |
 
-👉 **[Full phase plan →](./docs/PHASE-PLAN.md)**  
-👉 **[Gaming architecture (Unity strategy) →](./docs/GAMING-ARCHITECTURE.md)**
+👉 **[Adventure / PlayCanvas architecture →](./docs/ADVENTURE-ARCHITECTURE.md)**  
+👉 **[Gaming overview →](./docs/GAMING-ARCHITECTURE.md)**  
+👉 **[Full phase plan →](./docs/PHASE-PLAN.md)**
 
 ---
 
@@ -26,10 +25,10 @@ Test on Expo → Deploy on Google Play Store
 
 | Layer | Technology | What it does |
 |---|---|---|
-| **Education / App** | React Native + Expo | Practice, exams, profile, economy, navigation |
-| **Game World** | Unity (target) | 3D character, MY WORLD, arenas, roaming |
+| **Education / App** | React Native + Expo | Practice, exams, profile, economy, **Adventure map**, island host chrome |
+| **Adventure 3D** | PlayCanvas (embedded) | Islands (Bellwater first), TP exploration — **same Bankez user/coins** |
 
-**Current:** Game world exists as an **R3F prototype** for development. Unity integration is Phase 2 work — documented honestly in GAMING-ARCHITECTURE.md.
+**Source of truth:** Bankez API for identity, coins, island unlocks, rewards. PlayCanvas never has its own login or coin economy.
 
 ---
 

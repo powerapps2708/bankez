@@ -32,7 +32,8 @@ Developer shall design, build, test, and deploy **Bankez** per canonical documen
 |---|---|
 | `docs/BANKEZ-IMPLEMENTATION-PLAN.md` | **Consolidated implementation plan** — audit, weekend MVP, 8-phase execution |
 | `docs/PHASE-PLAN.md` | **Master build order** — 4 phases, checklists, gates |
-| `docs/GAMING-ARCHITECTURE.md` | Unity game layer, RN bridge, current→target |
+| `docs/GAMING-ARCHITECTURE.md` | Gaming overview; Adventure points to PlayCanvas |
+| `docs/ADVENTURE-ARCHITECTURE.md` | **Canonical** Adventure islands ↔ Bankez coins/auth |
 | `docs/MY_WORLD_GAME.md` | MY WORLD game design |
 | `docs/PRD.md` | Product specification |
 | `docs/UI-UX-DESIGN.md` | Visual specification (Gen Z gaming aesthetic) |

@@ -27,20 +27,24 @@ services/api/prisma/dev.db-journal
 apps/mobile/android/
 apps/mobile/ios/
 
-# Unity rebuilds these caches whenever the project is opened.
-apps/unity/BankezGame/Library/
-apps/unity/BankezGame/Temp/
-apps/unity/BankezGame/Obj/
-apps/unity/BankezGame/Logs/
-apps/unity/BankezGame/UserSettings/
-apps/unity/BankezGame/*.csproj
-apps/unity/BankezGame/*.sln
+# Local Godot editor junk and the downloaded engine binary.
+apps/godot-islands/.godot/
+tools/godot/*.zip
+tools/godot/*.tpz
+tools/godot/Godot_*
+apps/godot-islands/export/
 
-# Unity's Android export, produced by the export script. Hundreds of MB of
-# .so files and asset bundles that are rebuilt from the project above.
-apps/unity/packages/
-packages/expo-bankez-unity/android/unityLibrary/
-packages/expo-bankez-unity/android/_unityExportStaging/
+# PlayCanvas adventure build output + local download cache / debug shots
+apps/playcanvas-adventure/dist/
+apps/playcanvas-adventure/.cache/
+apps/playcanvas-adventure/debug-*.png
+
+# Nested Prisma SQLite (never commit local DB state)
+services/api/prisma/**/*.db
+services/api/prisma/**/*.db-journal
+
+# Archived Unity experiment — not part of the active tree.
+archive/
 
 # Asset packs downloaded by the Kenney import scripts.
 .asset-cache/

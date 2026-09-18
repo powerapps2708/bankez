@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
 import { awardEconomy } from '../../services/economy.service.js';
-import { stripQuestionForClient, getRecentlySeenQuestionIds, pickRandomQuestions } from '../../lib/question.service.js';
+import { stripQuestionForClient, getRecentlySeenQuestionIds, pickQuestionsRelaxed } from '../../lib/question.service.js';
 import {
   getIdempotencyKey,
   getIdempotencyResponse,
@@ -79,7 +79,9 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const excludeIds = await getRecentlySeenQuestionIds(prisma, auth.sub);
-    const questions = await pickRandomQuestions(
+    // Prefer easier items when the topic has them, but never refuse a quest
+    // just because the bank for that topic is all hard (RC, syllogism, etc.).
+    let questions = await pickQuestionsRelaxed(
       prisma,
       {
         topic: quest.topicSlug ?? undefined,
@@ -88,6 +90,14 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
       5,
       excludeIds,
     );
+    if (questions.length === 0) {
+      questions = await pickQuestionsRelaxed(
+        prisma,
+        { topic: quest.topicSlug ?? undefined },
+        5,
+        excludeIds,
+      );
+    }
 
     if (questions.length === 0) {
       return reply.status(404).send({

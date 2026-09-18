@@ -19,6 +19,7 @@ import {
 } from '../../lib/idempotency.js';
 import {
   getRecentlySeenQuestionIds,
+  pickQuestionsRelaxed,
   pickRandomQuestions,
   recordUserAnswer,
   stripQuestionForClient,
@@ -143,7 +144,7 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
 
     const body = StartSchema.parse(request.body);
     const excludeIds = await getRecentlySeenQuestionIds(prisma, auth.sub);
-    const questions = await pickRandomQuestions(
+    const questions = await pickQuestionsRelaxed(
       prisma,
       {
         subject: body.subject,

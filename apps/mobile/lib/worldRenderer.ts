@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { FEATURES } from '@/constants/featureFlags';
 
-export type WorldRenderer = 'r3f' | 'unity' | '2d';
+export type WorldRenderer = 'r3f' | '2d';
 export type InteriorRenderer = 'r3f' | '2d';
 
 /** Expo Go lacks reliable R3F native GL — use 2D grid unless forced. */
@@ -25,19 +25,11 @@ export function resolveWorldRenderer(): WorldRenderer {
 
   const pref = FEATURES.worldRenderer;
   if (pref === 'r3f') return 'r3f';
-
-  const envFlag = process.env.EXPO_PUBLIC_UNITY_WORLD === 'true';
-  const extraFlag = Constants.expoConfig?.extra?.unityWorld === true;
-  const wantsUnity = FEATURES.unityWorld || envFlag || extraFlag || pref === 'unity';
-
-  if (wantsUnity) {
-    return 'unity';
-  }
-  return 'r3f';
+  return '2d';
 }
 
 export function isUnityWorldEnabled(): boolean {
-  return resolveWorldRenderer() === 'unity';
+  return false;
 }
 
 /**

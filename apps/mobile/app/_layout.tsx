@@ -61,6 +61,9 @@ export default function RootLayout() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="bookmarks" />
         <Stack.Screen name="locker" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="rainy-island" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#0B1220' } }} />
+        <Stack.Screen name="burning-canyon" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#1A0C0A' } }} />
+        <Stack.Screen name="bellwater-island" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#0B1A24' } }} />
         <Stack.Screen name="my-world" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="world-room/[layoutId]" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="arena" />
