@@ -1,4 +1,4 @@
-import type { Difficulty, SessionType } from '@bankez/shared-types';
+import type { Difficulty, SessionType } from '@wonderrank/shared-types';
 
 const COIN_BY_DIFFICULTY: Record<Difficulty, number> = {
   easy: 5,
@@ -94,7 +94,7 @@ export function calculateMastery(correctCount: number, attemptedCount: number): 
  * pays (5 easy / 10 medium / 15 hard) so buying a hint can never be a way to
  * farm coins, while still being affordable from one completed session.
  */
-export { HINT_COST_COINS } from '@bankez/shared-types';
+export { HINT_COST_COINS } from '@wonderrank/shared-types';
 
 export const PRACTICE_COMPLETION_MIN_ANSWERED = 10;
 export const PRACTICE_COMPLETION_BONUS = { coins: 20, xp: 30 };
@@ -106,7 +106,12 @@ export interface SessionBonusLine {
   xp: number;
 }
 
-export function calculateCompletionBonus(answeredCount: number): SessionBonusLine | null {
+/** Completion bonus only if at least one answer was correct. */
+export function calculateCompletionBonus(
+  answeredCount: number,
+  correctCount: number,
+): SessionBonusLine | null {
+  if (correctCount <= 0) return null;
   if (answeredCount >= PRACTICE_COMPLETION_MIN_ANSWERED) {
     return {
       label: 'Session Complete Bonus',
@@ -133,7 +138,7 @@ export function calculatePracticeSubmitBonuses(
   answered: number,
 ): SessionBonusLine[] {
   const lines: SessionBonusLine[] = [];
-  const completion = calculateCompletionBonus(answered);
+  const completion = calculateCompletionBonus(answered, correct);
   if (completion) lines.push(completion);
   const perfect = calculatePerfectBonus(correct, answered);
   if (perfect) lines.push(perfect);

@@ -4,6 +4,9 @@ import {
   pyqDraftToDbRow,
   PYQ_TOTAL_QUESTIONS,
 } from './pyq-corpus.js';
+import { allSkillNodes } from '../src/content/curriculum.js';
+import { WORLD_CATALOG } from './world-catalog.js';
+import { STARTER_COSMETICS, SHOP_COSMETICS } from './shop-cosmetics.js';
 
 const prisma = new PrismaClient();
 
@@ -23,49 +26,7 @@ const REWARD_RULES = [
   { eventType: 'mock_test_complete', xpAmount: 100, coinAmount: 0 },
 ];
 
-const SKILL_NODES = [
-  { subject: 'maths', name: 'Percentages', slug: 'percentages', sortOrder: 1 },
-  { subject: 'maths', name: 'Ratio & Proportion', slug: 'ratio', sortOrder: 2 },
-  { subject: 'maths', name: 'Profit & Loss', slug: 'profit_loss', sortOrder: 3 },
-  { subject: 'maths', name: 'Simple & Compound Interest', slug: 'interest', sortOrder: 4 },
-  { subject: 'maths', name: 'Time & Work', slug: 'time_work', sortOrder: 5 },
-  { subject: 'maths', name: 'Time, Speed & Distance', slug: 'time_speed_distance', sortOrder: 6 },
-  { subject: 'maths', name: 'Averages', slug: 'averages', sortOrder: 7 },
-  { subject: 'maths', name: 'Mixtures & Alligations', slug: 'mixtures', sortOrder: 8 },
-  { subject: 'maths', name: 'Linear Equations', slug: 'linear_equations', sortOrder: 9 },
-  { subject: 'maths', name: 'Quadratic Equations', slug: 'quadratic_equations', sortOrder: 10 },
-  { subject: 'maths', name: 'Simplification', slug: 'simplification', sortOrder: 11 },
-  { subject: 'maths', name: 'Number Series', slug: 'number_series', sortOrder: 12 },
-  { subject: 'maths', name: 'Probability', slug: 'probability', sortOrder: 13 },
-  { subject: 'maths', name: 'Permutation & Combination', slug: 'permutation_combination', sortOrder: 14 },
-  { subject: 'maths', name: 'DI — Tables', slug: 'di_tables', sortOrder: 15 },
-  { subject: 'maths', name: 'DI — Bar Charts', slug: 'di_bar', sortOrder: 16 },
-  { subject: 'maths', name: 'DI — Pie Charts', slug: 'di_pie', sortOrder: 17 },
-  { subject: 'maths', name: 'DI — Line Graphs', slug: 'di_line', sortOrder: 18 },
-  { subject: 'maths', name: 'DI — Caselets', slug: 'di_caselets', sortOrder: 19 },
-  { subject: 'english', name: 'Reading Comprehension', slug: 'reading_comprehension', sortOrder: 1 },
-  { subject: 'english', name: 'Error Spotting', slug: 'error_spotting', sortOrder: 2 },
-  { subject: 'english', name: 'Fill in the Blanks', slug: 'fill_blanks', sortOrder: 3 },
-  { subject: 'english', name: 'Cloze Test', slug: 'cloze_test', sortOrder: 4 },
-  { subject: 'english', name: 'Sentence Improvement', slug: 'sentence_improvement', sortOrder: 5 },
-  { subject: 'english', name: 'Para Jumbles', slug: 'para_jumbles', sortOrder: 6 },
-  { subject: 'english', name: 'Vocabulary', slug: 'vocabulary', sortOrder: 7 },
-  { subject: 'english', name: 'Word Usage', slug: 'word_usage', sortOrder: 8 },
-  { subject: 'reasoning', name: 'Seating Arrangement', slug: 'seating_arrangement', sortOrder: 1 },
-  { subject: 'reasoning', name: 'Floor Puzzles', slug: 'floor_puzzles', sortOrder: 2 },
-  { subject: 'reasoning', name: 'Box Puzzles', slug: 'box_puzzles', sortOrder: 3 },
-  { subject: 'reasoning', name: 'Syllogism', slug: 'syllogism', sortOrder: 4 },
-  { subject: 'reasoning', name: 'Inequality', slug: 'inequality', sortOrder: 5 },
-  { subject: 'reasoning', name: 'Blood Relations', slug: 'blood_relations', sortOrder: 6 },
-  { subject: 'reasoning', name: 'Direction Sense', slug: 'direction_sense', sortOrder: 7 },
-  { subject: 'reasoning', name: 'Coding-Decoding', slug: 'coding_decoding', sortOrder: 8 },
-  { subject: 'reasoning', name: 'Order & Ranking', slug: 'order_ranking', sortOrder: 9 },
-  { subject: 'reasoning', name: 'Input-Output', slug: 'input_output', sortOrder: 10 },
-  { subject: 'reasoning', name: 'Data Sufficiency', slug: 'data_sufficiency', sortOrder: 11 },
-];
-
-import { WORLD_CATALOG } from './world-catalog.js';
-import { STARTER_COSMETICS, SHOP_COSMETICS } from './shop-cosmetics.js';
+const SKILL_NODES = allSkillNodes();
 
 function shuffleIds(ids: string[]): string[] {
   const arr = [...ids];
@@ -137,7 +98,7 @@ async function importPyqCorpus() {
 
 async function seedDailyMissions() {
   const all = await prisma.question.findMany({
-    where: { isActive: true },
+    where: { isActive: true, status: 'validated' },
     select: { id: true },
   });
   const shuffled = shuffleIds(all.map((q) => q.id));
@@ -177,14 +138,24 @@ async function seedDailyMissions() {
 }
 
 const MOCK_TEST_DEFS = [
-  { title: 'IBPS PO Full Mock #1', examType: 'IBPS PO', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
-  { title: 'IBPS PO Full Mock #2', examType: 'IBPS PO', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
-  { title: 'SBI PO Full Mock #1', examType: 'SBI PO', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
-  { title: 'IBPS Clerk Full Mock #1', examType: 'IBPS Clerk', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
-  { title: 'Quant Sectional — 40 Q', examType: 'Sectional', total: 40, duration: 30, sections: { maths: 40 } },
+  { title: 'Full Mock #1', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Full Mock #2', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Full Mock #3', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Full Mock #4', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Full Mock #5', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Clerk-style Full Mock #1', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Clerk-style Full Mock #2', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Clerk-style Full Mock #3', examType: 'Full', total: 100, duration: 60, sections: { maths: 35, english: 30, reasoning: 35 } },
+  { title: 'Phase I Full Mock #1', examType: 'Full', total: 80, duration: 45, sections: { maths: 30, english: 25, reasoning: 25 } },
+  { title: 'Phase I Full Mock #2', examType: 'Full', total: 80, duration: 45, sections: { maths: 30, english: 25, reasoning: 25 } },
+  { title: 'Maths Sectional — 40 Q', examType: 'Sectional', total: 40, duration: 30, sections: { maths: 40 } },
   { title: 'English Sectional — 40 Q', examType: 'Sectional', total: 40, duration: 25, sections: { english: 40 } },
   { title: 'Reasoning Sectional — 40 Q', examType: 'Sectional', total: 40, duration: 30, sections: { reasoning: 40 } },
-  { title: 'RBI Grade B Phase I Mock', examType: 'RBI Grade B', total: 80, duration: 45, sections: { maths: 30, english: 25, reasoning: 25 } },
+  { title: 'Maths Speed Drill — 20 Q', examType: 'Drill', total: 20, duration: 15, sections: { maths: 20 } },
+  { title: 'English Speed Drill — 20 Q', examType: 'Drill', total: 20, duration: 12, sections: { english: 20 } },
+  { title: 'Reasoning Speed Drill — 20 Q', examType: 'Drill', total: 20, duration: 15, sections: { reasoning: 20 } },
+  { title: 'Mixed Mini Mock — 30 Q', examType: 'Mini', total: 30, duration: 25, sections: { maths: 10, english: 10, reasoning: 10 } },
+  { title: 'Mixed Mini Mock #2 — 30 Q', examType: 'Mini', total: 30, duration: 25, sections: { maths: 10, english: 10, reasoning: 10 } },
 ];
 
 async function seedMockTests() {
@@ -269,6 +240,20 @@ async function seedMockTests() {
       console.warn(`Mock "${def.title}" only attached ${questionIds.length}/${def.total} questions`);
     }
   }
+
+  // Hide legacy banking-branded papers; generic Full/Clerk/Phase titles replace them.
+  await prisma.mockTest.updateMany({
+    where: {
+      OR: [
+        { title: { contains: 'IBPS' } },
+        { title: { contains: 'SBI' } },
+        { title: { contains: 'RBI' } },
+        { title: { startsWith: 'Quant Sectional' } },
+        { title: { startsWith: 'Quant Speed' } },
+      ],
+    },
+    data: { isActive: false },
+  });
 }
 
 const GAME_MODES = [
@@ -322,7 +307,7 @@ const WORLDS: Array<{
     { n: 1, title: 'Sprint 60', type: 'challenge', mode: 'speed-run', subject: 'maths', count: 10, min: 5, coins: 60, xp: 80 },
     { n: 2, title: 'Blitz Round', type: 'challenge', mode: 'speed-run', subject: 'reasoning', count: 10, min: 5, coins: 70, xp: 90 },
   ]},
-  { slug: 'banking-district', name: 'Banking District', sortOrder: 6, unlockPlayerLevel: 10, themeAssetKey: 'world-banking', levels: [
+  { slug: 'banking-district', name: 'Master District', sortOrder: 6, unlockPlayerLevel: 10, themeAssetKey: 'world-banking', levels: [
     { n: 1, title: 'Mixed Mock I', type: 'normal', mode: 'standard', subject: 'maths', count: 6, min: 4, coins: 50, xp: 65 },
     { n: 2, title: 'Mixed Mock II', type: 'normal', mode: 'standard', subject: 'english', count: 6, min: 4, coins: 55, xp: 70 },
   ]},
@@ -330,7 +315,7 @@ const WORLDS: Array<{
     { n: 1, title: 'Hard Mode', type: 'challenge', mode: 'survival', subject: 'maths', topic: 'probability', count: 8, min: 5, coins: 80, xp: 100 },
     { n: 2, title: 'Golden Vault', type: 'treasure', mode: 'treasure-hunt', subject: 'maths', topic: 'probability', count: 6, min: 5, coins: 120, xp: 150 },
   ]},
-  { slug: 'bank-tower', name: 'Bank Tower', sortOrder: 8, unlockPlayerLevel: 15, themeAssetKey: 'world-tower', levels: [
+  { slug: 'bank-tower', name: 'Rank Tower', sortOrder: 8, unlockPlayerLevel: 15, themeAssetKey: 'world-tower', levels: [
     { n: 1, title: 'Tower Climb', type: 'normal', mode: 'standard', subject: 'reasoning', count: 6, min: 4, coins: 70, xp: 90 },
     { n: 2, title: 'Final Boss', type: 'boss', mode: 'boss-battle', subject: 'maths', topic: 'probability', count: 8, min: 5, coins: 200, xp: 250 },
   ]},
@@ -402,6 +387,82 @@ async function seedBuildings() {
   }
 }
 
+async function importPilotPercentageBatch() {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const { resolve, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const { computeContentHash } = await import('../src/lib/question.service.js');
+  const { normalizeQuestionText } = await import('../src/content/dedupe.js');
+
+  const path = resolve(dirname(fileURLToPath(import.meta.url)), 'pilot-percentage-easy-20.json');
+  if (!existsSync(path)) {
+    console.log('No pilot JSON found — skip');
+    return;
+  }
+
+  const existing = await prisma.question.count({
+    where: {
+      topic: 'percentages',
+      difficulty: 'easy',
+      sourceType: 'original_generated',
+      status: 'validated',
+    },
+  });
+  if (existing >= 20) {
+    console.log(`Pilot already present (${existing} original percentage easy questions)`);
+    return;
+  }
+
+  const { questions } = JSON.parse(readFileSync(path, 'utf8')) as {
+    questions: Array<{
+      questionText: string;
+      options: string[];
+      correctAnswer: number;
+      subject: string;
+      topic: string;
+      subtopic?: string;
+      difficulty: string;
+      explanation: string;
+      solution: string;
+      tags?: string[];
+    }>;
+  };
+
+  let imported = 0;
+  for (const q of questions) {
+    const contentHash = computeContentHash(q.questionText, q.options);
+    try {
+      await prisma.question.create({
+        data: {
+          questionText: q.questionText,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          solution: q.solution,
+          subject: q.subject,
+          topic: q.topic,
+          subtopic: q.subtopic,
+          difficulty: q.difficulty,
+          tags: q.tags ?? [],
+          status: 'validated',
+          sourceType: 'original_generated',
+          sourceReference:
+            'Concept: Percentages — SSC CGL Quant syllabus; WonderRank internal concept inventory (original wording)',
+          questionType: 'mcq',
+          estimatedTimeSeconds: 50,
+          contentHash,
+          normalizedText: normalizeQuestionText(q.questionText),
+          isActive: true,
+        },
+      });
+      imported++;
+    } catch {
+      /* duplicate hash */
+    }
+  }
+  console.log(`Pilot import: ${imported} new Percentage Easy questions`);
+}
+
 async function main() {
   console.log('Seeding reward rules...');
   for (const rule of REWARD_RULES) {
@@ -430,6 +491,19 @@ async function main() {
 
   console.log('Importing PYQ question bank...');
   await importPyqCorpus();
+
+  console.log('Promoting existing active questions to validated status...');
+  await prisma.question.updateMany({
+    where: { isActive: true, status: 'draft' },
+    data: {
+      status: 'validated',
+      sourceType: 'template_corpus',
+      sourceReference: 'WonderRank template corpus',
+    },
+  });
+
+  console.log('Importing Percentage Easy pilot batch if missing...');
+  await importPilotPercentageBatch();
 
   console.log('Seeding daily missions (30 days)...');
   await seedDailyMissions();

@@ -3,7 +3,7 @@
 config_version=5
 
 [application]
-config/name="Bankez Islands"
+config/name="WonderRank Islands"
 config/description="Learn, earn coins, explore mysterious islands."
 config/version="0.1.0"
 run/main_scene="res://scenes/boot.tscn"

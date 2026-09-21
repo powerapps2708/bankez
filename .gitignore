@@ -4,6 +4,7 @@ build/
 .expo/
 .expo-shared/
 *.jks
+keystore.properties
 *.p8
 *.p12
 *.key

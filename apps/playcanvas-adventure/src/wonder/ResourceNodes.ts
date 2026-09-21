@@ -39,6 +39,16 @@ const DEFAULT_RESPAWN: Record<ResourceKind, number> = {
  * Also hooks decorative flower / rock / crate meshes already in the scene.
  */
 export class ResourceField {
+
+  private groundSample: ((x: number, z: number) => number) | null = null;
+
+  setGroundSampler(fn: (x: number, z: number) => number) {
+    this.groundSample = fn;
+  }
+
+  private gy(x: number, z: number, lift = 0) {
+    return (this.groundSample ? this.groundSample(x, z) : 0) + lift;
+  }
   private readonly nodes: LiveNode[] = [];
   private whisperCool = 0;
   private boundNames = new Set<string>();
@@ -94,7 +104,7 @@ export class ResourceField {
     }
 
     const group = new Entity(`DressRes_${id}`);
-    group.setPosition(x, 0, z);
+    group.setPosition(x, this.gy(x, z), z);
     this.root.addChild(group);
 
     const prompt =
@@ -138,7 +148,7 @@ export class ResourceField {
 
   private async spawnOne(spec: NodeSpec) {
     const group = new Entity(`ResGroup_${spec.id}`);
-    group.setPosition(spec.position[0], 0, spec.position[2]);
+    group.setPosition(spec.position[0], this.gy(spec.position[0], spec.position[2]), spec.position[2]);
     this.root.addChild(group);
 
     if (spec.kind === 'wood') {

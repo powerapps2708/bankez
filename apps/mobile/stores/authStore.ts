@@ -1,3 +1,4 @@
+import { queryClient } from '@/lib/queryClient';
 import { create } from 'zustand';
 import { config } from '@/constants/config';
 import { getMe } from '@/services/authService';
@@ -32,23 +33,44 @@ export const useAuthStore = create<AuthState>((set) => ({
       return;
     }
 
+    // Show app immediately with cached user — don't block splash on slow mobile data.
+    let cached: AuthUser | null = null;
+    try {
+      cached = JSON.parse(userJson) as AuthUser;
+      set({
+        token,
+        user: cached,
+        onboardingComplete: Boolean(cached.onboardingComplete),
+        hydrated: true,
+      });
+    } catch {
+      set({ token: null, user: null, onboardingComplete: false, hydrated: true });
+      return;
+    }
+
     try {
       const user = await getMe(token);
       set({
         token,
         user,
         onboardingComplete: Boolean(user.onboardingComplete),
-        hydrated: true,
       });
       await setItem(config.authUserKey, JSON.stringify(user));
-    } catch {
-      await removeItem(config.authTokenKey);
-      await removeItem(config.authUserKey);
-      set({ token: null, user: null, onboardingComplete: false, hydrated: true });
+    } catch (err) {
+      // Flaky mobile data: keep cached session.
+      // Only wipe when the server rejects the token.
+      const status = typeof err === 'object' && err && 'status' in err ? Number((err as { status: number }).status) : 0;
+      if (status === 401 || status === 403) {
+        await removeItem(config.authTokenKey);
+        await removeItem(config.authUserKey);
+        set({ token: null, user: null, onboardingComplete: false });
+      }
     }
   },
 
   signIn: async (token, user) => {
+    // New session → never reuse previous account's React Query cache.
+    queryClient.clear();
     await setItem(config.authTokenKey, token);
     await setItem(config.authUserKey, JSON.stringify(user));
     set({
@@ -64,6 +86,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signOut: async () => {
+    queryClient.clear();
     await removeItem(config.authTokenKey);
     await removeItem(config.authUserKey);
     set({ token: null, user: null, onboardingComplete: false });

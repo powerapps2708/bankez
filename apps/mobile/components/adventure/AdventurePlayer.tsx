@@ -47,7 +47,7 @@ type BootstrapPayload = {
 };
 
 /**
- * Bankez host chrome + PlayCanvas Wonderland embed (landscape).
+ * WonderRank host chrome + PlayCanvas Wonderland embed (landscape).
  * Each signed-in user gets a private island save synced through the API.
  */
 export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: AdventurePlayerProps) {
@@ -69,7 +69,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
   const [loadError, setLoadError] = useState<string | null>(null);
   const [objective, setObjective] = useState('Gather wood, flowers, and grow your island.');
   const [cloudSave, setCloudSave] = useState<WonderlandSave | null>(null);
-  const [bankezCoins, setBankezCoins] = useState<number | undefined>(undefined);
+  const [wonderrankCoins, setWonderRankCoins] = useState<number | undefined>(undefined);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
     // Guests keep Wonderland on-device only — never pull/push cloud island saves
     if (!token || user?.isGuest) {
       setCloudSave(null);
-      setBankezCoins(undefined);
+      setWonderRankCoins(undefined);
       return;
     }
     let cancelled = false;
@@ -103,9 +103,9 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
         const data = await fetchWonderlandSave(token);
         if (!cancelled) {
           setCloudSave(data.save);
-          setBankezCoins(
-            typeof data.bankezCoins === 'number'
-              ? data.bankezCoins
+          setWonderRankCoins(
+            typeof data.wonderrankCoins === 'number'
+              ? data.wonderrankCoins
               : typeof data.save?.coins === 'number'
                 ? data.save.coins
                 : undefined,
@@ -114,7 +114,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
       } catch {
         if (!cancelled) {
           setCloudSave(null);
-          setBankezCoins(undefined);
+          setWonderRankCoins(undefined);
         }
       }
     })();
@@ -130,23 +130,23 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
       islandId,
       unlocked: true,
       objective: 'Gather wood, flowers, and grow your island.',
-      coins: user?.isGuest ? undefined : bankezCoins,
+      coins: user?.isGuest ? undefined : wonderrankCoins,
       // Guests: never inject cloud save — island stays on this device's WebView storage
       save: user?.isGuest
         ? null
         : cloudSave
-          ? { ...cloudSave, coins: bankezCoins ?? cloudSave.coins }
-          : bankezCoins != null
-            ? { version: 3, coins: bankezCoins }
+          ? { ...cloudSave, coins: wonderrankCoins ?? cloudSave.coins }
+          : wonderrankCoins != null
+            ? { version: 3, coins: wonderrankCoins }
             : null,
       sessionToken: sessionToken ?? token ?? undefined,
     }),
-    [user?.id, user?.displayName, user?.isGuest, islandId, cloudSave, bankezCoins, sessionToken, token],
+    [user?.id, user?.displayName, user?.isGuest, islandId, cloudSave, wonderrankCoins, sessionToken, token],
   );
 
   const pushBootstrap = useCallback(() => {
     const msg = { type: 'adventure.bootstrap', bootstrap };
-    const js = `(function(){try{window.__applyBankezBootstrap && window.__applyBankezBootstrap(${JSON.stringify(
+    const js = `(function(){try{window.__applyWonderRankBootstrap && window.__applyWonderRankBootstrap(${JSON.stringify(
       bootstrap,
     )});window.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(msg)}}));}catch(e){}true;})();`;
     webRef.current?.injectJavaScript?.(js);
@@ -277,7 +277,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
 
       {showLoader ? (
         <View style={styles.cover} pointerEvents={serverReady === false || loadError || isExpoGo() ? 'auto' : 'none'}>
-          <Text style={styles.kicker}>BANKEZ · WONDERLAND</Text>
+          <Text style={styles.kicker}>WONDERRANK · WONDERLAND</Text>
           {serverReady === null && !loadError ? <ActivityIndicator color="#E8F0E6" size="large" /> : null}
           <Text style={styles.title}>
             {loadError
@@ -285,7 +285,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
               : serverReady === false
                 ? 'Wonderland isn’t on the network'
                 : isExpoGo()
-                  ? 'Open the Bankez app'
+                  ? 'Open the WonderRank app'
                   : 'Wonderland'}
           </Text>
           <Text style={styles.hint}>
@@ -294,7 +294,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
               : serverReady === false
                 ? 'Start the API and build the adventure: npm run adventure:build'
                 : isExpoGo()
-                  ? 'Wonderland needs the Bankez app build (not Expo Go).'
+                  ? 'Wonderland needs the WonderRank app build (not Expo Go).'
                   : canEmbed
                     ? objective
                     : 'Loading Wonderland…'}
@@ -314,7 +314,7 @@ export function AdventurePlayer({ islandId = 'bellwater', sessionToken }: Advent
         style={[styles.back, { top: Math.max(insets.top, 10), left: Math.max(insets.left, 12) }]}
       >
         <Ionicons name="chevron-back" size={18} color="#F8FAFC" />
-        <Text style={styles.backLabel}>Bankez</Text>
+        <Text style={styles.backLabel}>WonderRank</Text>
       </Pressable>
     </View>
   );

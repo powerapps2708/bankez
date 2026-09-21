@@ -134,7 +134,7 @@ export function RainyIslandPlayer({ islandId = 'rainy_village' }: IslandPlayerPr
               : serverReady === false
                 ? 'Island isn’t on the network'
                 : isExpoGo()
-                  ? 'Open the Bankez app'
+                  ? 'Open the WonderRank app'
                   : canyon
                     ? 'Entering the canyon…'
                     : 'Lighting the village…'}
@@ -145,7 +145,7 @@ export function RainyIslandPlayer({ islandId = 'rainy_village' }: IslandPlayerPr
               : serverReady === false
                 ? 'Laptop aur phone same Wi‑Fi par hon. API chal rahi honi chahiye.'
                 : isExpoGo()
-                  ? 'Expo Go cannot play the island. Open the Bankez app, not Expo Go.'
+                  ? 'Expo Go cannot play the island. Open the WonderRank app, not Expo Go.'
                   : canEmbed
                     ? canyon
                       ? 'Douse five embers. Then OPEN the chest — fire, star, house.'

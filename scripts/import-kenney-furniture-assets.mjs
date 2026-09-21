@@ -23,7 +23,7 @@ const ZIP_URL = 'https://opengameart.org/sites/default/files/kenney_furniturePac
 const EXTRACT = join(ROOT, '.asset-cache/furniture-kit');
 const MOBILE_BUILDINGS = join(ROOT, 'apps/mobile/assets/world/buildings');
 const MOBILE_MANIFEST = join(ROOT, 'apps/mobile/assets/models/interior/manifest.json');
-const UNITY_INTERIOR = join(ROOT, 'apps/unity/BankezGame/Assets/Environment/Models/Kenney/interior');
+const UNITY_INTERIOR = join(ROOT, 'apps/unity/WonderRankGame/Assets/Environment/Models/Kenney/interior');
 const REGISTRY_OUT = join(ROOT, 'apps/mobile/lib/interiorModelRegistry.ts');
 
 /** Interior catalog slug → Kenney model basename (camelCase) + mobile PNG filename stem. */

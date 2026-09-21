@@ -1,0 +1,11 @@
+[phases.setup]
+nixPkgs = ["nodejs_20", "openssl"]
+
+[phases.install]
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = ["npm run build --workspace=@wonderrank/shared-types", "npm run build --workspace=@wonderrank/shared-schemas", "npm run adventure:build", "npm run db:generate --workspace=@wonderrank/api", "npm run build --workspace=@wonderrank/api"]
+
+[start]
+cmd = "npm run db:push --workspace=@wonderrank/api && npm run start --workspace=@wonderrank/api"

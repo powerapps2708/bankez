@@ -55,6 +55,16 @@ const HARVEST_CD: Record<GardenStyle, number> = {
 
 /** Home garden — three meaningfully different yards. */
 export class GardenPlot {
+
+  private groundSample: ((x: number, z: number) => number) | null = null;
+
+  setGroundSampler(fn: (x: number, z: number) => number) {
+    this.groundSample = fn;
+  }
+
+  private gy(x: number, z: number, lift = 0) {
+    return (this.groundSample ? this.groundSample(x, z) : 0) + lift;
+  }
   private choosing = false;
   private choiceIndex = 0;
   private preview: Entity | null = null;
@@ -95,13 +105,21 @@ export class GardenPlot {
   async init() {
     this.overlay = document.getElementById('build-choice-overlay');
 
-    await this.lib.spawn(P('hedge'), 'GardenEdgeA', [0, 0, 14], { parent: this.root, scale: 1.1, rotationY: 90 });
-    await this.lib.spawn(P('hedge'), 'GardenEdgeB', [4, 0, 14], { parent: this.root, scale: 1.1, rotationY: 90 });
+    await this.lib.spawn(P('hedge'), 'GardenEdgeA', [0, this.gy(0, 14), 14], {
+      parent: this.root,
+      scale: 1.1,
+      rotationY: 90,
+    });
+    await this.lib.spawn(P('hedge'), 'GardenEdgeB', [4, this.gy(4, 14), 14], {
+      parent: this.root,
+      scale: 1.1,
+      rotationY: 90,
+    });
 
     this.pad = new Entity('GardenPad');
     this.pad.addComponent('render', { type: 'box' });
     this.pad.setLocalScale(5.2, 0.06, 4);
-    this.pad.setPosition(2, 0.03, 15);
+    this.pad.setPosition(2, this.gy(2, 15, 0.03), 15);
     applyMat(this.pad, solid(0.32, 0.42, 0.26));
     this.root.addChild(this.pad);
 
@@ -116,7 +134,8 @@ export class GardenPlot {
         id: 'garden_build',
         kind: 'use',
         prompt: 'Build garden',
-        position: { x: 2, y: 1, z: 15 },
+        detail: 'Need wood · stone · flowers',
+        position: { x: 2, y: this.gy(2, 15, 1), z: 15 },
         radius: 2.6,
         once: false,
         onActivate: () => this.openChooser(),
@@ -149,7 +168,7 @@ export class GardenPlot {
     const beam = new Entity('GardenBuildBeam');
     beam.addComponent('render', { type: 'cylinder' });
     beam.setLocalScale(0.22, 2.8, 0.22);
-    beam.setPosition(2, 1.5, 15);
+    beam.setPosition(2, this.gy(2, 15, 1.5), 15);
     const mat = new StandardMaterial();
     mat.diffuse = new Color(0.55, 0.95, 0.65);
     mat.emissive = new Color(0.35, 0.9, 0.5);
@@ -415,7 +434,7 @@ export class GardenPlot {
       this.built = null;
     }
     const group = new Entity(preview ? 'GardenPreview' : 'GardenBuilt');
-    group.setPosition(2, preview ? 0.08 : 0, 15);
+    group.setPosition(2, this.gy(2, 15, preview ? 0.08 : 0), 15);
     this.root.addChild(group);
 
     if (style === 'cottage') {

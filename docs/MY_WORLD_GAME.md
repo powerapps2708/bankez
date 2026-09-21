@@ -1,6 +1,6 @@
 # MY WORLD — Game Design Document
 
-Bankez **MY WORLD** is each player's personal explorable 3D space — built with coins earned through learning, customized over time, and shared with friends.
+WonderRank **MY WORLD** is each player's personal explorable 3D space — built with coins earned through learning, customized over time, and shared with friends.
 
 | Field | Value |
 |---|---|
@@ -34,7 +34,7 @@ QUESTIONS → CORRECT → COINS → BUILD → SHOW FRIENDS → COMPETE → EXPAN
 
 The R3F prototype lives in `apps/mobile/components/world3d/`. Do **not** treat it as final game quality.
 
-**Visual target (Unity):** [BANKEZ-VISUAL-ART-DIRECTION.md](./BANKEZ-VISUAL-ART-DIRECTION.md)
+**Visual target (Unity):** [WONDERRANK-VISUAL-ART-DIRECTION.md](./WONDERRANK-VISUAL-ART-DIRECTION.md)
 
 ---
 
@@ -165,9 +165,9 @@ Blender (models) → Unity prefabs → Addressables → catalog slug mapping
 Professional animation clips → Animator Controller → cosmetic slots
 ```
 
-Single cohesive **Bankez art direction** — no random mixed marketplace styles.
+Single cohesive **WonderRank art direction** — no random mixed marketplace styles.
 
-Folder target: `apps/unity/BankezGame/Assets/{Characters,Buildings,Environments,VFX,Audio}`
+Folder target: `apps/unity/WonderRankGame/Assets/{Characters,Buildings,Environments,VFX,Audio}`
 
 ---
 

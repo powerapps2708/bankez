@@ -1,0 +1,9 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "npm run db:push --workspace=@wonderrank/api && (npm run db:seed --workspace=@wonderrank/api || true) & npm run start --workspace=@wonderrank/api"
+restartPolicyType = "ON_FAILURE"
+healthcheckPath = "/v1/health"
+healthcheckTimeout = 30

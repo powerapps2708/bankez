@@ -15,6 +15,8 @@ export type Interactable = {
   kind: InteractKind;
   /** Prompt verb, e.g. Open / Inspect / Talk / Sit */
   prompt: string;
+  /** Optional cost / requirement line shown above the USE prompt */
+  detail?: string;
   position: { x: number; y: number; z: number };
   radius: number;
   entity?: Entity;

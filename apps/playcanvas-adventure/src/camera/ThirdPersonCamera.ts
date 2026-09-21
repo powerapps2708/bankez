@@ -13,20 +13,22 @@ export class ThirdPersonCamera {
   readonly cameraEntity: Entity;
   yaw = 0;
   pitch = 16;
-  distance = 7.4;
-  minDistance = 3.8;
-  maxDistance = 11;
-  height = 1.65;
-  shoulder = 0.55;
+  distance = 5.8;
+  minDistance = 3.2;
+  maxDistance = 9.5;
+  height = 1.55;
+  shoulder = 0.48;
   private readonly target: Entity;
   private pointerLocked = false;
   private collisions: CollisionWorld | null = null;
   private currentDistance: number;
   private indoor: HouseZone | null = null;
-  private outdoorDistance = 7.4;
-  private outdoorMin = 3.6;
-  private outdoorMax = 11.5;
-  private outdoorShoulder = 0.65;
+  private outdoorDistance = 5.8;
+  private outdoorMin = 3.2;
+  private outdoorMax = 9.5;
+  private outdoorShoulder = 0.5;
+  private outdoorFov = 48;
+  private indoorFov = 56;
 
   private cinematicTarget: Entity | null = null;
   private cinematicHeight = 1.65;
@@ -41,7 +43,7 @@ export class ThirdPersonCamera {
 
     this.cameraEntity = new Entity('AdventureCamera');
     this.cameraEntity.addComponent('camera', {
-      clearColor: new Color(0.86, 0.78, 0.82),
+      clearColor: new Color(0.62, 0.74, 0.88),
       fov: 55,
       nearClip: 0.2,
       farClip: 280,
@@ -76,6 +78,19 @@ export class ThirdPersonCamera {
     this.collisions = world;
   }
 
+  /** Remember outdoor FOV so indoor exit restores the aspect-aware profile, not a hardcode. */
+  setOutdoorFov(fov: number) {
+    this.outdoorFov = fov;
+  }
+
+  setIndoorFov(fov: number) {
+    this.indoorFov = fov;
+  }
+
+  get isIndoor() {
+    return !!this.indoor;
+  }
+
   setIndoor(zone: HouseZone | null) {
     const wasIndoor = !!this.indoor;
     this.indoor = zone;
@@ -84,18 +99,19 @@ export class ThirdPersonCamera {
       this.outdoorMin = this.minDistance;
       this.outdoorMax = this.maxDistance;
       this.outdoorShoulder = this.shoulder;
+      if (this.cameraEntity.camera) this.outdoorFov = this.cameraEntity.camera.fov;
       this.distance = 2.9;
       this.minDistance = 1.5;
       this.maxDistance = 4.0;
       this.shoulder = 0.25;
       this.pitch = clamp(this.pitch, -8, 22);
-      if (this.cameraEntity.camera) this.cameraEntity.camera.fov = 58;
+      if (this.cameraEntity.camera) this.cameraEntity.camera.fov = this.indoorFov;
     } else if (!zone && wasIndoor) {
       this.distance = this.outdoorDistance;
       this.minDistance = this.outdoorMin;
       this.maxDistance = this.outdoorMax;
       this.shoulder = this.outdoorShoulder;
-      if (this.cameraEntity.camera) this.cameraEntity.camera.fov = 52;
+      if (this.cameraEntity.camera) this.cameraEntity.camera.fov = this.outdoorFov;
     }
   }
 
@@ -140,7 +156,7 @@ export class ThirdPersonCamera {
     this.cinematicAbsolute = false;
     this.cinematicTarget = null;
     this.cinematicHeight = 1.65;
-    if (this.cameraEntity.camera) this.cameraEntity.camera.fov = 55;
+    if (this.cameraEntity.camera) this.cameraEntity.camera.fov = this.outdoorFov;
     if (restore) {
       this.yaw = restore.yaw;
       this.pitch = restore.pitch;

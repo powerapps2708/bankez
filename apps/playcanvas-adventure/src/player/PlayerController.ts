@@ -98,7 +98,7 @@ export class PlayerController {
     try {
       // Quaternius Farmer — stylized humanoid (face, hair, clothes, loco anims). CC0.
       const asset = await loadContainer(app, 'assets/bellwater/character/islander.glb', 'islander');
-      const mesh = instantiateGlb(asset, 'IslanderMesh');
+      const mesh = instantiateGlb(asset, 'IslanderMesh', { castShadows: true, receiveShadows: true });
       const rig = new Entity('ScaleRig');
       mesh.setLocalScale(1, 1, 1);
       mesh.setLocalPosition(0, 0, 0);
@@ -108,13 +108,6 @@ export class PlayerController {
       player.entity.addChild(rig);
       player.scaleRig = rig;
       player.meshRoot = mesh;
-      mesh.findComponents('render').forEach((comp) => {
-        const render = comp as { meshInstances?: Array<{ castShadow: boolean; receiveShadow: boolean }> };
-        for (const mi of render.meshInstances ?? []) {
-          mi.castShadow = false;
-          mi.receiveShadow = false;
-        }
-      });
       player.setupAnimations(asset);
       player.cacheDryColors();
       player.buildDrips();
@@ -494,9 +487,9 @@ export class PlayerController {
     const volume = inBridgeCorridor(nx, nz) ? null : this.water?.sample(nx, nz) ?? null;
     this.inWater = !!volume;
     const sampled = this.groundSampler?.(nx, nz) ?? 0;
-    // Prefer walkable pads over water whenever a pad exists; ford stays dry
-    const groundY = sampled > 0.02 ? sampled : volume ? -volume.depth : 0;
-    if (volume && sampled <= 0.02) {
+    // Always trust the heightmap (including near-zero / slight sinks); water only if no ground
+    const groundY = this.groundSampler ? sampled : volume ? -volume.depth : 0;
+    if (volume && !this.groundSampler) {
       this.wetAmount = 1;
       this.flags.wet = true;
     } else {

@@ -1,9 +1,9 @@
 # Product Requirements Document (PRD)
-## Bankez — Banking Exam Prep as a Personal Game World
+## WonderRank — Banking Exam Prep as a Personal Game World
 
 | Field | Value |
 |---|---|
-| **Product Name** | Bankez |
+| **Product Name** | WonderRank |
 | **Version** | 4.0 |
 | **Platform** | Android (React Native + Expo) + Unity (game layer) |
 | **Target Release** | Google Play Store |
@@ -20,7 +20,7 @@
 
 ## 1. Executive Summary
 
-Bankez is a **banking exam preparation system** whose learning progression has been transformed into a **personal game world**.
+WonderRank is a **banking exam preparation system** whose learning progression has been transformed into a **personal game world**.
 
 It is NOT an MCQ app with XP, coins, and colorful buttons. It is a serious IBPS / SBI / RBI prep platform — daily PYQs, topic practice, mock tests, explanations, analytics — wrapped in a progression system where **your learning builds your character**, **your weakness becomes your next quest**, and **the syllabus becomes the game world**.
 
@@ -53,7 +53,7 @@ When it is time for a real exam, **the game disappears**. Exam Mode strips all g
 
 ## 1.5 Two-Layer Product Architecture
 
-Bankez has **two connected layers** — not one quiz app with game-like UI.
+WonderRank has **two connected layers** — not one quiz app with game-like UI.
 
 | Layer | Technology | Responsibility |
 |---|---|---|
@@ -177,7 +177,7 @@ Banking exam aspirants in India:
 - Abandon traditional test apps after initial usage
 - See weakness analytics as demoralizing, not actionable
 
-**Bankez solves this** by keeping the full educational foundation while making every session feel like meaningful progression in a world the student owns.
+**WonderRank solves this** by keeping the full educational foundation while making every session feel like meaningful progression in a world the student owns.
 
 ---
 

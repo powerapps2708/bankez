@@ -52,22 +52,31 @@ export default function SkillsScreen() {
         ) : (
           <View style={styles.list}>
             {(nodes ?? []).map((node) => {
-              const mastery = node.mastery ?? 0;
-              const weak = node.mastery !== null && node.mastery < 55;
+              const started = node.mastery !== null && (node.questionsSolved ?? 0) > 0;
+              const mastery = started ? (node.mastery ?? 0) : 0;
+              const weak = started && mastery < 55;
               return (
                 <View key={node.id} style={styles.node}>
                   <View style={styles.nodeTop}>
                     <Text style={styles.nodeName}>{node.name}</Text>
                     <Text style={[styles.nodeMastery, weak && styles.nodeMasteryWeak]}>
-                      {node.mastery !== null ? `${node.mastery}%` : '—'}
+                      {started ? `${mastery}%` : '—'}
                     </Text>
                   </View>
                   <View style={styles.track}>
                     <View
-                      style={[styles.fill, weak && styles.fillWeak, { width: `${mastery}%` }]}
+                      style={[
+                        styles.fill,
+                        weak && styles.fillWeak,
+                        { width: `${started ? mastery : 0}%` },
+                      ]}
                     />
                   </View>
-                  <Text style={styles.nodeSub}>{node.questionsSolved} questions solved</Text>
+                  <Text style={styles.nodeSub}>
+                    {started
+                      ? `${node.questionsSolved} practiced`
+                      : 'Not practiced yet'}
+                  </Text>
                 </View>
               );
             })}

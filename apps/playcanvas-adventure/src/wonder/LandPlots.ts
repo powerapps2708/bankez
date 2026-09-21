@@ -103,6 +103,16 @@ const PLOTS: PlotDef[] = [
  * Purchasable land — physical territory expands when bought.
  */
 export class LandPlots {
+
+  private groundSample: ((x: number, z: number) => number) | null = null;
+
+  setGroundSampler(fn: (x: number, z: number) => number) {
+    this.groundSample = fn;
+  }
+
+  private gy(x: number, z: number, lift = 0) {
+    return (this.groundSample ? this.groundSample(x, z) : 0) + lift;
+  }
   private markers = new Map<LandPlotId, Entity>();
   private beams: Entity[] = [];
   private glowPulse = 0;
@@ -134,7 +144,7 @@ export class LandPlots {
 
   private async spawnForSale(plot: PlotDef) {
     const group = new Entity(`LandSale_${plot.id}`);
-    group.setPosition(plot.x, 0, plot.z);
+    group.setPosition(plot.x, this.gy(plot.x, plot.z), plot.z);
     this.root.addChild(group);
     this.markers.set(plot.id, group);
 
@@ -177,8 +187,9 @@ export class LandPlots {
       kind: 'use',
       prompt:
         plot.id.startsWith('outskirts')
-          ? `Expand here — ${plot.title}`
+          ? `Expand — ${plot.title}`
           : `Buy land — ${plot.title}`,
+      detail: `Need ${fmtCost(plot.cost)}`,
       position: { x: plot.x, y: 1, z: plot.z },
       radius: 3.2,
       once: false,
@@ -223,7 +234,7 @@ export class LandPlots {
 
   private async materializeOwned(plot: PlotDef, animate: boolean) {
     const group = new Entity(`LandOwned_${plot.id}`);
-    group.setPosition(plot.x, 0, plot.z);
+    group.setPosition(plot.x, this.gy(plot.x, plot.z), plot.z);
     this.root.addChild(group);
 
     const pad = new Entity('OwnedPad');

@@ -11,5 +11,7 @@ export function useHome() {
     queryFn: () => fetchHome(token!),
     enabled: Boolean(token),
     staleTime: config.homeStaleTimeMs,
+    retry: 2,
+    networkMode: 'always',
   });
 }

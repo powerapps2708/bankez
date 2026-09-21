@@ -1,5 +1,5 @@
 # Economy Specification
-## Bankez — Coins, XP, Combo, Levels, Streak
+## WonderRank — Coins, XP, Combo, Levels, Streak
 
 | Version | 1.0 |
 |---|---|

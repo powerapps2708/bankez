@@ -1,1 +1,1 @@
-export * from '@bankez/shared-types';
+export * from '@wonderrank/shared-types';

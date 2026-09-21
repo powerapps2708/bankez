@@ -1,10 +1,10 @@
 # Project Scope & Development Agreement
-## Bankez — Banking Exam Prep as a Personal Game World
+## WonderRank — Banking Exam Prep as a Personal Game World
 
 | Field | Value |
 |---|---|
 | **Document Type** | Scope of Work / Development Contract |
-| **Project Name** | Bankez |
+| **Project Name** | WonderRank |
 | **Version** | 4.0 |
 | **Date** | August 24, 2026 |
 | **Status** | Draft — For Client ↔ Developer Agreement |
@@ -26,18 +26,18 @@
 
 ## 2. Project Summary
 
-Developer shall design, build, test, and deploy **Bankez** per canonical documents:
+Developer shall design, build, test, and deploy **WonderRank** per canonical documents:
 
 | Document | Purpose |
 |---|---|
-| `docs/BANKEZ-IMPLEMENTATION-PLAN.md` | **Consolidated implementation plan** — audit, weekend MVP, 8-phase execution |
+| `docs/WONDERRANK-IMPLEMENTATION-PLAN.md` | **Consolidated implementation plan** — audit, weekend MVP, 8-phase execution |
 | `docs/PHASE-PLAN.md` | **Master build order** — 4 phases, checklists, gates |
 | `docs/GAMING-ARCHITECTURE.md` | Gaming overview; Adventure points to PlayCanvas |
-| `docs/ADVENTURE-ARCHITECTURE.md` | **Canonical** Adventure islands ↔ Bankez coins/auth |
+| `docs/ADVENTURE-ARCHITECTURE.md` | **Canonical** Adventure islands ↔ WonderRank coins/auth |
 | `docs/MY_WORLD_GAME.md` | MY WORLD game design |
 | `docs/PRD.md` | Product specification |
 | `docs/UI-UX-DESIGN.md` | Visual specification (Gen Z gaming aesthetic) |
-| `docs/BANKEZ-VISUAL-ART-DIRECTION.md` | Unity world art bar, original identity, asset gaps |
+| `docs/WONDERRANK-VISUAL-ART-DIRECTION.md` | Unity world art bar, original identity, asset gaps |
 | `docs/ENVIRONMENT.md` | Dev/staging/prod, Expo pipeline |
 | `docs/ECONOMY-SPEC.md` | Economy formulas (contractual accuracy) |
 | `docs/QUEST-RULES.md` | Quest triggers (contractual accuracy) |

@@ -1,5 +1,5 @@
 # Technical Architecture Document
-## Bankez — Banking Exam Prep as a Personal Game World
+## WonderRank — Banking Exam Prep as a Personal Game World
 
 | Field | Value |
 |---|---|
@@ -40,11 +40,11 @@
 ┌──────────────────────────────────────────────────────────────────┐
 │     LAYER 2 — PLAYCANVAS (Adventure islands — embedded)           │
 │  Bellwater first · TP character · Worlds · No separate economy    │
-│  Hosted build in WebView/iframe · Bankez validates coins/unlocks  │
+│  Hosted build in WebView/iframe · WonderRank validates coins/unlocks  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-> **Adventure (canonical):** [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md). Learning layer stays RN + API. PlayCanvas is the 3D Adventure runtime inside Bankez — not a separate product.
+> **Adventure (canonical):** [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md). Learning layer stays RN + API. PlayCanvas is the 3D Adventure runtime inside WonderRank — not a separate product.
 
 ### 1.1 React Native ↔ PlayCanvas Adventure Bridge
 
@@ -52,7 +52,7 @@
 |---|---|
 | Island map / unlock with coins | RN + `POST /v1/adventure/islands/:id/unlock` |
 | Launch island | RN host → WebView/iframe PlayCanvas build |
-| Session bootstrap | API short-lived adventure session (same Bankez user) |
+| Session bootstrap | API short-lived adventure session (same WonderRank user) |
 | Coins / rewards | API only (`spendCoins` / `awardEconomy`) |
 | Questions / exam | RN only |
 
@@ -68,7 +68,7 @@
 | 6 | **No API overload** | Aggregate endpoints, pagination, caching — see §8 |
 | 7 | **Zero payments** | No billing SDK in dependencies — ever |
 | 8 | **Phase-gated build** | Feature flags per phase — see §12 |
-| 9 | **Adventure 3D in PlayCanvas** | Embedded in Bankez; same account/coins; modular islands |
+| 9 | **Adventure 3D in PlayCanvas** | Embedded in WonderRank; same account/coins; modular islands |
 | 10 | **Client never trusted for rewards** | Coins, XP, unlocks validated server-side |
 
 ---
@@ -76,7 +76,7 @@
 ## 2. Repository Structure (Monorepo)
 
 ```
-bankez/
+wonderrank/
 ├── apps/
 │   ├── mobile/                    # Expo React Native app (Layer 1)
 │   ├── unity/                     # Unity game project (Layer 2 — Phase 2+)

@@ -1,4 +1,9 @@
-import { config } from '@/constants/config';
+import { APP_VERSION, config } from '@/constants/config';
+import {
+  ensureApiEndpoint,
+  getActiveApiEndpoint,
+  markApiEndpointFailed,
+} from '@/lib/apiEndpoint';
 import type { ApiResponse } from '@/types';
 
 export class ApiError extends Error {
@@ -18,14 +23,38 @@ type RequestOptions = {
   body?: unknown;
   token?: string | null;
   headers?: Record<string, string>;
+  /** Override default timeout (ms). */
+  timeoutMs?: number;
 };
+
+const DEFAULT_TIMEOUT_MS = 25_000;
+const MAX_NETWORK_RETRIES = 2;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function apiRequest<T>(
   path: string,
-  { method = 'GET', body, token, headers: extraHeaders }: RequestOptions = {},
+  { method = 'GET', body, token, headers: extraHeaders, timeoutMs }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'User-Agent': `WonderRank/${APP_VERSION} (Android)`,
     ...extraHeaders,
   };
 
@@ -37,47 +66,95 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const url = `${config.apiUrl}${path}`;
+  // Pick a host that works on this network (edge vs railway).
+  await ensureApiEndpoint();
+  const wait = timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const init: RequestInit = {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  };
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    throw new ApiError(
-      `Cannot reach API at ${config.apiUrl}. Start the server: npm run api`,
-      'NETWORK_ERROR',
-      0,
-      true,
-    );
+  let lastNetworkError: unknown = null;
+  let switched = false;
+
+  for (let attempt = 0; attempt <= MAX_NETWORK_RETRIES; attempt++) {
+    const base = getActiveApiEndpoint().apiUrl;
+    const url = `${base}${path}`;
+
+    try {
+      const response = await fetchWithTimeout(url, init, wait);
+
+      let json: ApiResponse<T>;
+      try {
+        json = (await response.json()) as ApiResponse<T>;
+      } catch {
+        throw new ApiError(
+          `Server returned an invalid response (${response.status})`,
+          'INVALID_RESPONSE',
+          response.status,
+        );
+      }
+
+      if (!response.ok || !json.success || json.data === undefined) {
+        const fallback = json as unknown as { message?: string; code?: string };
+        throw new ApiError(
+          json.error?.message ?? fallback.message ?? `Request failed (${response.status})`,
+          json.error?.code ?? fallback.code ?? 'REQUEST_FAILED',
+          response.status,
+          json.error?.retryable ?? response.status >= 500,
+        );
+      }
+
+      return json.data;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+
+      lastNetworkError = err;
+      const aborted =
+        (err instanceof Error && err.name === 'AbortError') ||
+        (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError');
+
+      // After first network failure, force re-probe other hosts (edge ↔ railway).
+      if (!switched) {
+        switched = true;
+        await markApiEndpointFailed();
+      }
+
+      if (attempt < MAX_NETWORK_RETRIES) {
+        await sleep(350 * (attempt + 1));
+        continue;
+      }
+
+      throw new ApiError(
+        aborted
+          ? 'Connection timed out on mobile network. Please try again.'
+          : 'Cannot reach WonderRank on this network. Try again on mobile data or WiFi.',
+        'NETWORK_ERROR',
+        0,
+        true,
+      );
+    }
   }
 
-  let json: ApiResponse<T>;
-  try {
-    json = (await response.json()) as ApiResponse<T>;
-  } catch {
-    throw new ApiError(
-      `API returned invalid JSON (${response.status})`,
-      'INVALID_RESPONSE',
-      response.status,
-    );
-  }
-
-  if (!response.ok || !json.success || json.data === undefined) {
-    // Errors Fastify itself produces (unhandled throws, bad routes, body parse
-    // failures) use a different shape to our own, so fall back to theirs
-    // rather than reporting a useless "Request failed".
-    const fallback = json as unknown as { message?: string; code?: string };
-    throw new ApiError(
-      json.error?.message ?? fallback.message ?? `Request failed (${response.status})`,
-      json.error?.code ?? fallback.code ?? 'REQUEST_FAILED',
-      response.status,
-      json.error?.retryable ?? response.status >= 500,
-    );
-  }
-
-  return json.data;
+  throw new ApiError(
+    lastNetworkError instanceof Error
+      ? lastNetworkError.message
+      : 'Cannot reach WonderRank on this network.',
+    'NETWORK_ERROR',
+    0,
+    true,
+  );
 }
+
+/** For UI / debug — which cloud host is active. */
+export function getApiHostHint(): string {
+  try {
+    return getActiveApiEndpoint().id;
+  } catch {
+    return 'cloud';
+  }
+}
+
+// Touch config so release bundles keep production constants.
+void config.apiUrl;

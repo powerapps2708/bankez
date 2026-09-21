@@ -18,6 +18,7 @@ interface SessionState {
     isCorrect: boolean;
     correctAnswer: number;
     explanation?: string | null;
+    solution?: string | null;
     coinsEarned: number;
     xpEarned: number;
     comboLabel?: string | null;

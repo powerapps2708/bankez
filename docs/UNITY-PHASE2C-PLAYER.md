@@ -18,7 +18,7 @@ The TEMP placeholder remains active until you import a genuine humanoid model.
 | `PlayerSpawnController` | Single spawn authority |
 | `PlayerInputAdapter` + `MobileTouchInputSource` | Input abstraction |
 | `PlayerLocomotion.controller` | Blend tree Idle→Walk→Run→Sprint + air states |
-| `BankezBridge` / `WorldSceneController` | Unchanged |
+| `WonderRankBridge` / `WorldSceneController` | Unchanged |
 
 ---
 
@@ -38,15 +38,15 @@ The TEMP placeholder remains active until you import a genuine humanoid model.
 
 | Script | Purpose |
 |--------|---------|
-| `BankezCharacterModelImporter` | Auto Humanoid FBX config for `Models/` |
+| `WonderRankCharacterModelImporter` | Auto Humanoid FBX config for `Models/` |
 | `PlayerCharacterClipAssigner` | Wire clips by name to Animator |
 | `PlayerCharacterDropInSetup` | Phase 2C menu + wire model to prefab |
 
 ### Menu items
 
-- **Bankez → Setup Player System (Phase 2C — Production Character Drop-In)**
-- **Bankez → Wire Production Model To Prefab**
-- **Bankez → Assign Production Animation Clips**
+- **WonderRank → Setup Player System (Phase 2C — Production Character Drop-In)**
+- **WonderRank → Wire Production Model To Prefab**
+- **WonderRank → Assign Production Animation Clips**
 
 ---
 
@@ -56,7 +56,7 @@ The TEMP placeholder remains active until you import a genuine humanoid model.
 
 | Spec | Value |
 |------|-------|
-| File | `Assets/Characters/Player/Models/BankezHero.fbx` |
+| File | `Assets/Characters/Player/Models/WonderRankHero.fbx` |
 | Rig | Unity Humanoid |
 | Tris | 8k–15k |
 | Style | Premium youthful mobile-game hero |
@@ -86,11 +86,11 @@ Place in `Textures/` and `Materials/` — PBR albedo + normal minimum.
 ## Unity Editor steps
 
 1. Open `MyWorld.unity`
-2. **Bankez → Setup Player System (Phase 2C — Production Character Drop-In)**
-3. Import `BankezHero.fbx` → `Assets/Characters/Player/Models/`
-4. **Bankez → Wire Production Model To Prefab**
+2. **WonderRank → Setup Player System (Phase 2C — Production Character Drop-In)**
+3. Import `WonderRankHero.fbx` → `Assets/Characters/Player/Models/`
+4. **WonderRank → Wire Production Model To Prefab**
 5. Import Mixamo clips → `Assets/Characters/Player/Animations/`
-6. **Bankez → Assign Production Animation Clips**
+6. **WonderRank → Assign Production Animation Clips**
 7. Save scene · Play → Game tab
 
 ---
@@ -111,7 +111,7 @@ With no external assets: TEMP placeholder + stub animations (not production qual
 
 ## Next phase after 2C
 
-Import the real Bankez hero art asset, then:
+Import the real WonderRank hero art asset, then:
 - Cosmetic catalog + Addressables
 - Mobile touch UI wired via RN bridge
 - Emotes / celebrate animations

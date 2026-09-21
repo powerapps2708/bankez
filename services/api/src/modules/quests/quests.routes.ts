@@ -177,15 +177,23 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
     const state = session.answers as unknown as SessionState;
     const responses = state.responses ?? [];
     const correct = responses.filter((r) => r.isCorrect).length;
+    const total = state.questionIds.length;
+    // Bonus only when something was answered correctly — scaled by score.
+    const questBonusCoins =
+      correct > 0 ? Math.max(5, Math.round((QUEST_REWARDS.coins * correct) / Math.max(total, 1))) : 0;
+    const questBonusXp =
+      correct > 0 ? Math.max(8, Math.round((QUEST_REWARDS.xp * correct) / Math.max(total, 1))) : 0;
 
-    await awardEconomy(prisma, {
-      userId: auth.sub,
-      coins: QUEST_REWARDS.coins,
-      xp: QUEST_REWARDS.xp,
-      source: 'weakness_quest_complete',
-      referenceId: quest.id,
-      idempotencyKey,
-    });
+    if (questBonusCoins > 0 || questBonusXp > 0) {
+      await awardEconomy(prisma, {
+        userId: auth.sub,
+        coins: questBonusCoins,
+        xp: questBonusXp,
+        source: 'weakness_quest_complete',
+        referenceId: quest.id,
+        idempotencyKey,
+      });
+    }
 
     await prisma.userQuest.update({
       where: { id: quest.id },
@@ -193,7 +201,7 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
         status: 'completed',
         completedAt: new Date(),
         progress: { answered: responses.length, total: state.questionIds.length },
-        rewardsClaimed: true,
+        rewardsClaimed: questBonusCoins > 0 || questBonusXp > 0,
       },
     });
 
@@ -201,8 +209,8 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
       where: { id: session.id },
       data: {
         completedAt: new Date(),
-        coinsEarned: session.coinsEarned + QUEST_REWARDS.coins,
-        xpEarned: session.xpEarned + QUEST_REWARDS.xp,
+        coinsEarned: session.coinsEarned + questBonusCoins,
+        xpEarned: session.xpEarned + questBonusXp,
       },
     });
 
@@ -223,6 +231,11 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
       };
     });
 
+    const bonusLines =
+      questBonusCoins > 0 || questBonusXp > 0
+        ? [{ label: 'Quest Complete Bonus', coins: questBonusCoins, xp: questBonusXp }]
+        : [];
+
     const response = {
       success: true,
       data: {
@@ -230,10 +243,10 @@ export const questsRoutes: FastifyPluginAsync = async (app) => {
         title: quest.title,
         score: correct,
         total: state.questionIds.length,
-        coinsEarned: session.coinsEarned + QUEST_REWARDS.coins,
-        xpEarned: session.xpEarned + QUEST_REWARDS.xp,
+        coinsEarned: session.coinsEarned + questBonusCoins,
+        xpEarned: session.xpEarned + questBonusXp,
         maxCombo: session.maxCombo,
-        bonusLines: [{ label: 'Quest Complete Bonus', coins: QUEST_REWARDS.coins, xp: QUEST_REWARDS.xp }],
+        bonusLines,
         results,
       },
     };

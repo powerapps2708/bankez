@@ -1,4 +1,4 @@
-# Bankez Adventure Architecture — PlayCanvas Integration
+# WonderRank Adventure Architecture — PlayCanvas Integration
 
 | Field | Value |
 |---|---|
@@ -12,9 +12,9 @@
 
 ## 1. Product truth (non-negotiable)
 
-**Bankez is the product.** PlayCanvas is not a separate game, store, or account.
+**WonderRank is the product.** PlayCanvas is not a separate game, store, or account.
 
-Bankez has two major surfaces:
+WonderRank has two major surfaces:
 
 | Surface | Owner | What the user does |
 |---|---|---|
@@ -22,20 +22,20 @@ Bankez has two major surfaces:
 | **Adventure** | RN shell + **PlayCanvas** 3D layer | Spend coins → unlock islands → play 3D adventures |
 
 ```
-LEARN (Bankez) → EARN COINS (API) → ADVENTURE MAP (Bankez UI)
+LEARN (WonderRank) → EARN COINS (API) → ADVENTURE MAP (WonderRank UI)
     → UNLOCK ISLAND (API spends coins) → ENTER 3D ISLAND (PlayCanvas embed)
-    → PLAY / PROGRESS (events → API) → RETURN TO BANKEZ SHELL
+    → PLAY / PROGRESS (events → API) → RETURN TO WONDERRANK SHELL
 ```
 
-### Bankez remains source of truth for
+### WonderRank remains source of truth for
 
 | Data | Authority |
 |---|---|
-| User identity / session | Bankez API + JWT |
-| Coin balance | Bankez API (`UserLevel.coinBalance`, ledger) |
-| Island unlock / ownership | Bankez API (permanent unlock once purchased) |
-| Adventure rewards that grant coins/XP | Bankez API only |
-| Progression flags (story milestones that gate economy) | Bankez API |
+| User identity / session | WonderRank API + JWT |
+| Coin balance | WonderRank API (`UserLevel.coinBalance`, ledger) |
+| Island unlock / ownership | WonderRank API (permanent unlock once purchased) |
+| Adventure rewards that grant coins/XP | WonderRank API only |
+| Progression flags (story milestones that gate economy) | WonderRank API |
 
 ### PlayCanvas must NEVER own
 
@@ -44,32 +44,32 @@ LEARN (Bankez) → EARN COINS (API) → ADVENTURE MAP (Bankez UI)
 - Trustable unlock state (client can cache display only)  
 - Final reward amounts without server confirmation  
 
-PlayCanvas may **display** Bankez coins and **request** spends/rewards; the **API validates**.
+PlayCanvas may **display** WonderRank coins and **request** spends/rewards; the **API validates**.
 
 ---
 
-## 2. Target user experience (never “leave Bankez”)
+## 2. Target user experience (never “leave WonderRank”)
 
-The player should feel they stayed inside Bankez the entire time.
+The player should feel they stayed inside WonderRank the entire time.
 
 | Moment | What they see | Who renders it |
 |---|---|---|
-| Open app | Bankez home / tabs | RN |
+| Open app | WonderRank home / tabs | RN |
 | Tap **Adventure** / Islands | Island map, coin balance, lock prices | RN |
 | Unlock Bellwater | Confirm spend → coin animation → unlocked | RN → `POST` API → RN refresh |
-| Enter island | Full-screen 3D, Bankez chrome (exit, objective, coins) | RN overlay + PlayCanvas WebView/iframe |
+| Enter island | Full-screen 3D, WonderRank chrome (exit, objective, coins) | RN overlay + PlayCanvas WebView/iframe |
 | Play Bellwater | Third-person island world | PlayCanvas |
 | Interact / claim later | Game posts event → API confirms → RN toast/HUD | Bridge |
-| Exit | Back to Island Map inside Bankez | RN |
+| Exit | Back to Island Map inside WonderRank | RN |
 
 **No second splash screen branded as a different product.**  
 **No “Log in to PlayCanvas.”**  
-**No in-game coin store that bypasses Bankez.**
+**No in-game coin store that bypasses WonderRank.**
 
 Chrome pattern (same idea as today’s Godot WebView host):
 
 - Top: Exit (X) · Island name · subtle objective  
-- Optional: coin chip (read-only from Bankez session payload)  
+- Optional: coin chip (read-only from WonderRank session payload)  
 - Bottom / center: PlayCanvas canvas only  
 
 ---
@@ -78,14 +78,14 @@ Chrome pattern (same idea as today’s Godot WebView host):
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ BANKEZ APP (React Native + Expo)                                         │
+│ WONDERRANK APP (React Native + Expo)                                         │
 │  Auth · Learning · Economy UI · Adventure Map · Island Host chrome       │
 │  Feature flags · Deep links · WebView / iframe host                      │
 └─────────────────────────────┬────────────────────────────────────────────┘
-                              │ Bearer JWT (same Bankez account)
+                              │ Bearer JWT (same WonderRank account)
                               ▼
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ BANKEZ API (Fastify + PostgreSQL)                                        │
+│ WONDERRANK API (Fastify + PostgreSQL)                                        │
 │  /v1/home · spendCoins · awardEconomy · NEW adventure/* endpoints        │
 │  Island catalog · unlock ledger · story progress · reward grants         │
 └─────────────────────────────┬────────────────────────────────────────────┘
@@ -118,7 +118,7 @@ https://{api-or-cdn}/adventure/bellwater/?embedded=1
 |---|---|
 | `embedded=1` | Hide standalone chrome; enable `postMessage` bridge |
 | `island` | Island module id (`bellwater`, later `…`) |
-| `session` | Opaque token from Bankez API — PlayCanvas uses it only to call Bankez APIs or receive a one-shot bootstrap payload |
+| `session` | Opaque token from WonderRank API — PlayCanvas uses it only to call WonderRank APIs or receive a one-shot bootstrap payload |
 | `v` | Cache bust for builds |
 
 **Do not put long-lived JWT in the URL query if avoidable.** Prefer:
@@ -168,14 +168,14 @@ apps/playcanvas-adventure/          # Engine project / scripts (Cursor-owned)
     world/
     story/
     ui/
-    bridge/                         # Bankez postMessage + session
+    bridge/                         # WonderRank postMessage + session
   islands/
     bellwater/                      # Scene data, layout, island-specific scripts
     _template/                      # Clone for island #2…
 services/api/
   modules/adventure/                # Catalog, unlock, session, progress
 apps/mobile/
-  app/(tabs)/games.tsx              # Adventure map UI (Bankez)
+  app/(tabs)/games.tsx              # Adventure map UI (WonderRank)
   app/adventure/[islandId].tsx      # Host chrome + WebView
   components/adventure/             # AdventurePlayer, HUD, unlock sheet
 ```
@@ -184,7 +184,7 @@ apps/mobile/
 |---|---|
 | One island = one module folder + catalog row | Add islands without rewriting the app |
 | Shared player/camera/interaction packages | Consistent feel across islands |
-| Shared Bankez bridge | Same auth/economy for all 7 |
+| Shared WonderRank bridge | Same auth/economy for all 7 |
 | Per-island asset packs (coherent style) | Visual quality without mixing styles |
 | Feature flags per island | Ship Bellwater without unfinished islands |
 
@@ -200,7 +200,7 @@ apps/mobile/
 - Coherent high-quality GLB environment (not cube greybox)  
 - Village, forest, waterfall, stream, mill, mansion exterior, coast, atmosphere  
 - Enter ≥1 interior · interact ≥1 clue · clear objective string  
-- Embedded in Bankez Adventure host  
+- Embedded in WonderRank Adventure host  
 
 ### Explicitly out of scope (until walk feels great)
 
@@ -216,7 +216,7 @@ Success bar: *“Press Play → walk → this looks like a real game.”*
 | Who | Does |
 |---|---|
 | **You** | PlayCanvas account login / Editor session when prompted; playtest on device/browser; approve spend prices & art |
-| **Cursor** | Repo scaffold, ESM scripts, scene/layout automation where APIs allow, Bankez API adventure module, RN Adventure map + WebView host, bridge, build/publish pipeline, asset import scripts, performance passes |
+| **Cursor** | Repo scaffold, ESM scripts, scene/layout automation where APIs allow, WonderRank API adventure module, RN Adventure map + WebView host, bridge, build/publish pipeline, asset import scripts, performance passes |
 
 **Never ask for or store your PlayCanvas password.**  
 Auth = your browser/Editor session or a token you place in local env (e.g. `PLAYCANVAS_API_KEY`) that stays gitignored.
@@ -226,7 +226,7 @@ Automation stack (intended):
 1. Local/repo PlayCanvas Engine project under `apps/playcanvas-adventure` (primary for Cursor)  
 2. Optional PlayCanvas Editor project linked via REST/Editor API after you authenticate  
 3. CI/script: build → static host under API `/adventure/bellwater/` (same pattern as `/islands/rainy/`)  
-4. RN AdventurePlayer loads that URL with Bankez session  
+4. RN AdventurePlayer loads that URL with WonderRank session  
 
 If an asset **cannot** be fetched automatically (store license / manual download):
 
@@ -239,8 +239,8 @@ Cursor will stop and specify: name, look, source, **GLB** format, import path �
 | Today | Target |
 |---|---|
 | Godot `apps/godot-islands` + `/islands/rainy/` | PlayCanvas builds + `/adventure/{island}/` |
-| `RainyIslandPlayer` WebView | `AdventurePlayer` (same embed idea, Bankez session) |
-| Local Godot `Wallet.gd` | **Delete concept** — Bankez coins only |
+| `RainyIslandPlayer` WebView | `AdventurePlayer` (same embed idea, WonderRank session) |
+| Local Godot `Wallet.gd` | **Delete concept** — WonderRank coins only |
 | Games tab locked teasers | API island catalog + unlock |
 | Unity docs as island runtime | **Superseded for Adventure** by this document |
 | R3F My World | Separate product surface; not Bellwater; do not block Adventure |
@@ -280,7 +280,7 @@ Target: desktop browser first, then Android WebView.
 | Step | Deliverable | Stop condition |
 |---|---|---|
 | **A0** | This architecture (done) | Agreed |
-| **A1** | Scaffold `apps/playcanvas-adventure` + ESM folders + Bankez bridge stub | Play in browser with temp capsule **labeled temporary** |
+| **A1** | Scaffold `apps/playcanvas-adventure` + ESM folders + WonderRank bridge stub | Play in browser with temp capsule **labeled temporary** |
 | **A2** | Import coherent environment GLB pack + third-person camera | Walk feels good |
 | **A3** | Bellwater valley layout (village → waterfall → mill → coast) | “Looks like a game” |
 | **A4** | Atmosphere, water, enterable building, one clue, objective HUD | Milestone playable |
@@ -298,10 +298,10 @@ Target: desktop browser first, then Android WebView.
 | Separate PlayCanvas product? | **No** |
 | Separate game login? | **No** |
 | Separate coin economy in PC? | **No** |
-| Who unlocks islands? | **Bankez API with Bankez coins** |
+| Who unlocks islands? | **WonderRank API with WonderRank coins** |
 | Unlock permanent? | **Yes** |
 | Engine for Adventure 3D? | **PlayCanvas** |
 | First island? | **Bellwater only** |
-| User feels they left Bankez? | **No — RN chrome + same account** |
+| User feels they left WonderRank? | **No — RN chrome + same account** |
 | Your day-to-day role? | **Auth when needed + review/test** |
-| Cursor role? | **Automate setup, world, systems, Bankez wiring** |
+| Cursor role? | **Automate setup, world, systems, WonderRank wiring** |

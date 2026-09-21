@@ -1,5 +1,5 @@
 # Quest Rules Specification
-## Bankez — Triggers, Limits, Lifecycle
+## WonderRank — Triggers, Limits, Lifecycle
 
 | Version | 1.0 |
 |---|---|

@@ -48,6 +48,16 @@ function nextFrame() {
  * Town shop plot — pick bakery, florist, bookshop, restaurant, café, toys, or general store.
  */
 export class ShopPlot {
+
+  private groundSample: ((x: number, z: number) => number) | null = null;
+
+  setGroundSampler(fn: (x: number, z: number) => number) {
+    this.groundSample = fn;
+  }
+
+  private gy(x: number, z: number, lift = 0) {
+    return (this.groundSample ? this.groundSample(x, z) : 0) + lift;
+  }
   private choosing = false;
   private choiceIndex = 0;
   private preview: Entity | null = null;
@@ -88,27 +98,37 @@ export class ShopPlot {
     const pad = new Entity('ShopPlotPad');
     pad.addComponent('render', { type: 'box' });
     pad.setLocalScale(7.5, 0.07, 6.5);
-    pad.setPosition(this.plot.x, 0.03, this.plot.z);
+    pad.setPosition(this.plot.x, this.gy(this.plot.x, this.plot.z, 0.03), this.plot.z);
     applyMat(pad, solid(0.4, 0.36, 0.3));
     this.root.addChild(pad);
 
-    await this.lib.spawn(P('fence'), 'ShopFenceA', [this.plot.x - 3.5, 0, this.plot.z + 3], {
-      parent: this.root,
-      scale: 1.15,
-    });
-    await this.lib.spawn(P('fence'), 'ShopFenceB', [this.plot.x + 3.5, 0, this.plot.z + 3], {
-      parent: this.root,
-      scale: 1.15,
-    });
-    await this.lib.spawn(P('lantern'), 'ShopPlotLamp', [this.plot.x - 3.2, 0, this.plot.z - 2.5], {
-      parent: this.root,
-      scale: 1.15,
-    });
+    await this.lib.spawn(
+      P('fence'),
+      'ShopFenceA',
+      [this.plot.x - 3.5, this.gy(this.plot.x - 3.5, this.plot.z + 3), this.plot.z + 3],
+      { parent: this.root, scale: 1.15 },
+    );
+    await this.lib.spawn(
+      P('fence'),
+      'ShopFenceB',
+      [this.plot.x + 3.5, this.gy(this.plot.x + 3.5, this.plot.z + 3), this.plot.z + 3],
+      { parent: this.root, scale: 1.15 },
+    );
+    await this.lib.spawn(
+      P('lantern'),
+      'ShopPlotLamp',
+      [this.plot.x - 3.2, this.gy(this.plot.x - 3.2, this.plot.z - 2.5), this.plot.z - 2.5],
+      { parent: this.root, scale: 1.15 },
+    );
 
     if (this.progress.data.shopStyle) {
       await this.spawnShop(this.progress.data.shopStyle, false);
     } else {
-      await this.lib.spawn(P('stall'), 'EmptyShopStall', [this.plot.x, 0, this.plot.z + 1.5], {
+      await this.lib.spawn(P('stall'), 'EmptyShopStall', [
+        this.plot.x,
+        this.gy(this.plot.x, this.plot.z + 1.5),
+        this.plot.z + 1.5,
+      ], {
         parent: this.root,
         scale: 1.1,
         rotationY: 180,
@@ -116,7 +136,7 @@ export class ShopPlot {
       const beam = new Entity('ShopBuildBeam');
       beam.addComponent('render', { type: 'cylinder' });
       beam.setLocalScale(0.4, 2.6, 0.4);
-      beam.setPosition(this.plot.x, 1.3, this.plot.z);
+      beam.setPosition(this.plot.x, this.gy(this.plot.x, this.plot.z, 1.3), this.plot.z);
       applyMat(beam, softBuildBeam());
       this.root.addChild(beam);
       const mote = new Entity('ShopBuildMote');
@@ -129,7 +149,7 @@ export class ShopPlot {
           range: 6,
           castShadows: false,
         });
-        mote.setPosition(this.plot.x, 1.8, this.plot.z);
+        mote.setPosition(this.plot.x, this.gy(this.plot.x, this.plot.z, 1.8), this.plot.z);
         this.root.addChild(mote);
       }
 
@@ -137,6 +157,7 @@ export class ShopPlot {
         id: 'shop_build',
         kind: 'use',
         prompt: 'Build here',
+        detail: `Need ${COST.wood} wood · ${COST.stone} stone · ${COST.flowers} flowers`,
         position: { x: this.plot.x, y: 1, z: this.plot.z },
         radius: 5.5,
         once: false,
@@ -324,7 +345,7 @@ export class ShopPlot {
     const { w: widthCells, d: depthCells } = shopFootprint(style);
     const origin: [number, number, number] = [
       this.plot.x - ((widthCells - 1) * CELL) / 2,
-      0,
+      this.gy(this.plot.x, this.plot.z),
       this.plot.z - 3,
     ];
 

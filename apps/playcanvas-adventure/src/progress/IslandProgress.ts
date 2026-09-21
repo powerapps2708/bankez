@@ -61,8 +61,8 @@ export type IslandSaveData = {
   mountainFarUnlocked: boolean;
 };
 
-const KEY_BASE = 'bankez.wonderland.v3';
-const KEY_V2 = 'bankez.wonderland.v2';
+const KEY_BASE = 'wonderrank.wonderland.v3';
+const KEY_V2 = 'wonderrank.wonderland.v2';
 
 let scopedUserId: string | null = null;
 
@@ -89,7 +89,7 @@ function storageKey(userId = scopedUserId) {
   return userId ? `${KEY_BASE}.${userId}` : KEY_BASE;
 }
 
-/** Call before constructing IslandProgress so each Bankez user gets a private island. */
+/** Call before constructing IslandProgress so each WonderRank user gets a private island. */
 export function setIslandSaveUser(userId: string | null | undefined) {
   scopedUserId = userId?.trim() ? userId.trim() : null;
 }
@@ -134,7 +134,7 @@ export function loadIslandSave(): IslandSaveData {
     if (raw2) {
       return normalizeSave(JSON.parse(raw2) as Partial<IslandSaveData>);
     }
-    const raw1 = localStorage.getItem('bankez.wonderland.v1');
+    const raw1 = localStorage.getItem('wonderrank.wonderland.v1');
     if (raw1) {
       const p = JSON.parse(raw1) as Record<string, unknown>;
       return normalizeSave({
@@ -170,7 +170,7 @@ export function clearIslandSave() {
   localStorage.removeItem(storageKey());
   if (!scopedUserId) {
     localStorage.removeItem(KEY_V2);
-    localStorage.removeItem('bankez.wonderland.v1');
+    localStorage.removeItem('wonderrank.wonderland.v1');
   }
 }
 

@@ -1,0 +1,426 @@
+{
+  "questions": [
+    {
+      "questionText": "What is 25% of 446?",
+      "options": [
+        "133.8",
+        "111.5",
+        "421",
+        "1115"
+      ],
+      "correctAnswer": 1,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Basic percentage",
+      "difficulty": "easy",
+      "explanation": "25% of 446 = (25/100) × 446 = 111.5.",
+      "solution": "Step 1: Convert 25% to a fraction: 25/100.\nStep 2: Multiply by the base: (25/100) × 446 = 111.5.\nStep 3: Match option 111.5.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "basic"
+      ]
+    },
+    {
+      "questionText": "A town's population was 550. It increased by 10%. What is the new population?",
+      "options": [
+        "55",
+        "605",
+        "560",
+        "495"
+      ],
+      "correctAnswer": 1,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage increase",
+      "difficulty": "easy",
+      "explanation": "New = 550 × (1 + 10/100) = 605.",
+      "solution": "Increase amount = 10% of 550 = 55.\nNew population = 550 + 55 = 605.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "increase"
+      ]
+    },
+    {
+      "questionText": "The price of an article was ₹820. After a 25% discount, what is the selling price?",
+      "options": [
+        "₹205",
+        "₹1025",
+        "₹615",
+        "₹795"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage decrease",
+      "difficulty": "easy",
+      "explanation": "SP = 820 × (1 − 25/100) = 615.",
+      "solution": "Discount = (25/100) × 820 = 205.\nSelling price = 820 − 205 = 615.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "decrease",
+        "discount"
+      ]
+    },
+    {
+      "questionText": "24 is what percent of 80?",
+      "options": [
+        "30%",
+        "70%",
+        "3.3%",
+        "40%"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage of a quantity",
+      "difficulty": "easy",
+      "explanation": "(24/80) × 100 = 30%.",
+      "solution": "Required % = (part/whole) × 100 = (24/80) × 100 = 30%.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "ratio-to-percent"
+      ]
+    },
+    {
+      "questionText": "If 25% of a number is 1100, what is the number?",
+      "options": [
+        "4400",
+        "27500",
+        "1125",
+        "3666.6666666666665"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Basic percentage",
+      "difficulty": "easy",
+      "explanation": "Number = 1100 × 100 ÷ 25 = 4400.",
+      "solution": "25% of N = 1100 ⇒ (25/100)×N = 1100 ⇒ N = 1100 × 100/25 = 4400.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "find-whole"
+      ]
+    },
+    {
+      "questionText": "A salary of ₹3000 is raised by 10% and then raised again by 10%. What is the new salary?",
+      "options": [
+        "₹3300.0000000000005",
+        "₹3600",
+        "₹3630.000000000001",
+        "₹3020"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Successive percentage change",
+      "difficulty": "easy",
+      "explanation": "3000 × 1.1 × 1.1 = 3630.000000000001.",
+      "solution": "After first rise: 3000 × 1.10 = 3300.0000000000005.\nAfter second rise: 3300.0000000000005 × 1.10 = 3630.000000000001.\nDo not simply add 10% + 10%.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "successive"
+      ]
+    },
+    {
+      "questionText": "In a test of 150 marks, a student scored 40%. How many marks did the student get?",
+      "options": [
+        "110",
+        "75",
+        "60",
+        "40"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage of a quantity",
+      "difficulty": "easy",
+      "explanation": "Marks = 40% of 150 = 60.",
+      "solution": "Marks = (40/100) × 150 = 60.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "marks"
+      ]
+    },
+    {
+      "questionText": "Meera earns ₹47000 a month and spends 20% of it. How much does she save?",
+      "options": [
+        "₹56400",
+        "₹9400",
+        "₹46980",
+        "₹37600"
+      ],
+      "correctAnswer": 3,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage decrease",
+      "difficulty": "easy",
+      "explanation": "Savings = 80% of 47000 = 37600.",
+      "solution": "Spent = (20/100)×47000 = 9400.\nSaved = 47000 − 9400 = 37600.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "savings"
+      ]
+    },
+    {
+      "questionText": "In a class, 50% of the students are boys. What percent are girls?",
+      "options": [
+        "50%",
+        "0%",
+        "100%",
+        "70%"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Basic percentage",
+      "difficulty": "easy",
+      "explanation": "Girls = 100% − 50% = 50%.",
+      "solution": "Boys and girls together make 100% of the class.\nGirls % = 100 − 50 = 50.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "complement"
+      ]
+    },
+    {
+      "questionText": "Express 1/5 as a percentage.",
+      "options": [
+        "20%",
+        "5%",
+        "80%",
+        "2%"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Basic percentage",
+      "difficulty": "easy",
+      "explanation": "(1/5) × 100 = 20%.",
+      "solution": "Percentage = (fraction) × 100 = (1/5) × 100 = 20%.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "fraction"
+      ]
+    },
+    {
+      "questionText": "Find 8% of ₹3000 (the increase amount only).",
+      "options": [
+        "₹3240",
+        "₹8",
+        "₹240",
+        "₹3008"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage increase",
+      "difficulty": "easy",
+      "explanation": "8% of 3000 = 240.",
+      "solution": "Increase = (8/100) × 3000 = 240.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "increase-amount"
+      ]
+    },
+    {
+      "questionText": "30 is what percent of 150?",
+      "options": [
+        "80%",
+        "20%",
+        "500%",
+        "30%"
+      ],
+      "correctAnswer": 1,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage of a quantity",
+      "difficulty": "easy",
+      "explanation": "(30/150) × 100 = 20%.",
+      "solution": "Required % = (30/150) × 100 = 20%.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "comparison"
+      ]
+    },
+    {
+      "questionText": "A value of 3800 falls by 20% and then by another 20%. What is the final value?",
+      "options": [
+        "3760",
+        "3040",
+        "2432",
+        "2280"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Successive percentage change",
+      "difficulty": "easy",
+      "explanation": "3800 × 0.80 × 0.80 = 2432.",
+      "solution": "After first fall: 3040.\nAfter second fall: 2432.\nNet fall is not simply 40%.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "successive-decrease"
+      ]
+    },
+    {
+      "questionText": "What number is 25% more than 150?",
+      "options": [
+        "37.5",
+        "112.5",
+        "187.5",
+        "175"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage increase",
+      "difficulty": "easy",
+      "explanation": "150 × (1 + 25/100) = 187.5.",
+      "solution": "25% of 150 = 37.5.\nRequired number = 150 + 37.5 = 187.5.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "more-than"
+      ]
+    },
+    {
+      "questionText": "What number is 10% less than 370?",
+      "options": [
+        "333",
+        "37",
+        "360",
+        "407.00000000000006"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage decrease",
+      "difficulty": "easy",
+      "explanation": "370 × (1 − 10/100) = 333.",
+      "solution": "10% of 370 = 37.\nRequired = 370 − 37 = 333.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "less-than"
+      ]
+    },
+    {
+      "questionText": "What is 50% of 546?",
+      "options": [
+        "300.3",
+        "496",
+        "2730",
+        "273"
+      ],
+      "correctAnswer": 3,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Basic percentage",
+      "difficulty": "easy",
+      "explanation": "50% of 546 = (50/100) × 546 = 273.",
+      "solution": "Step 1: Convert 50% to a fraction: 50/100.\nStep 2: Multiply by the base: (50/100) × 546 = 273.\nStep 3: Match option 273.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "basic"
+      ]
+    },
+    {
+      "questionText": "A town's population was 590. It increased by 8%. What is the new population?",
+      "options": [
+        "637.2",
+        "47.2",
+        "598",
+        "542.8000000000001"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage increase",
+      "difficulty": "easy",
+      "explanation": "New = 590 × (1 + 8/100) = 637.2.",
+      "solution": "Increase amount = 8% of 590 = 47.2.\nNew population = 590 + 47.2 = 637.2.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "increase"
+      ]
+    },
+    {
+      "questionText": "The price of an article was ₹1420. After a 5% discount, what is the selling price?",
+      "options": [
+        "₹1349",
+        "₹1491",
+        "₹1415",
+        "₹71"
+      ],
+      "correctAnswer": 0,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage decrease",
+      "difficulty": "easy",
+      "explanation": "SP = 1420 × (1 − 5/100) = 1349.",
+      "solution": "Discount = (5/100) × 1420 = 71.\nSelling price = 1420 − 71 = 1349.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "decrease",
+        "discount"
+      ]
+    },
+    {
+      "questionText": "30 is what percent of 50?",
+      "options": [
+        "70%",
+        "1.7%",
+        "60%",
+        "40%"
+      ],
+      "correctAnswer": 2,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Percentage of a quantity",
+      "difficulty": "easy",
+      "explanation": "(30/50) × 100 = 60%.",
+      "solution": "Required % = (part/whole) × 100 = (30/50) × 100 = 60%.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "ratio-to-percent"
+      ]
+    },
+    {
+      "questionText": "If 25% of a number is 1375, what is the number?",
+      "options": [
+        "34375",
+        "1400",
+        "4583.333333333333",
+        "5500"
+      ],
+      "correctAnswer": 3,
+      "subject": "maths",
+      "topic": "percentages",
+      "subtopic": "Basic percentage",
+      "difficulty": "easy",
+      "explanation": "Number = 1375 × 100 ÷ 25 = 5500.",
+      "solution": "25% of N = 1375 ⇒ (25/100)×N = 1375 ⇒ N = 1375 × 100/25 = 5500.",
+      "status": "validated",
+      "tags": [
+        "percentage",
+        "find-whole"
+      ]
+    }
+  ]
+}

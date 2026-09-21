@@ -686,6 +686,278 @@ export const REASONING_TEMPLATES: Record<string, Template[]> = {
       },
     },
   ],
+
+  analogy: [
+    {
+      key: 'analogy-pair',
+      difficulty: 'easy',
+      build: (c) => {
+        const items = [
+          { stem: 'Book : Reading', ans: 'Knife : Cutting', near: ['Knife : Sharp', 'Pen : Ink', 'Shoe : Leather', 'Water : Glass'] },
+          { stem: 'Doctor : Hospital', ans: 'Teacher : School', near: ['Teacher : Student', 'Nurse : Medicine', 'Pilot : Sky', 'Chef : Knife'] },
+          { stem: 'Bird : Nest', ans: 'Bee : Hive', near: ['Bee : Honey', 'Dog : Bark', 'Fish : Swim', 'Lion : Roar'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `Choose the pair that has the same relationship as ${e.stem}.`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `Both pairs follow the same object–use / worker–workplace pattern.`,
+          hint: [`Find the relation in ${e.stem}.`, `Match that relation in the options.`],
+        };
+      },
+    },
+  ],
+
+  classification: [
+    {
+      key: 'odd-one-out',
+      difficulty: 'easy',
+      build: (c) => {
+        const items = [
+          { ans: 'Square', near: ['Circle', 'Sphere', 'Cylinder', 'Cone'] },
+          { ans: 'Apple', near: ['Carrot', 'Potato', 'Onion', 'Radish'] },
+          { ans: 'Sparrow', near: ['Lion', 'Tiger', 'Leopard', 'Cheetah'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: 'Find the odd one out.',
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `"${e.ans}" does not belong with the other items in the set.`,
+          hint: [`Group four options by a shared property.`, `"${e.ans}" breaks that group.`],
+        };
+      },
+    },
+  ],
+
+  letter_series: [
+    {
+      key: 'letter-next',
+      difficulty: 'easy',
+      build: (c) => {
+        const start = c.int(0, 20);
+        const step = c.pick([1, 2, 3]);
+        const letters = [0, 1, 2, 3].map((i) => String.fromCharCode(65 + start + i * step));
+        const next = String.fromCharCode(65 + start + 4 * step);
+        const wrong = [
+          String.fromCharCode(65 + start + 3 * step + 1),
+          String.fromCharCode(65 + start + 5 * step),
+          String.fromCharCode(65 + ((start + 4 * step + 2) % 26)),
+          letters[0],
+        ];
+        return {
+          text: `Find the next letter in the series: ${letters.join(', ')}, ?`,
+          correct: next,
+          mistakes: wrong,
+          explanation: `The series increases by ${step} letter(s) each time, so next is ${next}.`,
+          hint: [`Check the gap between consecutive letters.`, `Gap is ${step}; next is ${next}.`],
+        };
+      },
+    },
+  ],
+
+  calendar: [
+    {
+      key: 'calendar-day-gap',
+      difficulty: 'medium',
+      build: (c) => {
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+        const start = c.int(0, 6);
+        const after = c.pick([3, 5, 7, 10, 14]);
+        const ans = days[(start + after) % 7];
+        return {
+          text: `If today is ${days[start]}, what day will it be after ${after} days?`,
+          correct: ans,
+          mistakes: days.filter((d) => d !== ans).slice(0, 4) as unknown as string[],
+          explanation: `Move ${after} days ahead from ${days[start]} → ${ans}.`,
+          hint: [`Add ${after} to the weekday index and take mod 7.`, `Result: ${ans}.`],
+        };
+      },
+    },
+  ],
+
+  clock: [
+    {
+      key: 'clock-right-angle',
+      difficulty: 'medium',
+      build: (c) => {
+        // At H:00, minute hand at 0, hour at 30H degrees. Right angle when |30H - 5.5M| = 90
+        // Simpler fixed question variants:
+        const items = [
+          { q: 'What is the angle between the hands of a clock at 3:00?', ans: '90°', near: ['60°', '120°', '180°', '45°'] },
+          { q: 'What is the angle between the hands of a clock at 6:00?', ans: '180°', near: ['90°', '120°', '60°', '0°'] },
+          { q: 'What is the angle between the hands of a clock at 12:00?', ans: '0°', near: ['90°', '180°', '30°', '60°'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: e.q,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`Hour hand moves 30° per hour.`, `At exact hours the angle is easy to visualise.`],
+        };
+      },
+    },
+  ],
+
+  venn_diagrams: [
+    {
+      key: 'venn-relation',
+      difficulty: 'easy',
+      build: (c) => {
+        const items = [
+          {
+            q: 'Which best represents the relationship: Doctors, Mothers, Women?',
+            ans: 'Some women are mothers; some mothers may be doctors',
+            near: [
+              'All doctors are mothers',
+              'No woman is a doctor',
+              'All mothers are doctors',
+              'Doctors and women are disjoint',
+            ],
+          },
+          {
+            q: 'Which best represents: Triangles, Squares, Polygons?',
+            ans: 'Triangles and squares are both polygons',
+            near: [
+              'All polygons are triangles',
+              'Squares are triangles',
+              'Polygons and triangles are disjoint',
+              'Only squares are polygons',
+            ],
+          },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: e.q,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`Think which sets contain which.`, `Correct description: ${e.ans}.`],
+        };
+      },
+    },
+  ],
+
+  statement_conclusion: [
+    {
+      key: 'stmt-conclusion',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          {
+            stmt: 'All roses are flowers. Some flowers fade quickly.',
+            ans: 'Nothing definite can be said about roses fading',
+            near: [
+              'All roses fade quickly',
+              'No rose fades quickly',
+              'Some roses are not flowers',
+              'All flowers are roses',
+            ],
+          },
+          {
+            stmt: 'No mammal is a fish. Whales are mammals.',
+            ans: 'Whales are not fish',
+            near: [
+              'Whales are fish',
+              'Some fish are whales',
+              'All mammals are whales',
+              'No conclusion follows',
+            ],
+          },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `Statements: ${e.stmt}\n\nWhich conclusion follows?`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`Only use what the statements force.`, `Conclusion: ${e.ans}.`],
+        };
+      },
+    },
+  ],
+
+  statement_assumption: [
+    {
+      key: 'stmt-assumption',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          {
+            stmt: 'Advertisement: "Use Brand X toothpaste for healthier gums."',
+            ans: 'People want healthier gums',
+            near: [
+              'Brand X is free',
+              'No other toothpaste works',
+              'Dentists hate Brand X',
+              'Gums cannot be healthy',
+            ],
+          },
+          {
+            stmt: 'Notice: "Passengers must arrive 2 hours before departure."',
+            ans: 'Late arrival may cause problems for boarding',
+            near: [
+              'Flights never leave on time',
+              'Airports are always empty',
+              'Tickets are free',
+              'Passengers dislike flying',
+            ],
+          },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `Statement: ${e.stmt}\n\nWhich is an implicit assumption?`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`An assumption is unstated but required for the statement to make sense.`, `Here: ${e.ans}.`],
+        };
+      },
+    },
+  ],
+
+  cause_effect: [
+    {
+      key: 'cause-effect',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          {
+            a: 'The local river flooded the nearby fields.',
+            b: 'Heavy rainfall occurred in the region for three days.',
+            ans: 'B is the cause and A is its effect',
+            near: [
+              'A is the cause and B is its effect',
+              'Both are independent causes',
+              'Both are effects of independent causes',
+              'A and B contradict each other',
+            ],
+          },
+          {
+            a: 'Many students scored very low in the mock test.',
+            b: 'The mock test was much tougher than previous ones.',
+            ans: 'B is the cause and A is its effect',
+            near: [
+              'A is the cause and B is its effect',
+              'Both are independent effects',
+              'A and B are unrelated',
+              'Both are causes of each other',
+            ],
+          },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `A: ${e.a}\nB: ${e.b}\n\nWhich is true?`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`Ask which event naturally leads to the other.`, e.ans],
+        };
+      },
+    },
+  ],
 };
 
 /** Kept so a future template can vary the city names in puzzle stems. */

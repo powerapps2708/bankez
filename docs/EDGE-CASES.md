@@ -1,5 +1,5 @@
 # Edge Cases & Error Handling Specification
-## Bankez — Expected Behavior for All Failure Modes
+## WonderRank — Expected Behavior for All Failure Modes
 
 | Version | 1.0 |
 |---|---|

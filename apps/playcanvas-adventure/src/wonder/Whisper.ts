@@ -15,7 +15,7 @@ let lastProgress: {
   ownedLand?: string[];
 } | null = null;
 
-const HUD_PREF_KEY = 'bankez.wonderland.hudOpen';
+const HUD_PREF_KEY = 'wonderrank.wonderland.hudOpen';
 
 function readHudPref(): boolean {
   try {

@@ -24,6 +24,7 @@ type Props = {
     isCorrect: boolean;
     correctAnswer: number;
     explanation?: string | null;
+    solution?: string | null;
     coinsEarned: number;
     comboLabel?: string | null;
   } | null;
@@ -230,6 +231,9 @@ export function QuestionScreen({
             {feedback.explanation ? (
               <Text style={styles.explanation}>{feedback.explanation}</Text>
             ) : null}
+            {feedback.solution ? (
+              <Text style={styles.solution}>{feedback.solution}</Text>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -408,6 +412,7 @@ const styles = StyleSheet.create({
   correct: { color: colors.successGreen, fontWeight: '600', fontSize: 15 },
   wrong: { color: colors.errorSoft, fontWeight: '600', fontSize: 15 },
   explanation: { color: colors.textSecondary, lineHeight: 20, fontSize: 14 },
+  solution: { color: colors.textMuted, lineHeight: 20, fontSize: 13, marginTop: 6 },
   footer: {
     paddingHorizontal: 14,
     paddingTop: 10,

@@ -30,13 +30,13 @@ js = js.replace(
 writeFileSync(jsPath, js);
 
 let html = readFileSync(htmlPath, 'utf8');
-if (!html.includes('bankez-hide-godot-chrome')) {
+if (!html.includes('wonderrank-hide-godot-chrome')) {
   html = html.replace(
     '</style>',
     `html, body, #canvas { width: 100% !important; height: 100% !important; }
 		#status, #status-splash, #status-progress, #status-notice { display: none !important; visibility: hidden !important; opacity: 0 !important; }
 		</style>
-		<!-- bankez-hide-godot-chrome -->`,
+		<!-- wonderrank-hide-godot-chrome -->`,
   );
 }
 
@@ -55,7 +55,7 @@ html = html.replace(
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}`,
-  `	function notifyBankez(kind) {
+  `	function notifyWonderRank(kind) {
 		try {
 			if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
 				window.ReactNativeWebView.postMessage(kind);
@@ -69,7 +69,7 @@ html = html.replace(
 		if (mode === 'hidden') {
 			if (statusOverlay) statusOverlay.remove();
 			initializing = false;
-			notifyBankez('island-ready');
+			notifyWonderRank('island-ready');
 			return;
 		}
 		statusMode = mode;
@@ -96,7 +96,7 @@ if (html.includes(', displayFailureNotice);')) {
 			setStatusMode('hidden');
 		}, function (err) {
 			var msg = (err && err.message) ? err.message : String(err);
-			notifyBankez('island-error:' + msg);
+			notifyWonderRank('island-error:' + msg);
 			displayFailureNotice(err);
 		});`,
   );
@@ -105,7 +105,7 @@ if (html.includes(', displayFailureNotice);')) {
 html = html.replace('"experimentalVK":true', '"experimentalVK":false');
 html = html.replace('"ensureCrossOriginIsolationHeaders":true', '"ensureCrossOriginIsolationHeaders":false');
 
-if (!html.includes('bankez-fill-webview')) {
+if (!html.includes('wonderrank-fill-webview')) {
   html = html.replace(
     'html, body, #canvas {\n\tmargin: 0;\n\tpadding: 0;\n\tborder: 0;\n}',
     `html, body, #canvas {
@@ -115,17 +115,17 @@ if (!html.includes('bankez-fill-webview')) {
 	width: 100% !important;
 	height: 100% !important;
 }
-		/* bankez-fill-webview */`,
+		/* wonderrank-fill-webview */`,
   );
 }
 
 const bust = String(Date.now());
-if (!html.includes('bankez-cache-bust')) {
+if (!html.includes('wonderrank-cache-bust')) {
   html = html.replace('<script src="index.js"></script>', `<script src="index.js?v=${bust}"></script>`);
   html = html.replace(
     'const engine = new Engine(GODOT_CONFIG);',
     `const engine = new Engine(GODOT_CONFIG);
-/* bankez-cache-bust ${bust} */
+/* wonderrank-cache-bust ${bust} */
 (function () {
 	var bust = '${bust}';
 	function withBust(url) {
@@ -151,4 +151,4 @@ if (!html.includes('bankez-cache-bust')) {
 }
 
 writeFileSync(htmlPath, html);
-console.log('Patched Godot web export for in-app Bankez play');
+console.log('Patched Godot web export for in-app WonderRank play');

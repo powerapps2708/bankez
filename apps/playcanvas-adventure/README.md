@@ -1,8 +1,8 @@
 # PlayCanvas Adventure (Bellwater)
 
-Bankez Adventure 3D layer. **Not a separate product.**
+WonderRank Adventure 3D layer. **Not a separate product.**
 
-- Coins / auth / unlocks → Bankez API
+- Coins / auth / unlocks → WonderRank API
 - This package → PlayCanvas visuals + exploration
 - Embedded via `AdventurePlayer` WebView/iframe
 
@@ -34,7 +34,7 @@ See `public/assets/bellwater/ATTRIBUTION.md`.
 ## Folders
 
 ```
-src/bridge/     Bankez postMessage session bridge
+src/bridge/     WonderRank postMessage session bridge
 src/player/     Adventurer mesh + kinematic controls
 src/camera/     Third-person follow camera
 src/world/      Bellwater layout (modular houses + nature)
@@ -43,5 +43,12 @@ public/assets/bellwater/  Curated GLTF/GLB set
 
 ## Visual slice goal
 
-Explorable village → road → bridge → waterfall → forest → ocean backdrop.
-Gameplay systems (quests, coins, combat) are **not** started until this slice looks right.
+Explorable countryside: cottage → garden → fence → meadow → river → bridge → village.
+
+Walk for 2–3 minutes and feel *"I am inside a beautiful countryside."*
+
+Gameplay systems (quests, coins) stay secondary until this visual bar is met.
+
+```bash
+npm run adventure   # http://localhost:5177 — click canvas, WASD + mouse look
+```

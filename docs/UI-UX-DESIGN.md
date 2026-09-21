@@ -1,5 +1,5 @@
 # UI/UX Design Document
-## Bankez — Banking Exam Prep as a Personal Game World
+## WonderRank — Banking Exam Prep as a Personal Game World
 
 | Field | Value |
 |---|---|
@@ -15,7 +15,7 @@
 
 ## 1. Design Vision
 
-**Bankez is a premium Gen Z mobile game × fintech polish × educational clarity.**
+**WonderRank is a premium Gen Z mobile game × fintech polish × educational clarity.**
 
 It must NOT feel like:
 - A **childish cartoon** app (no bubbly mascots, no kindergarten colors)
@@ -32,7 +32,7 @@ It MUST feel like:
 
 ### 1.0.2 Two UI Modes (Intentional Contrast)
 
-Bankez deliberately looks **different** in study vs game contexts:
+WonderRank deliberately looks **different** in study vs game contexts:
 
 | Context | Feel | Engine |
 |---|---|---|
@@ -149,7 +149,7 @@ If it looks like a generic ed-tech dashboard → **redesign it.**
 - Skill tree with game-node visuals
 - Subtle particles and gradient lighting
 - Gold reward moments
-- Blue / purple / cyan brand world anchored by Bankez blue
+- Blue / purple / cyan brand world anchored by WonderRank blue
 
 ### 2.2 Color System
 
@@ -230,7 +230,7 @@ Each major context has a **distinct visual mode**. Contrast is intentional.
 ## 4. Information Architecture
 
 ```
-Bankez
+WonderRank
 ├── Auth
 │   ├── Splash
 │   ├── Login / OTP
@@ -330,7 +330,7 @@ No Friend Activity, Quick Play game modes, or Continue Journey until Phase 2.
 ## 5. Screen Specifications
 
 ### 5.1 Splash
-- Cinematic Bankez logo reveal over dark blue → purple gradient
+- Cinematic WonderRank logo reveal over dark blue → purple gradient
 - Subtle particle drift
 - Tagline: *"Your prep. Your world."*
 - Max 2s until auth resolves
@@ -1045,7 +1045,7 @@ Learn → Earn → Customize character → Build world
 
 | Asset | Spec |
 |---|---|
-| App icon | 512×512 — character + Bankez blue |
+| App icon | 512×512 — character + WonderRank blue |
 | Feature graphic | 1024×500 — world map + character |
 | Screenshots (min 6) | See below |
 

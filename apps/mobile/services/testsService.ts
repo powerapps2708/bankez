@@ -9,6 +9,9 @@ export interface MockTestSummary {
   totalQuestions: number;
   negativeMarking: number;
   lastScore: number | null;
+  bestScore?: number | null;
+  attemptsCount?: number;
+  completed?: boolean;
 }
 
 export async function fetchMockTests(token: string): Promise<MockTestSummary[]> {

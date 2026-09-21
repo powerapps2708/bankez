@@ -2,6 +2,7 @@ import {
   choose,
   factorial,
   fractionOf,
+  gcd,
   num,
   permute,
   pct,
@@ -1535,3 +1536,269 @@ MATHS_TEMPLATES.di_bar = diTemplates('di_bar', barRender);
 MATHS_TEMPLATES.di_pie = diTemplates('di_pie', pieRender);
 MATHS_TEMPLATES.di_line = diTemplates('di_line', lineRender);
 MATHS_TEMPLATES.di_caselets = diTemplates('di_caselets', caseletRender);
+
+MATHS_TEMPLATES.number_system = [
+  {
+    key: 'ns-digit-sum',
+    difficulty: 'easy',
+    build: (c) => {
+      const n = c.int(100, 999);
+      const sum = String(n)
+        .split('')
+        .reduce((a, d) => a + Number(d), 0);
+      return {
+        text: `What is the sum of the digits of ${n}?`,
+        correct: String(sum),
+        mistakes: [String(sum + 1), String(sum - 1), String(n % 9 || 9), String(Math.floor(n / 10))],
+        explanation: `Add each digit of ${n} to get ${sum}.`,
+        hint: [
+          `Write ${n} as hundreds, tens and units.`,
+          `Add those three digits.`,
+          `The sum is ${sum}.`,
+        ],
+      };
+    },
+  },
+  {
+    key: 'ns-divisibility-3',
+    difficulty: 'medium',
+    build: (c) => {
+      const base = c.int(12, 40) * 3;
+      const n = base + c.pick([0, 1, 2]);
+      const yes = n % 3 === 0;
+      const correct = yes ? 'Yes' : 'No';
+      return {
+        text: `Is ${n} divisible by 3?`,
+        correct,
+        mistakes: yes ? ['No', 'Only by 9', 'Only by 6', 'Cannot say'] : ['Yes', 'Only by 9', 'Only by 6', 'Cannot say'],
+        explanation: `A number is divisible by 3 iff the digit sum is divisible by 3. Digit sum of ${n} works out so the answer is ${correct}.`,
+        hint: [
+          `Add the digits of ${n}.`,
+          `Check whether that sum is a multiple of 3.`,
+          `Conclusion: ${correct}.`,
+        ],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.hcf_lcm = [
+  {
+    key: 'hcf-two',
+    difficulty: 'easy',
+    build: (c) => {
+      const g = c.pick([2, 3, 4, 5, 6]);
+      const a = g * c.int(2, 8);
+      const b = g * c.int(2, 8);
+      const h = gcd(a, b);
+      return {
+        text: `Find the HCF of ${a} and ${b}.`,
+        correct: String(h),
+        mistakes: [String(a), String(b), String(a * b), String(Math.min(a, b))],
+        explanation: `HCF(${a}, ${b}) = ${h}.`,
+        hint: [`List factors of both numbers.`, `The greatest common factor is ${h}.`],
+      };
+    },
+  },
+  {
+    key: 'lcm-two',
+    difficulty: 'medium',
+    build: (c) => {
+      const a = c.pick([4, 6, 8, 9, 10, 12]);
+      const b = c.pick([6, 8, 9, 10, 12, 15]);
+      const h = gcd(a, b);
+      const l = (a * b) / h;
+      return {
+        text: `Find the LCM of ${a} and ${b}.`,
+        correct: String(l),
+        mistakes: [String(a * b), String(h), String(a + b), String(Math.max(a, b))],
+        explanation: `LCM = (${a} × ${b}) ÷ HCF = ${l}.`,
+        hint: [`HCF of ${a} and ${b} is ${h}.`, `LCM = product ÷ HCF = ${l}.`],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.ages = [
+  {
+    key: 'ages-ratio-years',
+    difficulty: 'medium',
+    build: (c) => {
+      const son = c.int(8, 16);
+      const father = son + c.int(20, 28);
+      const years = c.pick([4, 5, 6, 8]);
+      const futureSon = son + years;
+      const futureFather = father + years;
+      return {
+        text: `A father is ${father} years old and his son is ${son}. What will be the ratio of their ages after ${years} years?`,
+        correct: ratioOf(futureFather, futureSon),
+        mistakes: [
+          ratioOf(father, son),
+          ratioOf(futureSon, futureFather),
+          ratioOf(father + years, son),
+          ratioOf(father, son + years),
+        ],
+        explanation: `After ${years} years ages are ${futureFather} and ${futureSon}, ratio ${ratioOf(futureFather, futureSon)}.`,
+        hint: [
+          `Add ${years} to both ages.`,
+          `Father → ${futureFather}, son → ${futureSon}.`,
+          `Simplify the ratio.`,
+        ],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.partnership = [
+  {
+    key: 'partner-simple',
+    difficulty: 'easy',
+    build: (c) => {
+      const a = c.int(2, 8) * 1000;
+      const b = c.int(2, 8) * 1000;
+      const profit = c.int(5, 20) * 1000;
+      const shareA = Math.round((profit * a) / (a + b));
+      return {
+        text: `A invests ${rupees(a)} and B invests ${rupees(b)} for the same time. If the profit is ${rupees(profit)}, what is A's share?`,
+        correct: rupees(shareA),
+        mistakes: [
+          rupees(profit - shareA),
+          rupees(Math.round(profit / 2)),
+          rupees(a),
+          rupees(Math.round((profit * b) / (a + b))),
+        ],
+        explanation: `Profit is shared in the ratio of capitals ${a}:${b}. A's share = ${rupees(shareA)}.`,
+        hint: [
+          `Ratio of investment = ${a}:${b}.`,
+          `A's fraction = ${a}/(${a}+${b}).`,
+          `Multiply by total profit.`,
+        ],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.boats_streams = [
+  {
+    key: 'boat-downstream',
+    difficulty: 'medium',
+    build: (c) => {
+      const boat = c.int(8, 16);
+      const stream = c.int(2, 5);
+      const down = boat + stream;
+      const dist = down * c.int(2, 5);
+      const hours = dist / down;
+      return {
+        text: `A boat's speed in still water is ${boat} km/h and the stream is ${stream} km/h. How long does it take to cover ${dist} km downstream?`,
+        correct: `${hours} hours`,
+        mistakes: [
+          `${dist / boat} hours`,
+          `${dist / (boat - stream)} hours`,
+          `${dist / stream} hours`,
+          `${hours + 1} hours`,
+        ],
+        explanation: `Downstream speed = ${boat}+${stream}=${down} km/h. Time = ${dist}/${down} = ${hours} h.`,
+        hint: [
+          `Downstream speed = boat + stream = ${down} km/h.`,
+          `Time = distance ÷ speed.`,
+        ],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.pipes_cisterns = [
+  {
+    key: 'pipe-fill',
+    difficulty: 'medium',
+    build: (c) => {
+      const a = c.pick([6, 8, 10, 12]);
+      const b = c.pick([8, 10, 12, 15]);
+      const rate = 1 / a + 1 / b;
+      const hours = 1 / rate;
+      const display = Number.isInteger(hours) ? String(hours) : hours.toFixed(2);
+      return {
+        text: `Pipe A fills a tank in ${a} hours and pipe B in ${b} hours. How long will both take together to fill the tank?`,
+        correct: `${display} hours`,
+        mistakes: [
+          `${a + b} hours`,
+          `${Math.min(a, b)} hours`,
+          `${((a + b) / 2).toFixed(1)} hours`,
+          `${a * b} hours`,
+        ],
+        explanation: `Combined rate = 1/${a}+1/${b}. Time = ${display} hours.`,
+        hint: [
+          `A's rate = 1/${a}, B's rate = 1/${b}.`,
+          `Add rates, then take reciprocal.`,
+        ],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.mensuration = [
+  {
+    key: 'rect-area',
+    difficulty: 'easy',
+    build: (c) => {
+      const l = c.int(8, 20);
+      const w = c.int(4, 12);
+      const area = l * w;
+      return {
+        text: `Find the area of a rectangle with length ${l} cm and breadth ${w} cm.`,
+        correct: `${area} cm²`,
+        mistakes: [
+          `${2 * (l + w)} cm²`,
+          `${l + w} cm²`,
+          `${l * w * 2} cm²`,
+          `${(l * w) / 2} cm²`,
+        ],
+        explanation: `Area = length × breadth = ${l}×${w}=${area} cm².`,
+        hint: [`Area of rectangle = l × b.`, `Here ${l} × ${w} = ${area}.`],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.surds_indices = [
+  {
+    key: 'index-power',
+    difficulty: 'easy',
+    build: (c) => {
+      const base = c.pick([2, 3, 4, 5]);
+      const exp = c.pick([2, 3, 4]);
+      const val = base ** exp;
+      return {
+        text: `What is the value of ${base}^${exp}?`,
+        correct: String(val),
+        mistakes: [
+          String(base * exp),
+          String(base + exp),
+          String(base ** (exp - 1)),
+          String(val * base),
+        ],
+        explanation: `${base}^${exp} = ${val}.`,
+        hint: [`Multiply ${base} by itself ${exp} times.`, `Result = ${val}.`],
+      };
+    },
+  },
+];
+
+MATHS_TEMPLATES.geometry_basics = [
+  {
+    key: 'triangle-angle',
+    difficulty: 'easy',
+    build: (c) => {
+      const a = c.int(40, 70);
+      const b = c.int(40, 70);
+      const third = 180 - a - b;
+      return {
+        text: `In a triangle, two angles are ${a}° and ${b}°. Find the third angle.`,
+        correct: `${third}°`,
+        mistakes: [`${a + b}°`, `${180 - a}°`, `${90}°`, `${a}°`],
+        explanation: `Sum of angles in a triangle is 180°. Third = 180 − ${a} − ${b} = ${third}°.`,
+        hint: [`Angles of a triangle sum to 180°.`, `Third = 180 − ${a} − ${b}.`],
+      };
+    },
+  },
+];

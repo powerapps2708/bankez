@@ -95,13 +95,31 @@ function lobbyPayload(
 }
 
 export const competeRoutes: FastifyPluginAsync = async (app) => {
+  /** Waiting lobbies auto-drop so abandoned public rooms don't linger as ghosts. */
+  const LOBBY_TTL_MS = 10 * 60 * 1000;
+
+  async function expireStaleWaitingLobbies() {
+    const cutoff = new Date(Date.now() - LOBBY_TTL_MS);
+    await prisma.challenge.updateMany({
+      where: { status: 'waiting', createdAt: { lt: cutoff } },
+      data: { status: 'expired' },
+    });
+  }
+
   /** Public waiting lobbies anyone can join. */
   app.get('/challenges/open', async (request, reply) => {
     const auth = requireAuth(request, reply);
     if (!auth) return;
 
+    await expireStaleWaitingLobbies();
+
+    const cutoff = new Date(Date.now() - LOBBY_TTL_MS);
     const lobbies = await prisma.challenge.findMany({
-      where: { status: 'waiting', isPublic: true },
+      where: {
+        status: 'waiting',
+        isPublic: true,
+        createdAt: { gte: cutoff },
+      },
       include: {
         participants: true,
         creator: { select: { displayName: true, shortId: true } },
@@ -110,10 +128,24 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
       take: 40,
     });
 
+    const orphanIds = lobbies
+      .filter((c) => !c.participants.some((p) => p.userId === c.creatorId) || c.participants.length === 0)
+      .map((c) => c.id);
+    if (orphanIds.length > 0) {
+      await prisma.challenge.updateMany({
+        where: { id: { in: orphanIds } },
+        data: { status: 'cancelled' },
+      });
+    }
+
     return reply.send({
       success: true,
       data: lobbies
-        .filter((c) => c.participants.length < c.maxPlayers)
+        .filter((c) => {
+          const count = c.participants.length;
+          const hostStillIn = c.participants.some((p) => p.userId === c.creatorId);
+          return hostStillIn && count > 0 && count < c.maxPlayers;
+        })
         .map((c) => ({
           id: c.id,
           code: c.code,
@@ -236,6 +268,18 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
       });
     }
 
+    // Drop ghosts older than the public lobby TTL.
+    if (Date.now() - challenge.createdAt.getTime() > LOBBY_TTL_MS) {
+      await prisma.challenge.update({
+        where: { id: challenge.id },
+        data: { status: 'expired' },
+      });
+      return reply.status(410).send({
+        success: false,
+        error: { code: 'EXPIRED', message: 'This lobby expired — create a new one' },
+      });
+    }
+
     const already = challenge.participants.find((p) => p.userId === auth.sub);
     if (already) {
       return reply.send({ success: true, data: { challengeId: challenge.id, code: challenge.code } });
@@ -264,6 +308,54 @@ export const competeRoutes: FastifyPluginAsync = async (app) => {
       success: true,
       data: { challengeId: challenge.id, code: challenge.code },
     });
+  });
+
+  /** Leave a waiting lobby. Host leave cancels the race for everyone. */
+  app.post('/challenges/:code/leave', async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return;
+
+    const { code } = z.object({ code: z.string().min(4).max(8) }).parse(request.params);
+    const challenge = await prisma.challenge.findUnique({
+      where: { code: code.toUpperCase() },
+      include: { participants: true },
+    });
+
+    if (!challenge) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Challenge not found' },
+      });
+    }
+
+    if (challenge.status !== 'waiting') {
+      return reply.send({ success: true, data: { left: true, cancelled: false } });
+    }
+
+    const isHost = challenge.creatorId === auth.sub;
+    if (isHost) {
+      await prisma.challenge.update({
+        where: { id: challenge.id },
+        data: { status: 'cancelled' },
+      });
+      return reply.send({ success: true, data: { left: true, cancelled: true } });
+    }
+
+    await prisma.challengeParticipant.deleteMany({
+      where: { challengeId: challenge.id, userId: auth.sub },
+    });
+
+    const remaining = await prisma.challengeParticipant.count({
+      where: { challengeId: challenge.id },
+    });
+    if (remaining === 0) {
+      await prisma.challenge.update({
+        where: { id: challenge.id },
+        data: { status: 'cancelled' },
+      });
+    }
+
+    return reply.send({ success: true, data: { left: true, cancelled: remaining === 0 } });
   });
 
   /** Join a friend's open waiting lobby via their short player ID. */

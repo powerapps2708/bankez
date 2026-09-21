@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { OnboardingSchema } from '@bankez/shared-schemas';
+import { OnboardingSchema } from '@wonderrank/shared-schemas';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { getBearerToken, requireAuth, signToken, verifyToken } from '../../lib/auth.js';

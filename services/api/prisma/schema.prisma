@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -40,6 +40,7 @@ model User {
   arena               Arena?
   arenaParticipants   ArenaParticipant[]
   answeredQuestions   UserAnsweredQuestion[]
+  practiceAttemptItems PracticeAttemptItem[]
   spinWheelSpins      SpinWheelSpin[]
   friendshipsSent     Friendship[] @relation("FriendshipUser")
   friendshipsReceived Friendship[] @relation("FriendshipFriend")
@@ -140,30 +141,106 @@ model Question {
   options          Json
   correctAnswer    Int      @map("correct_answer")
   explanation      String?
+  /// Full step-by-step worked solution (shown after answer).
+  solution         String?
   /// Method coaching shown when a learner buys a hint. Teaches the approach, never the answer.
   hint             String?
   /// Identifies the generator template, so a sibling question of the same shape can be served as follow-up practice.
   templateKey      String?  @map("template_key")
   subject          String
   topic            String
+  subtopic         String?
+  questionType     String   @default("mcq") @map("question_type")
   examBody         String?  @map("exam_body")
   examYear         Int?     @map("exam_year")
   paperLabel       String?  @map("paper_label")
   questionNumber   Int?     @map("question_number")
   contentHash      String   @unique @default(cuid()) @map("content_hash")
+  /// Lowercased collapsed text for near-duplicate checks.
+  normalizedText   String?  @map("normalized_text")
   difficulty       String
+  tags             Json?
+  estimatedTimeSeconds Int? @map("estimated_time_seconds")
+  /// draft | validated | rejected | needs_review
+  status           String   @default("draft")
+  /// original_generated | template_corpus | imported
+  sourceType       String   @default("original_generated") @map("source_type")
+  sourceReference  String?  @map("source_reference")
+  batchId          String?  @map("batch_id")
   isActive         Boolean  @default(true) @map("is_active")
   createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
+  batch                GenerationBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
   bookmarks            Bookmark[]
   dailyMissionQuestions DailyMissionQuestion[]
   mockTestQuestions    MockTestQuestion[]
   userAnswers          UserAnsweredQuestion[]
+  practiceAttemptItems PracticeAttemptItem[]
 
   @@index([subject, topic])
+  @@index([subject, topic, difficulty])
+  @@index([status, isActive])
   @@index([examBody, examYear])
   @@index([templateKey])
+  @@index([batchId])
   @@map("questions")
+}
+
+model QuestionSource {
+  id          String   @id @default(uuid())
+  title       String
+  sourceType  String   @map("source_type")
+  urlOrPath   String?  @map("url_or_path")
+  notes       String?
+  extractedAt DateTime? @map("extracted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("question_sources")
+}
+
+model GenerationBatch {
+  id             String   @id @default(uuid())
+  subject        String
+  topic          String
+  difficulty     String
+  requestedCount Int      @map("requested_count")
+  generatedCount Int      @default(0) @map("generated_count")
+  validatedCount Int      @default(0) @map("validated_count")
+  rejectedCount  Int      @default(0) @map("rejected_count")
+  duplicateCount Int      @default(0) @map("duplicate_count")
+  needsReviewCount Int    @default(0) @map("needs_review_count")
+  status         String   @default("pending")
+  report         Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+  completedAt    DateTime? @map("completed_at")
+
+  questions Question[]
+
+  @@index([subject, topic, difficulty])
+  @@map("generation_batches")
+}
+
+model PracticeAttemptItem {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  questionId     String   @map("question_id")
+  sessionId      String?  @map("session_id")
+  selectedAnswer Int      @map("selected_answer")
+  isCorrect      Boolean  @map("is_correct")
+  timeMs         Int?     @map("time_ms")
+  subject        String
+  topic          String
+  difficulty     String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, subject])
+  @@index([userId, topic])
+  @@index([userId, createdAt])
+  @@map("practice_attempt_items")
 }
 
 model Bookmark {

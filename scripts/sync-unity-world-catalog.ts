@@ -8,7 +8,7 @@ import { WORLD_CATALOG } from '../services/api/prisma/world-catalog.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(
   __dirname,
-  '../apps/unity/BankezGame/Assets/StreamingAssets/world-catalog.json',
+  '../apps/unity/WonderRankGame/Assets/StreamingAssets/world-catalog.json',
 );
 
 const entries = WORLD_CATALOG.filter(

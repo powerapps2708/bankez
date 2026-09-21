@@ -4,6 +4,7 @@ import type { CollisionWorld } from './CollisionWorld';
 import type { InteractSystem } from '../interact/InteractSystem';
 import { furnishHouseInterior } from './HouseInterior';
 import type { HouseZones } from './HouseZones';
+import { setShadowCasting } from './loadGlb';
 
 export type HouseStyle = 'plaster' | 'brick';
 
@@ -271,6 +272,9 @@ async function buildFullHouse(
   if (!spec.bare) {
     await furnishHouseInterior(lib, root, spec, collisions, interacts);
   }
+
+  // Soft contact shadows from buildings (receivers are terrain + props)
+  setShadowCasting(root, true, true);
 
   return root;
 }

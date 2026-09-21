@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const CACHE = join(ROOT, '.asset-cache/city-suburban/Models/FBX format');
-const UNITY_KENNEY = join(ROOT, 'apps/unity/BankezGame/Assets/Environment/Models/Kenney');
+const UNITY_KENNEY = join(ROOT, 'apps/unity/WonderRankGame/Assets/Environment/Models/Kenney');
 const TEXTURES_SRC = join(CACHE, 'Textures');
 const TEXTURES_DST = join(UNITY_KENNEY, 'Textures');
 

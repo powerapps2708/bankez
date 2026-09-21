@@ -18,7 +18,7 @@ Expo Go **mat use karo** — poora app test karne ke liye **Dev Client APK** cha
 ## Step 1 — API start karo
 
 ```bash
-cd bankez
+cd wonderrank
 npm install
 npm run api:db:migrate
 npm run api:db:seed
@@ -59,14 +59,14 @@ npx expo run:android
 ```
 
 - Pehli build **15–30 min** lag sakti hai (Gradle + Unity libs).
-- Phone par **Bankez** app install hogi — ye Expo Go **nahi** hai.
+- Phone par **WonderRank** app install hogi — ye Expo Go **nahi** hai.
 - Baad mein sirf Metro chalao:
 
 ```bash
 npx expo start --dev-client
 ```
 
-Phone par **Bankez** app kholo (Expo Go icon mat dabao).
+Phone par **WonderRank** app kholo (Expo Go icon mat dabao).
 
 ---
 
@@ -110,7 +110,7 @@ My World kholo:
 - **Unity 3D** scene = success (`EXPO_PUBLIC_UNITY_WORLD=true` + rebuild)
 - **2D grid** = Unity link nahi hua — dubara `npx expo run:android`
 
-Logcat: `adb logcat | grep -i BankezUnity`
+Logcat: `adb logcat | grep -i WonderRankUnity`
 
 ---
 
@@ -122,7 +122,7 @@ Logcat: `adb logcat | grep -i BankezUnity`
 | API empty topics | `npm run api:db:seed` |
 | Build fail — SDK | Android Studio → SDK Manager → Android 14 SDK |
 | Gradle unityLibrary | `npm run unity:export:android` phir rebuild |
-| App opens Expo Go | Galat app — **Bankez** dev client use karo |
+| App opens Expo Go | Galat app — **WonderRank** dev client use karo |
 
 ---
 

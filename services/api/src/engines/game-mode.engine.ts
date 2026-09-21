@@ -1,4 +1,4 @@
-import type { Difficulty } from '@bankez/shared-types';
+import type { Difficulty } from '@wonderrank/shared-types';
 
 export type GameModeSlug = 'speed-run' | 'survival' | 'boss-battle' | 'treasure-hunt' | 'standard';
 

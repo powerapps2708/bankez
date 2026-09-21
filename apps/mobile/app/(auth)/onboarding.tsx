@@ -1,6 +1,15 @@
 import { router, Redirect } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { GameEntryRewardOverlay } from '@/components/rewards/GameEntryRewardOverlay';
@@ -11,7 +20,6 @@ import { useAuthStore } from '@/stores/authStore';
 import { useRewardStore } from '@/stores/rewardStore';
 import type { Subject } from '@/types';
 
-const EXAMS = ['IBPS PO', 'IBPS Clerk', 'SBI PO', 'SBI Clerk', 'RBI Grade B', 'Other'];
 const SUBJECTS: { id: Subject; label: string }[] = [
   { id: 'maths', label: 'Maths' },
   { id: 'english', label: 'English' },
@@ -26,7 +34,6 @@ export default function OnboardingScreen() {
   const setPlayerSnapshot = useRewardStore((s) => s.setPlayerSnapshot);
 
   const [step, setStep] = useState(1);
-  const [targetExam, setTargetExam] = useState('IBPS PO');
   const [focusSubjects, setFocusSubjects] = useState<Subject[]>(['maths']);
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [loading, setLoading] = useState(false);
@@ -60,7 +67,7 @@ export default function OnboardingScreen() {
 
       const updated = await completeOnboarding(token, {
         displayName: displayName.trim(),
-        targetExam,
+        targetExam: 'Competitive exams',
         focusSubjects,
         character: {
           faceId: 'face-01',
@@ -84,67 +91,56 @@ export default function OnboardingScreen() {
 
   return (
     <>
-      <ScrollView
+      <KeyboardAvoidingView
         style={styles.container}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]}
-        showsVerticalScrollIndicator={false}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Text style={styles.step}>Step {step} of 3</Text>
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.step}>Step {step} of 2</Text>
 
-        {step === 1 ? (
-          <>
-            <Text style={styles.title}>Which exam are you preparing for?</Text>
-            <View style={styles.options}>
-              {EXAMS.map((exam) => (
-                <SelectRow
-                  key={exam}
-                  label={exam}
-                  selected={targetExam === exam}
-                  onPress={() => setTargetExam(exam)}
-                />
-              ))}
-            </View>
-            <Button title="Next" onPress={() => setStep(2)} />
-          </>
-        ) : null}
+          {step === 1 ? (
+            <>
+              <Text style={styles.title}>What do you want to practice?</Text>
+              <Text style={styles.sub}>Pick one or more subjects. You can change this later.</Text>
+              <View style={styles.options}>
+                {SUBJECTS.map((s) => (
+                  <SelectRow
+                    key={s.id}
+                    label={s.label}
+                    selected={focusSubjects.includes(s.id)}
+                    onPress={() => toggleSubject(s.id)}
+                  />
+                ))}
+              </View>
+              <Button title="Next" onPress={() => setStep(2)} />
+            </>
+          ) : null}
 
-        {step === 2 ? (
-          <>
-            <Text style={styles.title}>Pick your focus subjects</Text>
-            <Text style={styles.sub}>You can change this later.</Text>
-            <View style={styles.options}>
-              {SUBJECTS.map((s) => (
-                <SelectRow
-                  key={s.id}
-                  label={s.label}
-                  selected={focusSubjects.includes(s.id)}
-                  onPress={() => toggleSubject(s.id)}
-                />
-              ))}
-            </View>
-            <Button title="Next" onPress={() => setStep(3)} />
-          </>
-        ) : null}
-
-        {step === 3 ? (
-          <>
-            <Text style={styles.title}>What should we call you?</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Display name"
-              placeholderTextColor={colors.textMuted}
-              value={displayName}
-              onChangeText={setDisplayName}
-            />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Button
-              title={loading ? 'Setting up…' : 'Get started'}
-              onPress={() => void finish()}
-              disabled={loading}
-            />
-          </>
-        ) : null}
-      </ScrollView>
+          {step === 2 ? (
+            <>
+              <Text style={styles.title}>What should we call you?</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Display name"
+                placeholderTextColor={colors.textMuted}
+                value={displayName}
+                onChangeText={setDisplayName}
+              />
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              <Button
+                title={loading ? 'Setting up…' : 'Get started'}
+                onPress={() => void finish()}
+                disabled={loading}
+              />
+            </>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <GameEntryRewardOverlay
         visible={entryReward !== null}

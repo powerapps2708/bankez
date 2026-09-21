@@ -3,12 +3,12 @@ import {
   Color,
   Entity,
   FOG_LINEAR,
-  FOG_NONE,
   StandardMaterial,
   type Application,
 } from 'playcanvas';
 import { InteractSystem } from '../interact/InteractSystem';
 import { IslandProgress } from '../progress/IslandProgress';
+import { CountrysideTerrain, polylineToTrail } from '../wonder/CountrysideTerrain';
 import { DayNight } from '../wonder/DayNight';
 import { FoxPet } from '../wonder/FoxPet';
 import { GardenPlot } from '../wonder/GardenPlot';
@@ -24,6 +24,7 @@ import { AmbientVillagers } from '../wonder/Villagers';
 import { ShopCustomers } from '../wonder/ShopCustomers';
 import { whisper } from '../wonder/Whisper';
 import { isLitePlay } from '../perf/litePlay';
+import { measurePresentation } from '../perf/ViewportPresentation';
 import { AssetLibrary, F, N, P, V } from './AssetLibrary';
 import { CollisionWorld } from './CollisionWorld';
 import { buildModularHouse } from './ModularHouse';
@@ -54,7 +55,7 @@ export type WonderlandContext = {
 };
 
 /**
- * BANKez Wonderland — Home → Town → Mountain.
+ * WonderRank Wonderland — Home → Town → Mountain.
  */
 export async function buildWonderlandWorld(app: Application): Promise<WonderlandContext> {
   const root = new Entity('Wonderland');
@@ -70,6 +71,7 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
   const touch =
     typeof document !== 'undefined' &&
     (document.body.classList.contains('touch-play') || document.body.classList.contains('embedded'));
+  const compact = measurePresentation(touch).compact;
 
   await lib.preload([
     V('Wall_Plaster_Straight'),
@@ -94,6 +96,7 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
     V('Prop_Wagon'),
     V('Prop_Brick1'),
     N('CommonTree_1'),
+    N('CommonTree_2'),
     N('CommonTree_3'),
     N('CommonTree_5'),
     N('Pine_2'),
@@ -150,26 +153,74 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
     F('bear'),
   ]);
 
-  // Clear magical day — no grey rain overlay
+  // Warm storybook atmosphere — longer fog for large countryside silhouette
   const dayNight = new DayNight(app, root);
-  if (touch) dayNight.enableLiteMode();
-  app.scene.fog.type = touch ? FOG_NONE : FOG_LINEAR;
-  if (!touch) {
-    app.scene.fog.color = new Color(0.86, 0.78, 0.82);
-    app.scene.fog.start = 42;
-    app.scene.fog.end = 165;
+  app.scene.fog.type = FOG_LINEAR;
+  app.scene.fog.color = new Color(0.72, 0.8, 0.86);
+  app.scene.fog.start = 55;
+  app.scene.fog.end = 240;
+  if (compact) {
+    const rq = measurePresentation(touch).render;
+    dayNight.enableMobileQuality({
+      softShadows: rq.softShadows,
+      shadowResolution: rq.shadowResolution,
+      shadowDistance: rq.shadowDistance,
+      fireflyStride: rq.fireflyStride,
+      fogStartScale: rq.fogStartScale,
+      fogEndScale: rq.fogEndScale,
+    });
+  } else {
+    dayNight.enableDesktopShadows();
   }
 
-  await addTerrain(lib, root);
-  await addCoast(root);
-  await addHome(lib, root, collisions, interacts, houses);
-  await addTown(lib, root, collisions, interacts, houses, dayNight);
-  await addFarmland(lib, root, collisions);
-  await addPaths(lib, root);
-  await addPrettyConnectors(lib, root);
+  // ── Full-island heightmap (replaces flat grass box) ──────────────
+  const countryside = new CountrysideTerrain(app, root, heights);
+  countryside.prepare();
+  // Level pads so cottages / square sit cleanly
+  countryside.flattenPad(-8, 20, 14, 14);
+  countryside.flattenPad(22, 4, 18, 16);
+  countryside.flattenPad(40, -4, 12, 12);
+  countryside.flattenPad(-40, 12, 16, 14);
+  countryside.flattenPad(56, -18, 12, 10);
+  countryside.flattenPad(18, -4, 10, 10); // shop / bakery plot
+  countryside.flattenPad(2, -12, 16, 8, 0.08); // river ford
+
+  // Carve dirt roads into the heightmap before meshing
+  const roadY = (x: number, z: number) => countryside.shapeHeight(x, z) + 0.05;
+  const roadPolylines: Array<Array<[number, number]>> = [
+    // Home → town square
+    [[-6, 18], [2, 14], [10, 6], [14, 2]],
+    // Town → east park / shops
+    [[14, 2], [28, 2], [42, 0], [56, -4], [56, -18]],
+    // Town → farm west
+    [[10, 4], [0, 10], [-14, 12], [-28, 12], [-42, 10]],
+    // North avenue toward coast
+    [[0, 18], [0, 32], [0, 48], [4, 62], [8, 74]],
+    // South toward foothills / mountain trailhead
+    [[8, 0], [4, -10], [2, -20], [2, -36], [2, -48]],
+    // Forest belt path
+    [[-20, 8], [-28, -8], [-32, -24], [-22, -40], [-8, -48]],
+  ];
+  for (const poly of roadPolylines) {
+    countryside.carveCorridor(polylineToTrail(poly, roadY, 4.2), 2.8);
+  }
+
+  // Mountain trail carves into the same map (no second mesh)
+  const mountain = new MountainTrail(app, root, lib, collisions, heights, interacts, progress);
+  await mountain.build(countryside);
+
+  await countryside.commit();
+
+  await addCoast(root, heights);
+  await addHome(lib, root, collisions, interacts, houses, heights);
+  await addTown(lib, root, collisions, interacts, houses, dayNight, heights);
+  await addFarmland(lib, root, collisions, heights);
+  await addPaths(lib, root, heights);
+  await addPrettyConnectors(lib, root, heights);
   await addRiverWithBridge(lib, root, app, collisions, water, heights);
-  await addForest(lib, root, collisions);
-  await addCountrysideDressing(lib, root);
+  await addForest(lib, root, collisions, heights);
+  await addCountrysideDressing(lib, root, heights);
+  await addTerrainDressing(lib, root, heights);
 
   const life = new LifeAmbient(app, root);
   // Gentle idle sway on a few landmark trees
@@ -181,41 +232,54 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
   );
   // On phone: still spawn villagers for town life, but main loop skips heavy anim updates
   // Spread homes across the whole island so folk don't pile in one plaza
-  const villagers = await AmbientVillagers.create(app, root, [
-    { x: 14, z: 4 },
-    { x: -28, z: 12 },
-    { x: 48, z: -6 },
-    { x: 6, z: -30 },
-    { x: -40, z: -20 },
-    { x: 55, z: 22 },
-    { x: -12, z: 40 },
-    { x: 22, z: 48 },
-    { x: -50, z: 8 },
-    { x: 68, z: 4 },
-    { x: 0, z: 58 },
-    { x: 38, z: -32 },
-    { x: -22, z: -36 },
-    { x: 30, z: 28 },
-    { x: -35, z: 32 },
-    { x: 12, z: -14 },
-    { x: 42, z: 10 },
-    { x: -8, z: 22 },
-    { x: 20, z: -20 },
-    { x: -18, z: 50 },
-    { x: 60, z: -12 },
-    { x: -55, z: -6 },
-    { x: 8, z: 36 },
-    { x: 50, z: 36 },
-    { x: -30, z: -8 },
-  ]);
+  const villagers = await AmbientVillagers.create(
+    app,
+    root,
+    [
+    // Shepherd + pasture folk (west meadow)
+    { x: -36, z: 15, palette: 0 },
+    { x: -30, z: 11, palette: 2 },
+    { x: -42, z: 9, palette: 4 },
+    // Bakery / town square
+    { x: 16, z: 2, palette: 1 },
+    { x: 20, z: -2, palette: 3 },
+    { x: 12, z: 8, palette: 5 },
+    { x: 14, z: 4, palette: 0 },
+    // River / bridge approach
+    { x: 8, z: -10, palette: 2 },
+    { x: 12, z: -14, palette: 4 },
+    { x: 4, z: -8, palette: 1 },
+    // East shore cottages
+    { x: 48, z: -6, palette: 3 },
+    { x: 55, z: 22, palette: 5 },
+    { x: 42, z: 10, palette: 0 },
+    // North avenue
+    { x: -12, z: 40, palette: 2 },
+    { x: 22, z: 48, palette: 4 },
+    { x: 0, z: 58, palette: 1 },
+    { x: 8, z: 36, palette: 3 },
+    // Forest edge wanderers
+    { x: -28, z: 12, palette: 5 },
+    { x: -40, z: -20, palette: 0 },
+    { x: -22, z: -36, palette: 2 },
+    { x: 30, z: 28, palette: 4 },
+    { x: -18, z: 50, palette: 1 },
+    { x: 60, z: -12, palette: 3 },
+    { x: 20, z: -20, palette: 5 },
+    ],
+    (x, z) => heights.sample(x, z),
+  );
 
   const garden = new GardenPlot(app, root, lib, collisions, interacts, progress);
+  garden.setGroundSampler((x, z) => heights.sample(x, z));
   await garden.init();
 
   const shop = new ShopPlot(app, root, lib, collisions, interacts, houses, progress);
+  shop.setGroundSampler((x, z) => heights.sample(x, z));
   await shop.init();
 
   const shoppers = new ShopCustomers(app, root, progress);
+  shoppers.setGroundSampler((x, z) => heights.sample(x, z));
   shop.onShopOpened = (style) => {
     shoppers.registerShop(style, 18, -4);
     void shoppers.start(8);
@@ -230,6 +294,7 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
   }
 
   const lots = new TownLots(app, root, lib, collisions, interacts, houses, progress);
+  lots.setGroundSampler((x, z) => heights.sample(x, z));
   lots.onShopBuilt = (style, x, z) => {
     shoppers.registerShop(style, x, z);
     void shoppers.start(8);
@@ -237,18 +302,18 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
   await lots.init();
 
   const land = new LandPlots(app, root, lib, interacts, progress);
+  land.setGroundSampler((x, z) => heights.sample(x, z));
   await land.init();
 
   const fox = new FoxPet(app, root, interacts, progress);
   const pets = new IslandPets(app, root);
 
-  const mountain = new MountainTrail(app, root, lib, collisions, heights, interacts, progress);
-  await mountain.build();
   mountain.setOnFarUnlocked(() => {
     void lots.initFarShore();
   });
 
   const resources = new ResourceField(lib, root, collisions, interacts, progress);
+  resources.setGroundSampler((x, z) => heights.sample(x, z));
   await resources.init(buildIslandResourceSpecs());
   // Every decorative flower / rock / wood crate in the scene becomes gatherable
   resources.bindWorldDressing(root);
@@ -285,36 +350,75 @@ export async function buildWonderlandWorld(app: Application): Promise<Wonderland
   };
 }
 
-async function addTerrain(lib: AssetLibrary, root: Entity) {
-  // Wide countryside floor — breathing room across the island
-  const ground = new Entity('Terrain');
-  ground.addComponent('render', { type: 'box' });
-  ground.setLocalScale(380, 0.4, 160);
-  ground.setPosition(0, -0.2, -10);
-  const mat = new StandardMaterial();
-  mat.diffuse = new Color(0.42, 0.52, 0.44);
-  mat.shininess = 30;
-  try {
-    const tex = await loadTexture(lib.app, 'assets/bellwater/nature/GroundGrass.png');
-    mat.diffuseMap = tex.resource as never;
-    mat.diffuseMapTiling.set(42, 18);
-    mat.diffuse = new Color(0.7, 0.8, 0.68);  // soft sage/mint
-  } catch {
-    /* solid */
-  }
-  mat.update();
-  if (ground.render?.meshInstances[0]) ground.render.meshInstances[0].material = mat;
-  root.addChild(ground);
+function gy(heights: HeightField, x: number, z: number, lift = 0): number {
+  return heights.sample(x, z) + lift;
+}
 
-  // Sparse grass tufts — open lawn between them
+async function addTerrainDressing(lib: AssetLibrary, root: Entity, heights: HeightField) {
+  // Dense layered strips along roads/river — not sparse island spam
   let i = 0;
-  for (let x = -70; x <= 70; x += 48) {
-    for (let z = -55; z <= 40; z += 48) {
-      await lib.spawn(N('Grass_Common_Short'), `Grass_${i++}`, [x + (i % 5), 0, z + ((i * 3) % 7)], {
-        parent: root,
-        scale: 1.7,
-        rotationY: (x * z) % 360,
-      });
+  const roadBands: Array<[number, number, number, number]> = [
+    // x0,z0,x1,z1 center lines; place offset left/right
+    [-6, 18, 14, 2],
+    [14, 2, 56, -18],
+    [10, 4, -42, 10],
+    [0, 18, 4, 66],
+    [8, 0, 2, -48],
+    [-28, -28, -28, -28], // forest hub
+  ];
+
+  for (const [x0, z0, x1, z1] of roadBands) {
+    if (x0 === x1 && z0 === z1) continue;
+    const dist = Math.hypot(x1 - x0, z1 - z0);
+    const steps = Math.max(4, Math.ceil(dist / 5));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const cx = x0 + (x1 - x0) * t;
+      const cz = z0 + (z1 - z0) * t;
+      const nx = -(z1 - z0) / (dist || 1);
+      const nz = (x1 - x0) / (dist || 1);
+      for (const side of [-1, 1] as const) {
+        const ox = cx + nx * side * (2.8 + (s % 3) * 0.4);
+        const oz = cz + nz * side * (2.8 + (s % 3) * 0.4);
+        const y = gy(heights, ox, oz);
+        if (y > 12) continue;
+        const kind = (s + side + i) % 5;
+        if (kind === 0 || kind === 1) {
+          await lib.spawn(N('Grass_Common_Tall'), `StripGrass_${i++}`, [ox, y, oz], {
+            parent: root,
+            scale: 1.4,
+            rotationY: (ox * oz) % 360,
+          });
+        } else if (kind === 2) {
+          await lib.spawn(N('Flower_3_Group'), `StripFl_${i++}`, [ox, y, oz], {
+            parent: root,
+            scale: 1.15,
+          });
+        } else if (kind === 3) {
+          await lib.spawn(N('Bush_Common'), `StripBush_${i++}`, [ox, y, oz], {
+            parent: root,
+            scale: 1.1,
+          });
+        } else {
+          await lib.spawn(N('Grass_Wispy_Tall'), `StripWisp_${i++}`, [ox, y, oz], {
+            parent: root,
+            scale: 1.25,
+          });
+        }
+      }
+    }
+  }
+
+  // Meadow pocket near farm
+  for (let x = -50; x <= -22; x += 4) {
+    for (let z = 2; z <= 20; z += 4) {
+      const y = gy(heights, x, z);
+      await lib.spawn(
+        ((x + z) % 8 === 0 ? N('Flower_4_Group') : N('Grass_Common_Short')) as string,
+        `Meadow_${i++}`,
+        [x, y, z],
+        { parent: root, scale: 1.3, rotationY: (x * z) % 360 },
+      );
     }
   }
 }
@@ -325,14 +429,15 @@ async function addHome(
   collisions: CollisionWorld,
   interacts: InteractSystem,
   houses: HouseZones,
+  heights: HeightField,
 ) {
-  // Your cottage — original modular look
+  const hy = gy(heights, -10, 18);
   await buildModularHouse(
     lib,
     root,
     {
       name: 'HomeCottage',
-      origin: [-10, 0, 18],
+      origin: [-10, hy, 18],
       widthCells: 5,
       depthCells: 5,
       style: 'plaster',
@@ -345,16 +450,26 @@ async function addHome(
     houses,
   );
 
-  await lib.spawn(P('lantern'), 'DoorLantern', [-3.5, 0, 20], { parent: root, scale: 1.1 });
-  await lib.spawn(N('Flower_3_Group'), 'HomeFlowerA', [-7, 0, 22], { parent: root, scale: 1.2 });
-  await lib.spawn(N('Bush_Common'), 'HomeBush', [-14, 0, 14], { parent: root, scale: 1.25 });
-  await lib.spawn(F('loungeChair'), 'PorchChair', [-6.5, 0, 19], {
+  await lib.spawn(P('lantern'), 'DoorLantern', [-3.5, gy(heights, -3.5, 20), 20], {
+    parent: root,
+    scale: 1.1,
+  });
+  await lib.spawn(N('Flower_3_Group'), 'HomeFlowerA', [-7, gy(heights, -7, 22), 22], {
+    parent: root,
+    scale: 1.2,
+  });
+  await lib.spawn(N('Bush_Common'), 'HomeBush', [-14, gy(heights, -14, 14), 14], {
+    parent: root,
+    scale: 1.25,
+  });
+  await lib.spawn(F('loungeChair'), 'PorchChair', [-6.5, gy(heights, -6.5, 19), 19], {
     parent: root,
     scale: 0.14,
     rotationY: 100,
   });
   for (let i = 0; i < 3; i++) {
-    await lib.spawn(N('RockPath_Round_Thin'), `HomePath_${i}`, [-2.5 + i * 1.6, 0.02, 19], {
+    const x = -2.5 + i * 1.6;
+    await lib.spawn(N('RockPath_Round_Thin'), `HomePath_${i}`, [x, gy(heights, x, 19, 0.02), 19], {
       parent: root,
       scale: 1.0,
       rotationY: 90,
@@ -365,7 +480,7 @@ async function addHome(
     id: 'home_welcome',
     kind: 'inspect',
     prompt: 'Look',
-    position: { x: -1, y: 1, z: 19 },
+    position: { x: -1, y: hy + 1, z: 19 },
     radius: 2.4,
     onActivate: () => whisper('Your cottage. Build shops on empty lots — bakery, florist, or book shop.'),
   });
@@ -378,6 +493,7 @@ async function addTown(
   interacts: InteractSystem,
   houses: HouseZones,
   dayNight: DayNight,
+  heights: HeightField,
 ) {
   const lite =
     typeof document !== 'undefined' &&
@@ -389,7 +505,7 @@ async function addTown(
     root,
     {
       name: 'NeighborCottage',
-      origin: [28, 0, 8],
+      origin: [28, gy(heights, 28, 8), 8],
       widthCells: 4,
       depthCells: 4,
       style: 'plaster',
@@ -407,7 +523,7 @@ async function addTown(
     root,
     {
       name: 'NeighborCottageB',
-      origin: [38, 0, -6],
+      origin: [38, gy(heights, 38, -6), -6],
       widthCells: 4,
       depthCells: 4,
       style: 'brick',
@@ -420,83 +536,55 @@ async function addTown(
     houses,
   );
 
-  await lib.spawn(P('fountain-round'), 'TownFountain', [12, 0, 0], { parent: root, scale: 1.2 });
+  await lib.spawn(P('fountain-round'), 'TownFountain', [12, gy(heights, 12, 0), 0], { parent: root, scale: 1.2 });
   collisions.addBox('townFountain', 12, 0, 0.95, 0.95);
 
-  await lib.spawn(F('bench'), 'TownBenchA', [8, 0, 3.5], { parent: root, scale: 0.15, rotationY: 25 });
-  await lib.spawn(F('bench'), 'TownBenchB', [16, 0, -3.5], { parent: root, scale: 0.15, rotationY: -20 });
+  await lib.spawn(F('bench'), 'TownBenchA', [8, gy(heights, 8, 3.5), 3.5], { parent: root, scale: 0.15, rotationY: 25 });
+  await lib.spawn(F('bench'), 'TownBenchB', [16, gy(heights, 16, -3.5), -3.5], { parent: root, scale: 0.15, rotationY: -20 });
 
-  await lib.spawn(P('stall'), 'MarketStallA', [6, 0, -4], { parent: root, scale: 1.05, rotationY: 90 });
-  await lib.spawn(V('Prop_Crate'), 'MarketCrate', [6.8, 0, -3.2], { parent: root, scale: 0.65 });
-  await lib.spawn(P('stall'), 'MarketStallB', [18, 0, 4], { parent: root, scale: 1.05, rotationY: -90 });
-  await lib.spawn(P('stall'), 'MarketStallC', [10, 0, -6], { parent: root, scale: 0.95, rotationY: 180 });
+  await lib.spawn(P('stall'), 'MarketStallA', [6, gy(heights, 6, -4), -4], { parent: root, scale: 1.05, rotationY: 90 });
+  await lib.spawn(V('Prop_Crate'), 'MarketCrate', [6.8, gy(heights, 6.8, -3.2), -3.2], { parent: root, scale: 0.65 });
+  await lib.spawn(P('stall'), 'MarketStallB', [18, gy(heights, 18, 4), 4], { parent: root, scale: 1.05, rotationY: -90 });
+  await lib.spawn(P('stall'), 'MarketStallC', [10, gy(heights, 10, -6), -6], { parent: root, scale: 0.95, rotationY: 180 });
+  // Bakery landmark — warm red stall + crates by the square
+  await lib.spawn(P('stall-red'), 'BakeryStall', [18, gy(heights, 18, -4), -4], { parent: root, scale: 1.15, rotationY: -90 });
+  await lib.spawn(V('Prop_Crate'), 'BakeryCrateA', [17.2, gy(heights, 17.2, -3.2), -3.2], { parent: root, scale: 0.55 });
+  await lib.spawn(V('Prop_Crate'), 'BakeryCrateB', [18.6, gy(heights, 18.6, -5.0), -5.0], { parent: root, scale: 0.5, rotationY: 25 });
+  await lib.spawn(P('lantern'), 'BakeryLantern', [16.5, gy(heights, 16.5, -2.5), -2.5], { parent: root, scale: 1.0 });
 
-  // Warm market canopy
-  const canopy = new Entity('MarketCanopy');
-  canopy.addComponent('render', { type: 'box' });
-  canopy.setLocalScale(8.5, 0.12, 6.5);
-  canopy.setPosition(12, 3.4, 0);
-  applyMat(canopy, solid(0.85, 0.4, 0.28));
-  root.addChild(canopy);
-  for (let i = 0; i < 5; i++) {
-    const stripe = new Entity(`CanopyStripe_${i}`);
-    stripe.addComponent('render', { type: 'box' });
-    stripe.setLocalScale(1.4, 0.13, 6.4);
-    stripe.setPosition(12 - 3.2 + i * 1.6, 3.42, 0);
-    applyMat(stripe, solid(i % 2 === 0 ? 0.96 : 0.85, i % 2 === 0 ? 0.88 : 0.4, i % 2 === 0 ? 0.7 : 0.28));
-    root.addChild(stripe);
-  }
-  for (const [px, pz] of [
-    [8.5, -2.5],
-    [15.5, -2.5],
-    [8.5, 2.5],
-    [15.5, 2.5],
-  ] as Array<[number, number]>) {
-    const post = new Entity('CanopyPost');
-    post.addComponent('render', { type: 'cylinder' });
-    post.setLocalScale(0.2, 3.4, 0.2);
-    post.setPosition(px, 1.7, pz);
-    applyMat(post, solid(0.4, 0.28, 0.16));
-    root.addChild(post);
-  }
+  // Village markers — real props only (no box canopy / cylinder gates)
+  await lib.spawn(P('hedge'), 'SquareHedgeA', [8, gy(heights, 8, 6), 6], {
+    parent: root,
+    scale: 1.15,
+    rotationY: 90,
+  });
+  await lib.spawn(P('hedge'), 'SquareHedgeB', [16, gy(heights, 16, -6), -6], {
+    parent: root,
+    scale: 1.15,
+    rotationY: 90,
+  });
+  await lib.spawn(P('lantern'), 'SquareLampN', [0, gy(heights, 0, 18), 18], {
+    parent: root,
+    scale: 1.15,
+  });
+  await lib.spawn(P('lantern'), 'SquareLampE', [30, gy(heights, 30, 0), 0], {
+    parent: root,
+    scale: 1.15,
+  });
 
-  for (const [gx, gz, rot, name] of [
-    [0, 18, 0, 'North'],
-    [30, 0, 90, 'East'],
-  ] as Array<[number, number, number, string]>) {
-    const arch = new Entity(`TownGate_${name}`);
-    arch.setPosition(gx, 0, gz);
-    arch.setEulerAngles(0, rot, 0);
-    root.addChild(arch);
-    for (const ox of [-2.2, 2.2]) {
-      const gp = new Entity('GatePost');
-      gp.addComponent('render', { type: 'cylinder' });
-      gp.setLocalScale(0.35, 3.2, 0.35);
-      gp.setLocalPosition(ox, 1.6, 0);
-      applyMat(gp, solid(0.42, 0.32, 0.2));
-      arch.addChild(gp);
-    }
-    const beam = new Entity('GateBeam');
-    beam.addComponent('render', { type: 'box' });
-    beam.setLocalScale(5.0, 0.4, 0.4);
-    beam.setLocalPosition(0, 3.3, 0);
-    applyMat(beam, solid(0.5, 0.35, 0.2));
-    arch.addChild(beam);
-  }
-
-  await lib.spawn(N('CommonTree_3'), 'SquareTreeA', [9, 0, -5], { parent: root, scale: 1.25 });
-  await lib.spawn(N('CommonTree_1'), 'SquareTreeB', [22, 0, 8], { parent: root, scale: 1.2 });
-  await lib.spawn(N('Flower_3_Group'), 'SquareFlower', [14, 0, 5], { parent: root, scale: 1.2 });
-  await lib.spawn(P('hedge'), 'ParkHedge', [12, 0, 9], { parent: root, scale: 1.2 });
-  await lib.spawn(F('bench'), 'ParkBench', [10, 0, 8], { parent: root, scale: 0.14, rotationY: -15 });
+  await lib.spawn(N('CommonTree_3'), 'SquareTreeA', [9, gy(heights, 9, -5), -5], { parent: root, scale: 1.25 });
+  await lib.spawn(N('CommonTree_1'), 'SquareTreeB', [22, gy(heights, 22, 8), 8], { parent: root, scale: 1.2 });
+  await lib.spawn(N('Flower_3_Group'), 'SquareFlower', [14, gy(heights, 14, 5), 5], { parent: root, scale: 1.2 });
+  await lib.spawn(P('hedge'), 'ParkHedge', [12, gy(heights, 12, 9), 9], { parent: root, scale: 1.2 });
+  await lib.spawn(F('bench'), 'ParkBench', [10, gy(heights, 10, 8), 8], { parent: root, scale: 0.14, rotationY: -15 });
 
   // Warm east park (no extra houses — shop lots go there)
-  await lib.spawn(P('fountain-round'), 'EastFountain', [56, 0, -20], { parent: root, scale: 1.0 });
+  await lib.spawn(P('fountain-round'), 'EastFountain', [56, gy(heights, 56, -20), -20], { parent: root, scale: 1.0 });
   collisions.addBox('eastFountain', 56, -20, 0.85, 0.85);
-  await lib.spawn(F('bench'), 'EastBench', [52, 0, -16], { parent: root, scale: 0.14, rotationY: 25 });
-  await lib.spawn(N('Flower_3_Group'), 'EastFlA', [54, 0, -24], { parent: root, scale: 1.3 });
-  await lib.spawn(N('Flower_4_Group'), 'EastFlB', [58, 0, -24], { parent: root, scale: 1.25 });
-  await lib.spawn(N('CommonTree_3'), 'EastTree', [62, 0, -28], { parent: root, scale: 1.2 });
+  await lib.spawn(F('bench'), 'EastBench', [52, gy(heights, 52, -16), -16], { parent: root, scale: 0.14, rotationY: 25 });
+  await lib.spawn(N('Flower_3_Group'), 'EastFlA', [54, gy(heights, 54, -24), -24], { parent: root, scale: 1.3 });
+  await lib.spawn(N('Flower_4_Group'), 'EastFlB', [58, gy(heights, 58, -24), -24], { parent: root, scale: 1.25 });
+  await lib.spawn(N('CommonTree_3'), 'EastTree', [62, gy(heights, 62, -28), -28], { parent: root, scale: 1.2 });
 
   const lampSpots: Array<[number, number]> = [
     [12, 4],
@@ -509,7 +597,8 @@ async function addTown(
   ];
   let i = 0;
   for (const [x, z] of lampSpots) {
-    await lib.spawn(P('lantern'), `TownLamp_${i}`, [x, 0, z], { parent: root, scale: 1.15 });
+    const ly = gy(heights, x, z);
+    await lib.spawn(P('lantern'), `TownLamp_${i}`, [x, ly, z], { parent: root, scale: 1.15 });
     if (!lite) {
       const glow = new Entity(`TownGlow_${i}`);
       glow.addComponent('light', {
@@ -519,7 +608,7 @@ async function addTown(
         range: 7,
         castShadows: false,
       });
-      glow.setPosition(x, 1.7, z);
+      glow.setPosition(x, ly + 1.7, z);
       root.addChild(glow);
       dayNight.registerLantern(glow);
     }
@@ -530,58 +619,143 @@ async function addTown(
     id: 'town_square',
     kind: 'inspect',
     prompt: 'Look',
-    position: { x: 12, y: 1, z: 1 },
+    position: { x: 12, y: (gy(heights, 12, 1)) + 1, z: 1 },
     radius: 3,
     onActivate: () => whisper('Warm town square — market canopy, then empty lots to open your own shops.'),
   });
 }
 
-async function addPrettyConnectors(lib: AssetLibrary, root: Entity) {
-  // Flower belts along avenues — warm cute town edges
+async function addPrettyConnectors(lib: AssetLibrary, root: Entity, heights: HeightField) {
   for (let z = 28; z <= 60; z += 14) {
-    await lib.spawn(N('Flower_3_Group'), `AveFlL_${z}`, [-4.5, 0, z], { parent: root, scale: 1.15 });
-    await lib.spawn(N('Flower_4_Group'), `AveFlR_${z}`, [4.5, 0, z], { parent: root, scale: 1.1 });
+    await lib.spawn(N('Flower_3_Group'), `AveFlL_${z}`, [-4.5, gy(heights, -4.5, z), z], {
+      parent: root,
+      scale: 1.15,
+    });
+    await lib.spawn(N('Flower_4_Group'), `AveFlR_${z}`, [4.5, gy(heights, 4.5, z), z], {
+      parent: root,
+      scale: 1.1,
+    });
   }
   for (let x = 32; x <= 68; x += 14) {
-    await lib.spawn(N('Flower_3_Group'), `EastFlN_${x}`, [x, 0, 4], { parent: root, scale: 1.1 });
-    await lib.spawn(N('Bush_Common'), `EastBush_${x}`, [x, 0, -4], { parent: root, scale: 1.05 });
+    await lib.spawn(N('Flower_3_Group'), `EastFlN_${x}`, [x, gy(heights, x, 4), 4], {
+      parent: root,
+      scale: 1.1,
+    });
+    await lib.spawn(N('Bush_Common'), `EastBush_${x}`, [x, gy(heights, x, -4), -4], {
+      parent: root,
+      scale: 1.05,
+    });
   }
-  await lib.spawn(P('hedge'), 'HedgeNorthGate', [0, 0, 22], { parent: root, scale: 1.1, rotationY: 90 });
-  await lib.spawn(P('hedge'), 'HedgeEastGate', [36, 0, 0], { parent: root, scale: 1.15 });
-  await lib.spawn(P('lantern'), 'GateLampN', [3, 0, 22], { parent: root, scale: 1.05 });
-  await lib.spawn(P('lantern'), 'GateLampE', [36, 0, 3], { parent: root, scale: 1.05 });
+  await lib.spawn(P('hedge'), 'HedgeNorthGate', [0, gy(heights, 0, 22), 22], {
+    parent: root,
+    scale: 1.1,
+    rotationY: 90,
+  });
+  await lib.spawn(P('hedge'), 'HedgeEastGate', [36, gy(heights, 36, 0), 0], {
+    parent: root,
+    scale: 1.15,
+  });
+  await lib.spawn(P('lantern'), 'GateLampN', [3, gy(heights, 3, 22), 22], {
+    parent: root,
+    scale: 1.05,
+  });
+  await lib.spawn(P('lantern'), 'GateLampE', [36, gy(heights, 36, 3), 3], {
+    parent: root,
+    scale: 1.05,
+  });
 }
 
-async function addFarmland(lib: AssetLibrary, root: Entity, collisions: CollisionWorld) {
-  for (let i = 0; i < 4; i++) {
-    await lib.spawn(V('Prop_WoodenFence_Single'), `FarmFence_${i}`, [-36 + i * 3.2, 0, 16], {
+async function addFarmland(
+  lib: AssetLibrary,
+  root: Entity,
+  collisions: CollisionWorld,
+  heights: HeightField,
+) {
+  for (let i = 0; i < 8; i++) {
+    const x = -44 + i * 3.0;
+    await lib.spawn(V('Prop_WoodenFence_Single'), `FarmFenceN_${i}`, [x, gy(heights, x, 20), 20], {
       parent: root,
     });
   }
-  for (let i = 0; i < 3; i++) {
-    await lib.spawn(N('Grass_Wispy_Tall'), `CropRow_${i}`, [-34 + i * 4, 0, 10], {
+  for (let i = 0; i < 6; i++) {
+    const z = 18 - i * 2.8;
+    await lib.spawn(V('Prop_WoodenFence_Extension1'), `FarmFenceW_${i}`, [-46, gy(heights, -46, z), z], {
       parent: root,
-      scale: 1.6,
-      rotationY: i * 20,
+      rotationY: 90,
     });
   }
-  await lib.spawn(N('CommonTree_5'), 'OrchardA', [-42, 0, 8], { parent: root, scale: 1.4 });
-  await lib.spawn(N('CommonTree_3'), 'OrchardB', [-48, 0, 0], { parent: root, scale: 1.3 });
-  await lib.spawn(N('CommonTree_1'), 'OrchardC', [-40, 0, -6], { parent: root, scale: 1.25 });
+  for (let i = 0; i < 5; i++) {
+    const z = 16 - i * 2.6;
+    await lib.spawn(V('Prop_WoodenFence_Extension2'), `FarmFenceE_${i}`, [-22, gy(heights, -22, z), z], {
+      parent: root,
+      rotationY: 90,
+    });
+  }
+  await lib.spawn(P('fence-gate'), 'FarmGate', [-22, gy(heights, -22, 12), 12], {
+    parent: root,
+    scale: 1.1,
+    rotationY: 90,
+  });
+
+  for (let i = 0; i < 5; i++) {
+    const x = -40 + i * 3.5;
+    await lib.spawn(N('Grass_Wispy_Tall'), `CropRow_${i}`, [x, gy(heights, x, 8), 8], {
+      parent: root,
+      scale: 1.7,
+      rotationY: i * 18,
+    });
+  }
+  await lib.spawn(N('CommonTree_5'), 'OrchardA', [-42, gy(heights, -42, 8), 8], {
+    parent: root,
+    scale: 1.4,
+  });
+  await lib.spawn(N('CommonTree_3'), 'OrchardB', [-48, gy(heights, -48, 0), 0], {
+    parent: root,
+    scale: 1.3,
+  });
+  await lib.spawn(N('CommonTree_1'), 'OrchardC', [-40, gy(heights, -40, -6), -6], {
+    parent: root,
+    scale: 1.25,
+  });
+  await lib.spawn(N('Bush_Common_Flowers'), 'OrchardBush', [-36, gy(heights, -36, 4), 4], {
+    parent: root,
+    scale: 1.2,
+  });
   collisions.addBox('orchard_a', -42, 8, 0.45, 0.45);
 
+  const pondY = gy(heights, -38, 20);
   const pond = new Entity('FarmPond');
   pond.addComponent('render', { type: 'cylinder' });
   pond.setLocalScale(5, 0.12, 3.6);
-  pond.setPosition(-38, 0.04, 20);
+  pond.setPosition(-38, pondY + 0.04, 20);
   applyMat(pond, solid(0.25, 0.45, 0.55));
   root.addChild(pond);
-  await lib.spawn(N('Fern_1'), 'PondFern', [-35, 0, 18], { parent: root, scale: 1.3 });
-  await lib.spawn(V('Prop_Wagon'), 'FarmWagon', [-30, 0, 4], { parent: root, scale: 0.9, rotationY: -35 });
+  await lib.spawn(N('Fern_1'), 'PondFernA', [-35, gy(heights, -35, 18), 18], {
+    parent: root,
+    scale: 1.3,
+  });
+  await lib.spawn(N('Fern_1'), 'PondFernB', [-41, gy(heights, -41, 21), 21], {
+    parent: root,
+    scale: 1.15,
+    rotationY: 40,
+  });
+  await lib.spawn(N('Rock_Medium_1'), 'PondRock', [-36, gy(heights, -36, 22), 22], {
+    parent: root,
+    scale: 0.7,
+    rotationY: 20,
+  });
+  await lib.spawn(V('Prop_Wagon'), 'FarmWagon', [-30, gy(heights, -30, 4), 4], {
+    parent: root,
+    scale: 0.9,
+    rotationY: -35,
+  });
+  await lib.spawn(N('CommonTree_2'), 'KnollTree', [-40, gy(heights, -40, 14), 14], {
+    parent: root,
+    scale: 1.2,
+  });
 }
 
-async function addCountrysideDressing(lib: AssetLibrary, root: Entity) {
-  // Intentional clusters with open lawn between — not even scatter
+async function addCountrysideDressing(lib: AssetLibrary, root: Entity, heights: HeightField) {
   const rockClusters: Array<Array<[number, number, number, number]>> = [
     [
       [-55, 18, 2.4, 20],
@@ -595,7 +769,7 @@ async function addCountrysideDressing(lib: AssetLibrary, root: Entity) {
   let i = 0;
   for (const cluster of rockClusters) {
     for (const [x, z, s, r] of cluster) {
-      await lib.spawn(N('Rock_Medium_2'), `CountryRock_${i++}`, [x, 0, z], {
+      await lib.spawn(N('Rock_Medium_2'), `CountryRock_${i++}`, [x, gy(heights, x, z), z], {
         parent: root,
         scale: s,
         rotationY: r,
@@ -603,7 +777,6 @@ async function addCountrysideDressing(lib: AssetLibrary, root: Entity) {
     }
   }
 
-  // Nature zone clusters (west orchard edge + south trail) — leave plaza/meadow open
   const loneTrees: Array<[string, number, number, number]> = [
     [N('CommonTree_5'), -32, 24, 1.35],
     [N('CommonTree_1'), -28, 20, 1.15],
@@ -613,91 +786,86 @@ async function addCountrysideDressing(lib: AssetLibrary, root: Entity) {
     [N('CommonTree_3'), 12, -52, 1.15],
     [N('CommonTree_1'), -50, 5, 1.15],
     [N('CommonTree_3'), 74, 14, 1.15],
+    [N('TwistedTree_2'), -45, -22, 1.2],
+    [N('Pine_2'), -15, -42, 1.4],
+    [N('CommonTree_5'), 25, -45, 1.25],
+    [N('Bush_Common_Flowers'), -38, -12, 1.3],
   ];
   let t = 0;
   for (const [url, x, z, s] of loneTrees) {
-    await lib.spawn(url, `LoneTree_${t++}`, [x, 0, z], { parent: root, scale: s, rotationY: t * 37 });
+    await lib.spawn(url, `LoneTree_${t++}`, [x, gy(heights, x, z), z], {
+      parent: root,
+      scale: s,
+      rotationY: t * 37,
+    });
   }
 
   for (const [x, z] of [
     [-40, -15],
     [30, -28],
+    [-8, -30],
+    [18, 35],
   ] as Array<[number, number]>) {
-    await lib.spawn(N('Bush_Common'), `CountryBush_${x}`, [x, 0, z], { parent: root, scale: 1.25 });
+    await lib.spawn(N('Bush_Common'), `CountryBush_${x}`, [x, gy(heights, x, z), z], {
+      parent: root,
+      scale: 1.25,
+    });
+  }
+
+  // Layered roadside flora along south trail & farm edge
+  for (let z = -40; z <= 10; z += 6) {
+    const x = 5 + (z % 5);
+    if ((z / 6) % 2 === 0) {
+      await lib.spawn(N('Flower_3_Group'), `RoadFl_${z}`, [x, gy(heights, x, z), z], {
+        parent: root,
+        scale: 1.1,
+      });
+    } else {
+      await lib.spawn(N('Grass_Common_Tall'), `RoadGr_${z}`, [x - 2, gy(heights, x - 2, z), z], {
+        parent: root,
+        scale: 1.3,
+      });
+    }
   }
 }
 
-async function addPaths(lib: AssetLibrary, root: Entity) {
-  const roadMat = solid(0.48, 0.4, 0.28);
+async function addPaths(lib: AssetLibrary, root: Entity, heights: HeightField) {
+  // RockPath GLBs only — densified along routes, Y from heightmap
+  const routes: Array<Array<[number, number]>> = [
+    [[-6, 18], [0, 16], [4, 12], [8, 8], [12, 4], [14, 2]],
+    [[14, 2], [20, 2], [28, 2], [36, 0], [44, -2], [52, -4], [56, -10], [56, -18]],
+    [[10, 4], [4, 8], [-2, 11], [-10, 12], [-18, 12], [-28, 12], [-38, 10]],
+    [[0, 18], [0, 26], [0, 34], [0, 42], [0, 50], [2, 58], [4, 66]],
+    [[8, 0], [4, -6], [2, -12], [2, -18], [2, -26], [2, -34], [2, -42], [2, -48]],
+    [[-20, 8], [-26, -2], [-30, -12], [-32, -22], [-28, -32], [-18, -40]],
+    [[12, 0], [14, -2], [16, -4], [18, -4]], // bakery approach
+  ];
 
-  const layRoad = (name: string, x: number, z: number, sx: number, sz: number) => {
-    const road = new Entity(name);
-    road.addComponent('render', { type: 'box' });
-    road.setLocalScale(sx, 0.04, sz);
-    road.setPosition(x, 0.015, z);
-    applyMat(road, roadMat);
-    root.addChild(road);
-  };
-
-  // Continuous dirt avenues — wide, open street grid
-  layRoad('RoadNorthSpine', 0, 44, 3.4, 48); // z ~20→68
-  layRoad('RoadCross28', 0, 28, 56, 2.6); // x -28→28
-  layRoad('RoadCross46', 0, 46, 56, 2.6);
-  layRoad('RoadCross62', 0, 62, 48, 2.6);
-  layRoad('RoadEastLane', 22, 44, 2.4, 40);
-  layRoad('RoadWestLane', -22, 44, 2.4, 40);
-  layRoad('RoadHomeToSquare', 6, 14, 14, 2.6);
-  layRoad('RoadSquareEast', 28, 2, 28, 2.4);
-  layRoad('RoadEastSpine', 56, 0, 2.8, 44); // north-south through east district
-  layRoad('RoadEastCross', 56, -16, 36, 2.4);
-  layRoad('RoadSouth', 4, -18, 2.8, 40);
-
-  // Stepping stones on top for texture
-  for (let x = 0; x <= 12; x += 3.4) {
-    const z = 14 + Math.sin(x * 0.35) * 0.6;
-    await lib.spawn(N('RockPath_Round_Wide'), `TownPath_${x}`, [x, 0.03, z], {
-      parent: root,
-      scale: 1.25,
-      rotationY: 90,
-    });
-  }
-  for (let x = -4; x >= -28; x -= 3.6) {
-    await lib.spawn(N('RockPath_Round_Thin'), `FarmPath_${x}`, [x, 0.03, 12], {
-      parent: root,
-      scale: 1.1,
-      rotationY: 90,
-    });
-  }
-  for (let z = 6; z >= -42; z -= 3.2) {
-    const x = z > 0 ? 8 : z > -16 ? 3 : 0;
-    await lib.spawn(N('RockPath_Round_Wide'), `SouthPath_${z}`, [x, 0.03, z], { parent: root, scale: 1.45 });
-  }
-  for (let x = 12; x <= 18; x += 3.2) {
-    await lib.spawn(N('RockPath_Round_Thin'), `ShopPath_${x}`, [x, 0.03, -2], {
-      parent: root,
-      scale: 1.05,
-      rotationY: 90,
-    });
-  }
-  // North avenue stones — spaced for a long walk
-  for (let z = 22; z <= 68; z += 4.2) {
-    await lib.spawn(N('RockPath_Round_Wide'), `NorthPath_${z}`, [0, 0.03, z], {
-      parent: root,
-      scale: 1.35,
-    });
-  }
-  for (let x = 20; x <= 70; x += 4.2) {
-    await lib.spawn(N('RockPath_Round_Thin'), `EastPath_${x}`, [x, 0.03, 0], {
-      parent: root,
-      scale: 1.1,
-      rotationY: 90,
-    });
-  }
-  for (let z = -28; z <= 20; z += 4.2) {
-    await lib.spawn(N('RockPath_Round_Wide'), `EastSpine_${z}`, [56, 0.03, z], {
-      parent: root,
-      scale: 1.25,
-    });
+  let si = 0;
+  for (const route of routes) {
+    for (let i = 0; i < route.length - 1; i++) {
+      const [x0, z0] = route[i]!;
+      const [x1, z1] = route[i + 1]!;
+      const dist = Math.hypot(x1 - x0, z1 - z0);
+      const steps = Math.max(1, Math.ceil(dist / 2.2));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const x = x0 + (x1 - x0) * t;
+        const z = z0 + (z1 - z0) * t;
+        const y = gy(heights, x, z, 0.04);
+        const wide = si % 3 !== 1;
+        await lib.spawn(
+          wide ? N('RockPath_Round_Wide') : N('RockPath_Round_Thin'),
+          `PathStone_${si++}`,
+          [x, y, z],
+          {
+            parent: root,
+            scale: wide ? 1.4 : 1.1,
+            rotationY: (Math.atan2(x1 - x0, z1 - z0) * 180) / Math.PI + (si % 5) * 7,
+          },
+        );
+      }
+    }
   }
 }
 
@@ -712,83 +880,87 @@ async function addRiverWithBridge(
   void collisions;
   const riverMat = createRiverMaterial(app);
   const bedMat = solid(0.22, 0.18, 0.12);
+  const fordY = gy(heights, 2, -12);
 
-  // River is decorative only near town — NO water volumes on the crossing (blue jam source)
   const step = 5;
   for (let x = -28; x <= 22; x += step) {
+    const y = gy(heights, x, -12);
     if (x >= -16 && x <= 18) {
-      // Under + beside bridge: visual only, solid walkable ford pad
-      addRiverSurface(root, `RiverFordVis_${x}`, x, 0.02, -12, 5.0, 9.0, 90, riverMat);
+      addRiverSurface(root, `RiverFordVis_${x}`, x, fordY + 0.02, -12, 5.0, 9.0, 90, riverMat);
       continue;
     }
     const bed = new Entity(`RiverBed_${x}`);
     bed.addComponent('render', { type: 'box' });
     bed.setLocalScale(5.4, 0.3, 10);
-    bed.setPosition(x, -0.25, -12);
+    bed.setPosition(x, y - 0.35, -12);
     applyMat(bed, bedMat);
     root.addChild(bed);
-    addRiverSurface(root, `River_${x}`, x, 0.05, -12, 5.2, 9.5, 90, riverMat);
-    // Far river segments only — keep clear of the bridge
+    addRiverSurface(root, `River_${x}`, x, y + 0.02, -12, 5.2, 9.5, 90, riverMat);
     water.add({ id: `river_${x}`, x, z: -12, hx: 2.8, hz: 2.0, depth: 0.04, drag: 0.96 });
   }
 
-  await lib.spawn(P('bridge_center_wood'), 'BridgeB', [2, 0.2, -12], { parent: root, scale: 3.4 });
-  await lib.spawn(P('bridge_side_wood'), 'BridgeA', [-0.8, 0.15, -12], { parent: root, scale: 3.0 });
-  await lib.spawn(P('bridge_side_wood'), 'BridgeC', [4.8, 0.15, -12], { parent: root, scale: 3.0 });
+  await lib.spawn(P('bridge_center_wood'), 'BridgeB', [2, fordY + 0.25, -12], {
+    parent: root,
+    scale: 3.4,
+  });
+  await lib.spawn(P('bridge_side_wood'), 'BridgeA', [-0.8, fordY + 0.2, -12], {
+    parent: root,
+    scale: 3.0,
+  });
+  await lib.spawn(P('bridge_side_wood'), 'BridgeC', [4.8, fordY + 0.2, -12], {
+    parent: root,
+    scale: 3.0,
+  });
 
-  // One big flat ford under the whole blue crossing — never sink / never jam
-  heights.addPad({ id: 'river_ford', x: 2, z: -12, hx: 14, hz: 7.5, y: 0.12 });
-  heights.addPad({ id: 'bridge_deck', x: 2, z: -12, hx: 6.5, hz: 4.2, y: 0.28 });
-  heights.addPad({ id: 'bridge_north', x: 2, z: -6.5, hx: 6, hz: 2.2, y: 0.08 });
-  heights.addPad({ id: 'bridge_south', x: 2, z: -17.5, hx: 6, hz: 2.2, y: 0.08 });
+  heights.addPad({ id: 'river_ford', x: 2, z: -12, hx: 14, hz: 7.5, y: fordY + 0.12 });
+  heights.addPad({ id: 'bridge_deck', x: 2, z: -12, hx: 6.5, hz: 4.2, y: fordY + 0.28 });
+  heights.addPad({ id: 'bridge_north', x: 2, z: -6.5, hx: 6, hz: 2.2, y: fordY + 0.08 });
+  heights.addPad({ id: 'bridge_south', x: 2, z: -17.5, hx: 6, hz: 2.2, y: fordY + 0.08 });
 
   for (const [x, z] of [
     [-22, -7],
     [22, -17],
   ] as Array<[number, number]>) {
-    await lib.spawn(N('Fern_1'), `RiverFern_${x}`, [x, 0, z], { parent: root, scale: 1.3 });
+    await lib.spawn(N('Fern_1'), `RiverFern_${x}`, [x, gy(heights, x, z), z], {
+      parent: root,
+      scale: 1.3,
+    });
   }
 }
 
-async function addCoast(root: Entity) {
-  const oceanMat = new StandardMaterial();
-  oceanMat.diffuse = new Color(0.35, 0.52, 0.58);
-  oceanMat.emissive = new Color(0.08, 0.14, 0.16);
-  oceanMat.opacity = 0.88;
-  oceanMat.shininess = 90;
-  oceanMat.update();
-  const ocean = new Entity('NorthOcean');
+async function addCoast(root: Entity, heights: HeightField) {
+  const oceanY = (gy(heights, 0, 92)) - 0.85;
+  const ocean = new Entity('Ocean');
   ocean.addComponent('render', { type: 'box' });
-  ocean.setLocalScale(340, 0.25, 50);
-  ocean.setPosition(0, -0.2, 98);
-  applyMat(ocean, oceanMat);
+  ocean.setLocalScale(420, 0.5, 70);
+  ocean.setPosition(0, oceanY, 105);
+  applyMat(ocean, solid(0.22, 0.42, 0.55));
   root.addChild(ocean);
 }
 
-async function addForest(lib: AssetLibrary, root: Entity, collisions: CollisionWorld) {
-  // Spacious woodland — trees with clear gaps between them
-  const trees: Array<[string, number, number, number, number]> = [
-    [N('CommonTree_5'), -18, -28, 1.45, 10],
-    [N('Pine_4'), -28, -40, 1.5, 40],
-    [N('CommonTree_3'), -8, -45, 1.35, 0],
-    [N('CommonTree_1'), 16, -42, 1.3, 70],
-    [N('Pine_2'), 24, -32, 1.4, 20],
-    [N('CommonTree_5'), 10, -52, 1.4, -30],
-    [N('TwistedTree_2'), -22, -52, 1.25, 55],
+async function addForest(lib: AssetLibrary, root: Entity, collisions: CollisionWorld, heights: HeightField) {
+  const spots: Array<[string, number, number, number]> = [
+    [N('Pine_2'), -28, -18, 1.4],
+    [N('Pine_4'), -34, -26, 1.5],
+    [N('CommonTree_5'), -22, -30, 1.35],
+    [N('TwistedTree_2'), -40, -32, 1.25],
+    [N('CommonTree_3'), -18, -38, 1.3],
+    [N('Pine_2'), -30, -42, 1.45],
+    [N('CommonTree_1'), -12, -28, 1.2],
+    [N('Bush_Common'), -26, -22, 1.3],
+    [N('Fern_1'), -32, -20, 1.2],
+    [N('Mushroom_Common'), -24, -34, 1.1],
   ];
   let i = 0;
-  for (const [url, x, z, s, r] of trees) {
-    await lib.spawn(url, `Forest_${i}`, [x, 0, z], { parent: root, scale: s, rotationY: r });
+  for (const [url, x, z, s] of spots) {
+    const y = gy(heights, x, z);
+    await lib.spawn(url, `Forest_${i++}`, [x, y, z], { parent: root, scale: s, rotationY: i * 41 });
     if (url.includes('Tree') || url.includes('Pine')) {
-      collisions.addBox(`tree_${i}`, x, z, 0.4, 0.4);
+      collisions.addBox(`forest_${i}`, x, z, 0.4, 0.4);
     }
-    i++;
   }
-
-  await lib.spawn(N('Flower_3_Group'), 'FoxClearingFlower', [-14, 0, -36], { parent: root, scale: 1.2 });
-  await lib.spawn(N('Flower_4_Group'), 'FoxClearingFlowerB', [-16, 0, -34], { parent: root, scale: 1.1 });
-  await lib.spawn(N('Mushroom_Common'), 'GlowShroomA', [-10, 0, -38], { parent: root, scale: 1.6 });
 }
+
 
 function solid(r: number, g: number, b: number) {
   const m = new StandardMaterial();

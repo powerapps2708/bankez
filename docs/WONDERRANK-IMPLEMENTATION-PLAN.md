@@ -1,4 +1,4 @@
-# Bankez — Consolidated Implementation Plan
+# WonderRank — Consolidated Implementation Plan
 
 | Field | Value |
 |---|---|
@@ -20,7 +20,7 @@ It is **not** a generic roadmap. Every phase maps to specific files that already
 
 ## 1. Product Vision (Canonical)
 
-Bankez is a **banking exam preparation game**. Education is the core; the 3D world is the reward layer.
+WonderRank is a **banking exam preparation game**. Education is the core; the 3D world is the reward layer.
 
 ### Core loop
 
@@ -86,9 +86,9 @@ GET MOTIVATED TO PRACTICE MORE
 | R3F buildings | Procedural meshes | `BuildingMesh.tsx` |
 | R3F character | Blocky mesh | `GameCharacter.tsx` |
 | 2D locker preview | Emoji layers | `CharacterRenderer.tsx` |
-| Unity environment | Primitives + TEMP prefabs | `BankezEnvironmentKitFactory.cs` |
-| Unity cosmetics | Material tint only | `BankezCharacterCosmeticCatalog.cs` |
-| Unity on Android | READY deadlock, no mobile input | `BankezBridge.cs`, `UnityWorldGame.tsx` |
+| Unity environment | Primitives + TEMP prefabs | `WonderRankEnvironmentKitFactory.cs` |
+| Unity cosmetics | Material tint only | `WonderRankCharacterCosmeticCatalog.cs` |
+| Unity on Android | READY deadlock, no mobile input | `WonderRankBridge.cs`, `UnityWorldGame.tsx` |
 | Arena lobby UI | Redirects to My World | `arena.tsx` |
 | Friend visit UI | API exists, no screen | `visitWorld()` in `myWorldService.ts` |
 | ShowcaseSheet | Dead code — never opened | `my-world.tsx` |
@@ -113,11 +113,11 @@ GET MOTIVATED TO PRACTICE MORE
 
 | Blocker | Detail | File |
 |---|---|---|
-| READY handshake | RN waits for READY before LOAD_WORLD; Unity emits READY only after LOAD_WORLD | `BankezBridge.cs`, `UnityWorldGame.tsx` |
+| READY handshake | RN waits for READY before LOAD_WORLD; Unity emits READY only after LOAD_WORLD | `WonderRankBridge.cs`, `UnityWorldGame.tsx` |
 | Mobile input | `MobileTouchInputSource.cs` stub — RN never calls setters | `MobileTouchInputSource.cs` |
 | Tile size mismatch | RN `2.2` vs sample JSON / plot defs `3.5` | `packages/game-bridge/src/messages.ts` |
-| GameDatabase.asset | Missing — runtime falls back to code catalog | `Assets/Resources/Bankez/` |
-| Runtime prefabs | TEMP prefabs editor-only; device uses factories | `BankezEnvironmentPrefabResolver.cs` |
+| GameDatabase.asset | Missing — runtime falls back to code catalog | `Assets/Resources/WonderRank/` |
+| Runtime prefabs | TEMP prefabs editor-only; device uses factories | `WonderRankEnvironmentPrefabResolver.cs` |
 
 ---
 
@@ -160,7 +160,7 @@ GET MOTIVATED TO PRACTICE MORE
 ### Keep as-is
 
 ```
-BankezBridge.cs, WorldSceneController.cs, PlayerMovementController.cs
+WonderRankBridge.cs, WorldSceneController.cs, PlayerMovementController.cs
 packages/game-bridge/src/messages.ts
 economy.service.ts (awardEconomy, spendCoins)
 my-world.routes.ts (placement, overlap, land tiers)
@@ -258,10 +258,10 @@ WorldGameHost.tsx (renderer switch)
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| 1 | Emit READY on `Start()` | `BankezBridge.cs` | ✅ |
+| 1 | Emit READY on `Start()` | `WonderRankBridge.cs` | ✅ |
 | 2 | Align `tileSize` to 2.2 everywhere | sample JSON, plot defs, build context | ✅ |
-| 3 | Wire mobile touch → input source | `BankezBridge.cs`, `UnityWorldGame.tsx` | ✅ |
-| 4 | Run GameDatabase sync + commit `.asset` | `BankezGameDatabaseSetup.cs` | ⏳ manual Unity editor |
+| 3 | Wire mobile touch → input source | `WonderRankBridge.cs`, `UnityWorldGame.tsx` | ✅ |
+| 4 | Run GameDatabase sync + commit `.asset` | `WonderRankGameDatabaseSetup.cs` | ⏳ manual Unity editor |
 
 **Smoke:** `node services/api/scripts/phase4-smoke.mjs`
 
@@ -297,7 +297,7 @@ WorldGameHost.tsx (renderer switch)
 | 1 | `GameCharacter.tsx` reads equipped hair/outfit/face from snapshot | `GameCharacter.tsx`, `characterStyles.ts` | ✅ |
 | 2 | Map 3 hair, 3 outfits, 3 skin tones on same base mesh | `GameCharacter.tsx` | ✅ |
 | 3 | Profile locker stays 2D; 3D mirrors same IDs | `CharacterRenderer.tsx`, `GameCharacter.tsx` | ✅ |
-| 4 | Unity: wire `BankezCharacterApply.cs` when Unity enabled | `WorldSceneController.cs` | ✅ (PatchWorld) |
+| 4 | Unity: wire `WonderRankCharacterApply.cs` when Unity enabled | `WorldSceneController.cs` | ✅ (PatchWorld) |
 
 **Do NOT:** Separate prefab per combination.
 
@@ -363,7 +363,7 @@ WorldGameHost.tsx (renderer switch)
 | 4 | Visit friend world from list | ✅ `visitUserId` param on my-world |
 | 5 | `FEATURES.social: true` | ✅ |
 
-**Smoke:** `npm run smoke:phase9 --workspace=@bankez/api`
+**Smoke:** `npm run smoke:phase9 --workspace=@wonderrank/api`
 
 **Exit gate:** Add friend by visit code, accept, visit world. Realtime presence still Phase 3.
 
@@ -437,7 +437,7 @@ Add friends, compete, leaderboard, visit world, invite to arena, privacy control
 |---|---|---|
 | Terrain / trees / sky | Improved procedural Three.js | Kenney CC0 → URP prefabs |
 | Buildings | Better procedural `BuildingMesh` | Kenney Modular Buildings |
-| Character | Color/shape variants on blocky mesh | `BankezHero.fbx` + Mixamo clips |
+| Character | Color/shape variants on blocky mesh | `WonderRankHero.fbx` + Mixamo clips |
 | Pets / NPCs | Skip MVP | Quaternius animals (CC0) |
 | Animations | Simple bob / walk | Mixamo (free Adobe account) |
 
@@ -524,7 +524,7 @@ npm run api:db:seed
 | [GAMING-ARCHITECTURE.md](./GAMING-ARCHITECTURE.md) | RN ↔ Unity bridge |
 | [MY_WORLD_GAME.md](./MY_WORLD_GAME.md) | World game design |
 | [ECONOMY-SPEC.md](./ECONOMY-SPEC.md) | Coin/XP formulas |
-| [BANKEZ-VISUAL-ART-DIRECTION.md](./BANKEZ-VISUAL-ART-DIRECTION.md) | Art bar + asset gaps |
+| [WONDERRANK-VISUAL-ART-DIRECTION.md](./WONDERRANK-VISUAL-ART-DIRECTION.md) | Art bar + asset gaps |
 | [ASSET-LICENSES.md](./ASSET-LICENSES.md) | External asset registry (to create) |
 
 ---

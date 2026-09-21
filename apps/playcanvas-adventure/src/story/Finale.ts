@@ -2,7 +2,7 @@ import type { DialogueManager } from '../dialogue/DialogueManager';
 import type { CaseNotebook } from '../detective/CaseNotebook';
 import type { InteractSystem } from '../interact/InteractSystem';
 import type { StoryDirector } from '../story/StoryDirector';
-import type { BankezBridge } from '../bridge/bankezBridge';
+import type { WonderRankBridge } from '../bridge/wonderrankBridge';
 import type { AudioManager } from '../audio/AudioManager';
 
 /** Final reveal + floodgate + claim ceremony — concrete gameplay actions. */
@@ -11,7 +11,7 @@ export function setupFinale(opts: {
   dialogue: DialogueManager;
   notebook: CaseNotebook;
   story: StoryDirector;
-  bridge: BankezBridge;
+  bridge: WonderRankBridge;
   audio: AudioManager;
 }) {
   const { interacts, dialogue, notebook, story, bridge, audio } = opts;

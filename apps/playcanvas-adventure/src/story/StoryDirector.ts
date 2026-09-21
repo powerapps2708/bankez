@@ -2,7 +2,7 @@ import type { Entity, Application } from 'playcanvas';
 import type { AudioManager } from '../audio/AudioManager';
 import type { DialogueManager } from '../dialogue/DialogueManager';
 import type { CaseNotebook } from '../detective/CaseNotebook';
-import type { BankezBridge } from '../bridge/bankezBridge';
+import type { WonderRankBridge } from '../bridge/wonderrankBridge';
 import type { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import type { PlayerController } from '../player/PlayerController';
 import type { LandmarkKit } from '../world/StoryLandmarks';
@@ -28,7 +28,7 @@ export type StoryContext = {
   dialogue: DialogueManager;
   audio: AudioManager;
   notebook: CaseNotebook;
-  bridge: BankezBridge;
+  bridge: WonderRankBridge;
   landmarks: LandmarkKit;
   elderEntity: Entity | null;
 };

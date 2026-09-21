@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Animated, StyleSheet, Text, View } from 'react-native';
 import { LevelUpModal } from '@/components/rewards/LevelUpModal';
-import { colors, radius } from '@/constants/colors';
+import { colors, elevation, radius, space } from '@/constants/colors';
 import { useCountUp } from '@/hooks/useCountUp';
 import type { PlayerSummary } from '@/types';
 
@@ -12,17 +12,65 @@ type Props = {
   animateFrom?: PlayerSummary | null;
 };
 
-/**
- * `coins`   — coin total counts up and the XP bar fills toward the level line.
- * `claim`   — level-up popup is waiting to be claimed.
- * `settled` — everything shows the real current values.
- *
- * Without this the bar would animate a level-up backwards: XP resets to near
- * zero in the new level, so a single animation reads as losing progress.
- */
 type Stage = 'coins' | 'claim' | 'settled';
 
 const COIN_COUNT_MS = 900;
+
+/** Soft wave track for XP — curvy feel without SVG. */
+function WhimsicalXpBar({
+  progress,
+  animatedWidth,
+  ready,
+}: {
+  progress: number;
+  animatedWidth: Animated.Value;
+  ready: boolean;
+}) {
+  const spark = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(spark, { toValue: 1, duration: 1400, useNativeDriver: true }),
+        Animated.timing(spark, { toValue: 0, duration: 1400, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spark]);
+
+  const twinkle = spark.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] });
+
+  return (
+    <View style={xpStyles.wrap}>
+      <Animated.View style={[xpStyles.spark, xpStyles.sparkA, { opacity: twinkle }]} />
+      <Animated.View style={[xpStyles.spark, xpStyles.sparkB, { opacity: twinkle }]} />
+      <Animated.View style={[xpStyles.spark, xpStyles.sparkC, { opacity: twinkle }]} />
+
+      {/* Wavy layered track */}
+      <View style={xpStyles.waveShadow} />
+      <View style={xpStyles.track}>
+        <Animated.View
+          style={[
+            xpStyles.fill,
+            ready && xpStyles.fillReady,
+            {
+              width: animatedWidth.interpolate({
+                inputRange: [0, 100],
+                outputRange: ['0%', '100%'],
+              }),
+            },
+          ]}
+        >
+          <View style={xpStyles.fillBubble} />
+          <View style={[xpStyles.fillBubble, xpStyles.fillBubbleB]} />
+        </Animated.View>
+      </View>
+      <View style={xpStyles.waveTip} pointerEvents="none" />
+      <Text style={xpStyles.pct}>{Math.round(progress)}%</Text>
+    </View>
+  );
+}
 
 export function AnimatedPlayerBar({ displayName, player, animateFrom }: Props) {
   const shouldAnimate = Boolean(animateFrom);
@@ -30,12 +78,10 @@ export function AnimatedPlayerBar({ displayName, player, animateFrom }: Props) {
 
   const [stage, setStage] = useState<Stage>(() => (leveledUp ? 'coins' : 'settled'));
 
-  // A fresh snapshot means a fresh sequence.
   useEffect(() => {
     setStage(leveledUp ? 'coins' : 'settled');
   }, [leveledUp, animateFrom]);
 
-  // Hold the popup back until the coin count-up has finished.
   useEffect(() => {
     if (stage !== 'coins') return;
     const id = setTimeout(() => setStage('claim'), COIN_COUNT_MS + 250);
@@ -49,7 +95,6 @@ export function AnimatedPlayerBar({ displayName, player, animateFrom }: Props) {
     enabled: shouldAnimate,
   });
 
-  // The level number only flips once the player has claimed it.
   const shownLevel = stage === 'settled' ? player.level : (animateFrom?.level ?? player.level);
   const preLevelUp = stage !== 'settled';
 
@@ -58,13 +103,11 @@ export function AnimatedPlayerBar({ displayName, player, animateFrom }: Props) {
     ? Math.min(100, Math.round((animateFrom.xp / animateFrom.xpToNext) * 100))
     : xpPercent;
 
-  // Before the claim the bar runs to a full level rather than snapping back.
   const targetPercent = preLevelUp ? 100 : xpPercent;
 
   const barWidth = useRef(new Animated.Value(xpFromPercent)).current;
   useEffect(() => {
     if (stage === 'settled' && leveledUp) {
-      // New level starts from an empty bar, then fills to where you actually are.
       barWidth.setValue(0);
     }
     Animated.timing(barWidth, {
@@ -87,33 +130,24 @@ export function AnimatedPlayerBar({ displayName, player, animateFrom }: Props) {
             <Text style={styles.avatarText}>{displayName.charAt(0).toUpperCase()}</Text>
           </View>
           <View style={styles.meta}>
-            <Text style={styles.name}>{displayName}</Text>
-            <Text style={styles.level}>Level {shownLevel}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {displayName}
+            </Text>
+            <Text style={styles.level}>Lv {shownLevel}</Text>
           </View>
-          <View style={styles.stats}>
+          <View style={styles.coinPill}>
+            <View style={styles.coinIcon}>
+              <Text style={styles.coinMark}>₹</Text>
+            </View>
             <Text style={styles.coin}>{displayCoins}</Text>
-            <Text style={styles.statLabel}>coins</Text>
-          </View>
-          <View style={styles.stats}>
-            <Text style={styles.streak}>{player.streak}</Text>
-            <Text style={styles.statLabel}>streak</Text>
           </View>
         </View>
 
-        <View style={styles.xpTrack}>
-          <Animated.View
-            style={[
-              styles.xpFill,
-              preLevelUp && leveledUp && styles.xpFillReady,
-              {
-                width: barWidth.interpolate({
-                  inputRange: [0, 100],
-                  outputRange: ['0%', '100%'],
-                }),
-              },
-            ]}
-          />
-        </View>
+        <WhimsicalXpBar
+          progress={targetPercent}
+          animatedWidth={barWidth}
+          ready={Boolean(preLevelUp && leveledUp)}
+        />
         <Text style={styles.xpLabel}>
           {preLevelUp && leveledUp
             ? `Level ${player.level} unlocked`
@@ -132,39 +166,117 @@ export function AnimatedPlayerBar({ displayName, player, animateFrom }: Props) {
   );
 }
 
+const xpStyles = StyleSheet.create({
+  wrap: {
+    marginTop: 4,
+    height: 22,
+    justifyContent: 'center',
+  },
+  spark: {
+    position: 'absolute',
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.rewardGold,
+  },
+  sparkA: { top: 0, left: '18%' },
+  sparkB: { top: 2, left: '48%', width: 4, height: 4 },
+  sparkC: { top: -1, right: '12%', width: 6, height: 6, backgroundColor: colors.accent },
+  waveShadow: {
+    position: 'absolute',
+    left: 0,
+    right: 28,
+    top: 11,
+    height: 10,
+    borderRadius: 20,
+    backgroundColor: colors.pastelMint,
+    transform: [{ scaleY: 1.15 }, { rotate: '-1.2deg' }],
+  },
+  track: {
+    height: 10,
+    borderRadius: 20,
+    backgroundColor: colors.divider,
+    overflow: 'hidden',
+    marginRight: 28,
+    transform: [{ rotate: '-1.2deg' }],
+  },
+  fill: {
+    height: '100%',
+    backgroundColor: colors.accent,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  fillReady: { backgroundColor: colors.rewardGold },
+  fillBubble: {
+    position: 'absolute',
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255,255,255,0.35)',
+    top: -3,
+    right: 8,
+  },
+  fillBubbleB: { width: 8, height: 8, right: 28, top: 1, opacity: 0.5 },
+  waveTip: {
+    position: 'absolute',
+    right: 26,
+    top: 6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.accentSoft,
+  },
+  pct: {
+    position: 'absolute',
+    right: 0,
+    top: 2,
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+});
+
 const styles = StyleSheet.create({
   card: {
-    gap: 10,
-    padding: 14,
+    gap: space.sm,
+    padding: space.lg,
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderRadius: radius.xl,
+    ...elevation.soft,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: colors.brandTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.brandBlue, fontWeight: '700', fontSize: 16 },
-  meta: { flex: 1 },
-  name: { color: colors.textPrimary, fontWeight: '600', fontSize: 15 },
-  level: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
-  stats: { alignItems: 'flex-end', minWidth: 44 },
-  coin: { color: colors.textPrimary, fontWeight: '700', fontSize: 15 },
-  streak: { color: colors.textPrimary, fontWeight: '700', fontSize: 15 },
-  statLabel: { color: colors.textMuted, fontSize: 10 },
-  xpTrack: {
-    height: 4,
+  avatarText: { color: colors.brandBlue, fontWeight: '800', fontSize: 17 },
+  meta: { flex: 1, gap: 2 },
+  name: { color: colors.textPrimary, fontWeight: '700', fontSize: 16 },
+  level: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  coinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.goldTint,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.divider,
-    overflow: 'hidden',
   },
-  xpFill: { height: '100%', backgroundColor: colors.brandBlue, borderRadius: radius.pill },
-  xpFillReady: { backgroundColor: colors.rewardGold },
-  xpLabel: { color: colors.textMuted, fontSize: 11 },
+  coinIcon: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.rewardGold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#F5D06A',
+  },
+  coinMark: { color: '#FFF8E7', fontSize: 9, fontWeight: '900' },
+  coin: { color: colors.textPrimary, fontWeight: '800', fontSize: 14 },
+  xpLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '500' },
 });

@@ -1,4 +1,4 @@
-import type { BankezBridge } from '../bridge/bankezBridge';
+import type { WonderRankBridge } from '../bridge/wonderrankBridge';
 import type { IslandProgress } from './IslandProgress';
 
 export class CoinWallet {
@@ -7,7 +7,7 @@ export class CoinWallet {
 
   constructor(
     private readonly progress: IslandProgress,
-    private readonly bridge: BankezBridge,
+    private readonly bridge: WonderRankBridge,
   ) {
     this.el = document.getElementById('coin-balance');
     this.toast = document.getElementById('reward-toast');

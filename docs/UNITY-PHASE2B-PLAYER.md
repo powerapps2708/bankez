@@ -33,7 +33,7 @@ The working prototype (walk, camera, READY) is preserved. Phase 2B upgrades arch
 
 ### Unchanged (not broken)
 
-- `BankezBridge`, `WorldSceneController`, `sample-world.json`, world buildings/trees
+- `WonderRankBridge`, `WorldSceneController`, `sample-world.json`, world buildings/trees
 
 ---
 
@@ -105,7 +105,7 @@ Spawn additional instances with `isLocalPlayer = false` later.
 ## Unity Editor steps (required once)
 
 1. Open `MyWorld.unity`
-2. **Bankez → Setup Player System (Phase 2B — Production Architecture)**
+2. **WonderRank → Setup Player System (Phase 2B — Production Architecture)**
 3. Save scene
 4. Play → **Game** tab
 
@@ -132,10 +132,10 @@ Spawn additional instances with `isLocalPlayer = false` later.
 | Spec | Detail |
 |------|--------|
 | Format | FBX, Humanoid rig |
-| Style | Premium, youthful, stylish, Bankez-branded — **not** babyish/educational mascot |
+| Style | Premium, youthful, stylish, WonderRank-branded — **not** babyish/educational mascot |
 | Tris | ~8k–15k mobile target |
 | Avatar | Unity Humanoid, configured |
-| Import path | `Assets/Characters/Player/Models/BankezHero.fbx` |
+| Import path | `Assets/Characters/Player/Models/WonderRankHero.fbx` |
 
 ### Textures & materials
 

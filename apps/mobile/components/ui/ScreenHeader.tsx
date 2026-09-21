@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '@/constants/colors';
+import { colors, space } from '@/constants/colors';
 
 type Props = {
   title: string;
@@ -14,7 +14,7 @@ export function ScreenHeader({ title, subtitle, right }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top + 6 }]}>
+    <View style={[styles.wrap, { paddingTop: insets.top + 8 }]}>
       <View style={styles.row}>
         <Pressable
           accessibilityLabel="Go back"
@@ -22,7 +22,7 @@ export function ScreenHeader({ title, subtitle, right }: Props) {
           hitSlop={10}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
-          <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+          <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -36,20 +36,24 @@ export function ScreenHeader({ title, subtitle, right }: Props) {
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingHorizontal: 14,
-    paddingBottom: 10,
-    backgroundColor: colors.background,
+    paddingHorizontal: space.lg,
+    paddingBottom: 12,
+    backgroundColor: colors.bgDeep,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   back: {
-    width: 30,
-    height: 30,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
-  pressed: { opacity: 0.5 },
-  title: { flex: 1, color: colors.textPrimary, fontSize: 17, fontWeight: '600' },
-  subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 2, paddingHorizontal: 30 },
+  pressed: { opacity: 0.6 },
+  title: { flex: 1, color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
+  subtitle: { color: colors.textMuted, fontSize: 13, marginTop: 4, paddingHorizontal: 46 },
 });

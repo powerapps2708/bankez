@@ -3,17 +3,13 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPlayerBar } from '@/components/home/AnimatedPlayerBar';
-import { ActiveQuestCard } from '@/components/home/ActiveQuestCard';
-import { DailyMissionCard } from '@/components/home/DailyMissionCard';
-import { QuickMathsCard } from '@/components/home/QuickMathsCard';
-import { ShortcutList } from '@/components/home/ShortcutList';
-import { SpinWheelCard } from '@/components/home/SpinWheelCard';
 import { BellwaterIslandCard } from '@/components/home/BellwaterIslandCard';
-import { SeeMyWorldButton } from '@/components/home/SeeMyWorldButton';
+import { DailyMissionCard } from '@/components/home/DailyMissionCard';
+import { QuickPlayRow } from '@/components/home/QuickPlayRow';
+import { ShortcutList } from '@/components/home/ShortcutList';
 import { SkillPromptCard } from '@/components/home/SkillPromptCard';
-import { SectionLabel } from '@/components/ui/SectionLabel';
-import { colors, radius } from '@/constants/colors';
-import { FEATURES } from '@/constants/featureFlags';
+import { PlayfulBackdrop } from '@/components/ui/PlayfulBackdrop';
+import { colors, elevation, radius, space } from '@/constants/colors';
 import { useHome } from '@/hooks/useHome';
 import { useLockedOrientation } from '@/hooks/useLockedOrientation';
 import { useAuthStore } from '@/stores/authStore';
@@ -44,26 +40,28 @@ export default function HomeScreen() {
   );
 
   const name = user?.displayName ?? 'Player';
+  const skill = data?.skillsToLevelUp?.[0];
 
   return (
     <View style={styles.container}>
+      <PlayfulBackdrop variant="home" />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            tintColor={colors.textMuted}
+            tintColor={colors.brandBlue}
             onRefresh={() => void refetch()}
           />
         }
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={styles.hello}>{greeting()}</Text>
-            <Text style={styles.name} numberOfLines={1}>
-              {name}
+            <Text style={styles.hello}>
+              {greeting()}, <Text style={styles.helloName}>{name}</Text>
             </Text>
+            <Text style={styles.tagline}>Ready for today&apos;s climb?</Text>
           </View>
           <Pressable
             onPress={() => router.push('/profile')}
@@ -78,49 +76,30 @@ export default function HomeScreen() {
           <Text style={styles.state}>Loading…</Text>
         ) : isError || !data ? (
           <View style={styles.errorCard}>
-            <Text style={styles.state}>Could not load your home. Pull down to retry.</Text>
+            <Text style={styles.state}>Could not load home. Pull to retry.</Text>
           </View>
         ) : (
           <>
             <AnimatedPlayerBar displayName={name} player={data.player} animateFrom={animateFrom} />
 
-            <BellwaterIslandCard />
-
-            <SeeMyWorldButton />
-
-            <SectionLabel hint={data.dailyMission.completed ? 'Done' : undefined}>
-              Today
-            </SectionLabel>
-
-            <DailyMissionCard mission={data.dailyMission} />
-
-            {data.dailyMission.completed && data.activeQuest ? (
-              <ActiveQuestCard quest={data.activeQuest} />
-            ) : null}
-
-            {data.skillsToLevelUp[0] && !data.activeQuest ? (
-              <SkillPromptCard skill={data.skillsToLevelUp[0]} />
-            ) : null}
-
-            <View style={styles.statsRow}>
-              <View style={styles.statCard}>
-                <Text style={styles.statValue}>{data.stats.questionsToday}</Text>
-                <Text style={styles.statLabel}>Questions today</Text>
-              </View>
-              <View style={styles.statCard}>
-                <Text style={styles.statValue}>{data.stats.accuracy}%</Text>
-                <Text style={styles.statLabel}>Accuracy</Text>
-              </View>
+            <View style={styles.focusRow}>
+              <DailyMissionCard mission={data.dailyMission} compact />
+              {skill ? (
+                <SkillPromptCard skill={skill} compact />
+              ) : (
+                <View style={styles.skillEmpty}>
+                  <Text style={styles.skillEmptyLabel}>Boost this skill</Text>
+                  <Text style={styles.skillEmptyTitle}>All clear</Text>
+                  <Text style={styles.skillEmptyHint}>Practice a topic to unlock a boost tip</Text>
+                </View>
+              )}
             </View>
 
-            <SectionLabel>Warm up</SectionLabel>
+            <BellwaterIslandCard />
 
-            <QuickMathsCard />
+            <QuickPlayRow onSpun={() => void refetch()} />
 
-            {FEATURES.spinWheel ? <SpinWheelCard onSpun={() => void refetch()} /> : null}
-
-            <SectionLabel>More</SectionLabel>
-
+            <Text style={styles.section}>Shortcuts</Text>
             <ShortcutList />
           </>
         )}
@@ -130,48 +109,62 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bgDeep },
-  content: { paddingHorizontal: 14, paddingBottom: 24, gap: 10 },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.md },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    marginBottom: 4,
   },
-  headerText: { flex: 1 },
-  hello: { color: colors.textMuted, fontSize: 13 },
-  name: { color: colors.textPrimary, fontSize: 22, fontWeight: '600', marginTop: 1 },
+  headerText: { flex: 1, paddingRight: space.md, gap: 2 },
+  hello: { color: colors.textPrimary, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+  helloName: { color: colors.brandBlue },
+  tagline: { color: colors.textMuted, fontSize: 13, fontWeight: '500' },
   profileBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    ...elevation.soft,
   },
-  pressed: { opacity: 0.7 },
-  profileInitial: { color: colors.textPrimary, fontWeight: '600', fontSize: 15 },
+  pressed: { opacity: 0.85 },
+  profileInitial: { color: colors.brandBlue, fontWeight: '800', fontSize: 16 },
   state: { color: colors.textMuted, textAlign: 'center', marginTop: 24, fontSize: 14 },
   errorCard: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderRadius: radius.xl,
+    padding: space.lg,
+    ...elevation.soft,
   },
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statCard: {
+  focusRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: space.md,
+  },
+  skillEmpty: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    gap: 2,
+    borderRadius: radius.xl,
+    padding: space.md,
+    gap: 6,
+    ...elevation.soft,
   },
-  statValue: { color: colors.textPrimary, fontSize: 20, fontWeight: '600' },
-  statLabel: { color: colors.textMuted, fontSize: 12 },
+  skillEmptyLabel: {
+    color: colors.nodeOrange,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  skillEmptyTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
+  skillEmptyHint: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
+  section: {
+    marginTop: 4,
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
 });

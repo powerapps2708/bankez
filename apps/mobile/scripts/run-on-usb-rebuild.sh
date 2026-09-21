@@ -20,7 +20,7 @@ if ! curl -fsS "http://127.0.0.1:${ADV_PORT}/" >/dev/null 2>&1; then
   npm run build
   fuser -k "${ADV_PORT}/tcp" 2>/dev/null || true
   sleep 1
-  npx vite preview --host 0.0.0.0 --port "$ADV_PORT" >/tmp/bankez-adv-preview.log 2>&1 &
+  npx vite preview --host 0.0.0.0 --port "$ADV_PORT" >/tmp/wonderrank-adv-preview.log 2>&1 &
   sleep 2
 fi
 

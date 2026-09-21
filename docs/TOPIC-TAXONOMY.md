@@ -1,11 +1,13 @@
 # Topic Taxonomy
-## Bankez — Skill Tree Nodes & Question Tags
+## WonderRank — Skill Tree Nodes & Question Tags
 
-| Version | 1.0 |
+| Version | 2.0 |
 |---|---|
 | Status | Canonical — admin imports must use these slugs |
 
 All questions MUST have `subject` + `topic` matching this taxonomy. Skill tree nodes use same slugs.
+
+Subjects are **Maths**, **English**, and **Reasoning** only — the common aptitude trio used across competitive exams.
 
 ---
 
@@ -13,6 +15,11 @@ All questions MUST have `subject` + `topic` matching this taxonomy. Skill tree n
 
 | Branch | Topic Name | Slug |
 |---|---|---|
+| **Number** | Number System | `number_system` |
+| | HCF & LCM | `hcf_lcm` |
+| | Simplification | `simplification` |
+| | Number Series | `number_series` |
+| | Surds & Indices | `surds_indices` |
 | **Arithmetic** | Percentages | `percentages` |
 | | Ratio & Proportion | `ratio` |
 | | Profit & Loss | `profit_loss` |
@@ -21,17 +28,21 @@ All questions MUST have `subject` + `topic` matching this taxonomy. Skill tree n
 | | Time, Speed & Distance | `time_speed_distance` |
 | | Averages | `averages` |
 | | Mixtures & Alligations | `mixtures` |
+| | Ages | `ages` |
+| | Partnership | `partnership` |
+| | Boats & Streams | `boats_streams` |
+| | Pipes & Cisterns | `pipes_cisterns` |
 | **Algebra** | Linear Equations | `linear_equations` |
 | | Quadratic Equations | `quadratic_equations` |
-| | Simplification | `simplification` |
-| | Number Series | `number_series` |
+| **Geometry** | Mensuration | `mensuration` |
+| | Geometry Basics | `geometry_basics` |
 | **Advanced** | Probability | `probability` |
 | | Permutation & Combination | `permutation_combination` |
-| **Data Interpretation** | Tables | `di_tables` |
-| | Bar Charts | `di_bar` |
-| | Pie Charts | `di_pie` |
-| | Line Graphs | `di_line` |
-| | Caselets | `di_caselets` |
+| **Data Interpretation** | Data Interpretation — Tables | `di_tables` |
+| | Data Interpretation — Bar Charts | `di_bar` |
+| | Data Interpretation — Pie Charts | `di_pie` |
+| | Data Interpretation — Line Graphs | `di_line` |
+| | Data Interpretation — Caselets | `di_caselets` |
 
 ---
 
@@ -44,9 +55,15 @@ All questions MUST have `subject` + `topic` matching this taxonomy. Skill tree n
 | | Fill in the Blanks | `fill_blanks` |
 | | Cloze Test | `cloze_test` |
 | | Sentence Improvement | `sentence_improvement` |
+| | Active & Passive Voice | `active_passive` |
+| | Direct & Indirect Speech | `direct_indirect` |
 | **Verbal** | Para Jumbles | `para_jumbles` |
 | | Vocabulary | `vocabulary` |
 | | Word Usage | `word_usage` |
+| | Synonyms & Antonyms | `synonyms_antonyms` |
+| | Idioms & Phrases | `idioms_phrases` |
+| | One Word Substitution | `one_word_substitution` |
+| | Spelling | `spelling` |
 
 ---
 
@@ -63,6 +80,15 @@ All questions MUST have `subject` + `topic` matching this taxonomy. Skill tree n
 | | Direction Sense | `direction_sense` |
 | | Coding-Decoding | `coding_decoding` |
 | | Order & Ranking | `order_ranking` |
+| | Analogy | `analogy` |
+| | Classification | `classification` |
+| | Letter Series | `letter_series` |
+| | Calendar | `calendar` |
+| | Clock | `clock` |
+| | Venn Diagrams | `venn_diagrams` |
+| **Verbal reasoning** | Statement & Conclusion | `statement_conclusion` |
+| | Statement & Assumption | `statement_assumption` |
+| | Cause & Effect | `cause_effect` |
 | **Analytical** | Input-Output | `input_output` |
 | | Data Sufficiency | `data_sufficiency` |
 

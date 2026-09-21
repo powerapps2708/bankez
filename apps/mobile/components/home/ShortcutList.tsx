@@ -1,108 +1,58 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '@/constants/colors';
-import { FEATURES } from '@/constants/featureFlags';
+import { colors, elevation, radius, space } from '@/constants/colors';
 
-type Shortcut = {
-  key: string;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  onPress: () => void;
-};
-
-/**
- * Only surfaces that don't already have a tab. Practice and Tests live in the
- * tab bar, so they are intentionally absent here.
- */
+/** Side-by-side Skill tree + Saved — no Wonderland duplicate. */
 export function ShortcutList() {
-  const items: Shortcut[] = [
-    ...(FEATURES.bellwaterAdventure
-      ? [
-          {
-            key: 'bellwater',
-            label: 'Wonderland',
-            icon: 'boat-outline' as const,
-            onPress: () => router.push('/bellwater-island'),
-          },
-        ]
-      : []),
-    ...(FEATURES.rainyIsland
-      ? [
-          {
-            key: 'rainy',
-            label: 'Rainy Island',
-            icon: 'umbrella-outline' as const,
-            onPress: () => router.push('/rainy-island'),
-          },
-        ]
-      : []),
-    {
-      key: 'skills',
-      label: 'Skill progress',
-      icon: 'stats-chart-outline',
-      onPress: () => router.push('/skills'),
-    },
-    {
-      key: 'bookmarks',
-      label: 'Saved questions',
-      icon: 'bookmark-outline',
-      onPress: () => router.push('/bookmarks'),
-    },
-  ];
-
-  if (FEATURES.social) {
-    items.push({
-      key: 'friends',
-      label: 'Friends',
-      icon: 'people-outline',
-      onPress: () => router.push('/friends'),
-    });
-  }
-
-  if (FEATURES.arena) {
-    items.push({
-      key: 'arena',
-      label: 'Arena',
-      icon: 'flash-outline',
-      onPress: () => router.push('/arena'),
-    });
-  }
-
   return (
-    <View style={styles.card}>
-      {items.map((item, i) => (
-        <Pressable
-          key={item.key}
-          accessibilityRole="button"
-          onPress={item.onPress}
-          style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && styles.pressed]}
-        >
-          <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
-          <Text style={styles.label}>{item.label}</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-        </Pressable>
-      ))}
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/skills')}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
+        <View style={[styles.icon, { backgroundColor: colors.brandTint }]}>
+          <Ionicons name="stats-chart-outline" size={20} color={colors.brandBlue} />
+        </View>
+        <Text style={styles.label}>Skill tree</Text>
+        <Text style={styles.hint}>Topic mastery</Text>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/bookmarks')}
+        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      >
+        <View style={[styles.icon, { backgroundColor: colors.pastelPink }]}>
+          <Ionicons name="bookmark-outline" size={20} color={colors.nodeOrange} />
+        </View>
+        <Text style={styles.label}>Saved</Text>
+        <Text style={styles.hint}>Bookmarks</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: space.md },
   card: {
+    flex: 1,
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    overflow: 'hidden',
+    borderRadius: radius.xl,
+    padding: space.md,
+    gap: 4,
+    ...elevation.soft,
   },
-  row: {
-    flexDirection: 'row',
+  pressed: { opacity: 0.88 },
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
+    justifyContent: 'center',
+    marginBottom: 4,
   },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  pressed: { backgroundColor: colors.surface },
-  label: { flex: 1, color: colors.textPrimary, fontSize: 14, fontWeight: '500' },
+  label: { color: colors.textPrimary, fontWeight: '700', fontSize: 14 },
+  hint: { color: colors.textMuted, fontSize: 11 },
 });

@@ -1,0 +1,25 @@
+# Keep EAS uploads smaller / faster
+node_modules
+**/node_modules
+.git
+.cache
+**/.cache
+apps/godot-islands
+apps/playcanvas-adventure
+apps/mobile/android
+apps/mobile/.expo
+services/api
+tools
+archive
+docs
+**/.cxx
+**/android/app/build
+*.aab
+*.apk
+.env
+**/.env
+Dockerfile
+railway.toml
+nixpacks.toml
+Procfile
+docker-compose.yml

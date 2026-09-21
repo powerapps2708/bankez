@@ -3,11 +3,16 @@ import { instantiateGlb, loadContainer } from '../world/loadGlb';
 import { npcSay } from './SpeechBubbles';
 
 /**
- * Only cozy human NPCs — same silhouette & height (no boxy / oversized mix).
+ * Cozy human NPCs — same silhouette family, varied outfits.
+ * All real GLB humanoids (no primitives).
  */
 const NPC_MODELS = [
   { url: 'assets/bellwater/npc/cozy_man.glb', name: 'man', scale: 0.58 },
   { url: 'assets/bellwater/npc/cozy_woman.glb', name: 'woman', scale: 0.58 },
+  { url: 'assets/bellwater/npc/cozy_26zM1outCr.glb', name: 'cozy_a', scale: 0.58 },
+  { url: 'assets/bellwater/npc/cozy_75ikp7NEDx.glb', name: 'cozy_b', scale: 0.58 },
+  { url: 'assets/bellwater/npc/cozy_kZ3DmIoGip.glb', name: 'cozy_c', scale: 0.58 },
+  { url: 'assets/bellwater/npc/cozy_y9KWOVG21R.glb', name: 'cozy_d', scale: 0.58 },
 ];
 
 /**
@@ -58,15 +63,17 @@ const ISLAND_HUBS: Array<[number, number]> = [
 
 const CHAT_LINES = [
   'Nice day for a stroll!',
-  'Did you see the new shop?',
+  'Did you see the bakery?',
   'The bread smells wonderful…',
-  'I heard the fox is friendly now.',
-  'Shall we walk to the square?',
+  'Sheep are restless today.',
+  'Shall we walk to the bridge?',
   'These flowers are lovely.',
   'Meet you by the lanterns!',
   'I need a few more coins…',
-  'The mountain looks misty today.',
-  'Come on — race you to the bridge!',
+  'The meadow looks soft this morning.',
+  'Come on — race you to the square!',
+  'The shepherd waved from the hill.',
+  'Fresh rolls at the bakery!',
 ];
 
 const assetCache = new Map<string, Promise<Asset>>();
@@ -211,6 +218,7 @@ export class AmbientVillagers {
   private readonly folks: Folk[] = [];
   private ready = false;
   private chatGlobalCd = 0;
+  private groundSample: ((x: number, z: number) => number) | null = null;
 
   static empty() {
     const v = new AmbientVillagers();
@@ -222,16 +230,22 @@ export class AmbientVillagers {
     app: Application,
     parent: Entity,
     spots: Array<{ x: number; z: number; palette?: number }>,
+    groundSample?: (x: number, z: number) => number,
   ) {
     const v = new AmbientVillagers();
+    v.groundSample = groundSample ?? null;
     const limited = spots.slice(0, 26);
     for (let i = 0; i < limited.length; i++) {
       const s = limited[i]!;
-      const ent = await createVillager(app, `Villager_${i}`, i % 2);
-      ent.setPosition(s.x, 0, s.z);
+      const ent = await createVillager(app, `Villager_${i}`, s.palette ?? i);
+      const y = groundSample ? groundSample(s.x, s.z) : 0;
+      ent.setPosition(s.x, y, s.z);
       parent.addChild(ent);
       const mesh = (ent as Entity & { _npcMesh?: Entity })._npcMesh ?? null;
       const path = routeFor(i + 3, s.x, s.z);
+      if (groundSample) {
+        for (const p of path) p.y = groundSample(p.x, p.z);
+      }
       v.folks.push({
         ent,
         mesh,
@@ -273,11 +287,17 @@ export class AmbientVillagers {
         if (f.wp === 0) {
           const home = f.waypoints[0]!;
           f.waypoints = routeFor(f.id + ((Math.random() * 40) | 0), home.x, home.z);
+          if (this.groundSample) {
+            for (const p of f.waypoints) p.y = this.groundSample(p.x, p.z);
+          }
         }
         continue;
       }
       const step = Math.min(d, f.speed * stepDt);
-      f.ent.setPosition(pos.x + (dx / d) * step, 0, pos.z + (dz / d) * step);
+      const nx = pos.x + (dx / d) * step;
+      const nz = pos.z + (dz / d) * step;
+      const ny = this.groundSample ? this.groundSample(nx, nz) : 0;
+      f.ent.setPosition(nx, ny, nz);
       f.ent.setEulerAngles(0, (Math.atan2(dx, dz) * 180) / Math.PI, 0);
       setNpcAnim(f.mesh, f, 'walk');
     }

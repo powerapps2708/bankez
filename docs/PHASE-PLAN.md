@@ -1,4 +1,4 @@
-# Bankez — 3-Phase Development Plan
+# WonderRank — 3-Phase Development Plan
 ## Master Execution Roadmap (Zero Loose Ends)
 
 | Field | Value |
@@ -6,7 +6,7 @@
 | **Version** | 4.0 |
 | **Last Updated** | August 24, 2026 |
 | **Status** | Canonical Build Order — All docs must align to this |
-| **Weekend MVP Plan** | [BANKEZ-IMPLEMENTATION-PLAN.md](./BANKEZ-IMPLEMENTATION-PLAN.md) |
+| **Weekend MVP Plan** | [WONDERRANK-IMPLEMENTATION-PLAN.md](./WONDERRANK-IMPLEMENTATION-PLAN.md) |
 | **Gaming Strategy** | [GAMING-ARCHITECTURE.md](./GAMING-ARCHITECTURE.md) |
 | **Testing** | Expo Dev Client + Expo Go (early) → EAS Preview APK |
 | **Deployment** | EAS Build → Google Play Store (production) |

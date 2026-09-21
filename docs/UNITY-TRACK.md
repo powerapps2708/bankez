@@ -1,17 +1,17 @@
 # Unity Track — Production 3D World
 
-Bankez’s **production** game client lives in Unity. Expo Go / R3F is the Phase 1 prototype only.
+WonderRank’s **production** game client lives in Unity. Expo Go / R3F is the Phase 1 prototype only.
 
 ## Current status (Phase 2)
 
 | Step | Status | Notes |
 |---|---|---|
-| 2.U1 Unity scaffold | ✅ | `apps/unity/BankezGame`, MyWorld scene |
-| 2.U2 RN bridge | ✅ | `packages/game-bridge`, `expo-bankez-unity` |
+| 2.U1 Unity scaffold | ✅ | `apps/unity/WonderRankGame`, MyWorld scene |
+| 2.U2 RN bridge | ✅ | `packages/game-bridge`, `expo-wonderrank-unity` |
 | 2.U3 World loader | ✅ | `WorldSceneController` + plot composer |
 | 2.U4 Mobile input | ✅ | `SET_TOUCH_INPUT` + `SET_ACTION_INPUT` |
 | 2.U5 Character | ⚠️ | FBX + anims in editor; cosmetics partial |
-| 2.U5b Kenney world assets | ✅ | 40 FBX → Resources/Bankez/Kenney prefabs |
+| 2.U5b Kenney world assets | ✅ | 40 FBX → Resources/WonderRank/Kenney prefabs |
 | 2.U6 Build mode | ⚠️ | Ghost + `REQUEST_PLACE` — needs device test |
 | 2.U7 Addressables | ❌ | Not started |
 | 2.U8 Arena scene | ❌ | Arena placements merge in bridge; no separate scene |
@@ -25,7 +25,7 @@ React Native (education, economy UI, navigation)
         ↕ JSON bridge (packages/game-bridge)
 Unity (MY WORLD, character, arenas, interiors)
         ↕ REST (auth token in snapshot)
-Bankez API (economy authority, placements)
+WonderRank API (economy authority, placements)
 ```
 
 ## One-time device setup
@@ -37,7 +37,7 @@ npm run unity:export:android
 ```
 
 This runs headless prep (GameDatabase sync + scene validation) then exports to  
-`packages/expo-bankez-unity/android/unityLibrary/`.
+`packages/expo-wonderrank-unity/android/unityLibrary/`.
 
 2. **Rebuild Expo Dev Client** (Unity is not in Expo Go):
 
@@ -73,9 +73,9 @@ See also: [UNITY-PHONE-SETUP.md](./UNITY-PHONE-SETUP.md)
 
 ## Editor workflow
 
-1. Open `apps/unity/BankezGame` in Unity Hub (2022.3 LTS)
-2. **Bankez → Validate MyWorld Scene**
-3. **Bankez → Phase 2 → Sync Game Database** (creates `GameDatabase.asset`)
+1. Open `apps/unity/WonderRankGame` in Unity Hub (2022.3 LTS)
+2. **WonderRank → Validate MyWorld Scene**
+3. **WonderRank → Phase 2 → Sync Game Database** (creates `GameDatabase.asset`)
 4. Play MyWorld — uses `StreamingAssets/sample-world.json` in editor
 5. Before shipping: `npm run unity:export:android`
 

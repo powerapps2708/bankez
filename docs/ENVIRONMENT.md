@@ -1,5 +1,5 @@
 # Environment & Testing Setup
-## Bankez — Dev, Staging, Production, Expo Pipeline
+## WonderRank — Dev, Staging, Production, Expo Pipeline
 
 | Version | 1.0 |
 
@@ -10,8 +10,8 @@
 | Env | API URL | Purpose | Data |
 |---|---|---|---|
 | **development** | `http://localhost:3000/v1` | Local dev | Seed + test questions |
-| **staging** | `https://staging-api.bankez.app/v1` | QA + client review | Copy of prod structure, test users |
-| **production** | `https://api.bankez.app/v1` | Play Store live | Real users |
+| **staging** | `https://staging-api.wonderrank.app/v1` | QA + client review | Copy of prod structure, test users |
+| **production** | `https://api.wonderrank.app/v1` | Play Store live | Real users |
 
 Mobile env via `EXPO_PUBLIC_API_URL` in `app.config.ts`.
 
@@ -61,9 +61,9 @@ Play Store requirements:
 
 | Env | Firebase Project |
 |---|---|
-| development | `bankez-dev` |
-| staging | `bankez-staging` |
-| production | `bankez-prod` |
+| development | `wonderrank-dev` |
+| staging | `wonderrank-staging` |
+| production | `wonderrank-prod` |
 
 Services: Auth (phone + Google), FCM, Analytics, Crashlytics.
 
@@ -73,8 +73,8 @@ Services: Auth (phone + Google), FCM, Analytics, Crashlytics.
 
 | Env | URL | Auth |
 |---|---|---|
-| staging | `https://staging-admin.bankez.app` | Admin email + password |
-| production | `https://admin.bankez.app` | Admin email + password |
+| staging | `https://staging-admin.wonderrank.app` | Admin email + password |
+| production | `https://admin.wonderrank.app` | Admin email + password |
 
 Separate from user auth. Admin users in `admin_users` table.
 

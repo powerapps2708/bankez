@@ -87,7 +87,7 @@ export async function adventureRoutes(app: FastifyInstance) {
       engine: 'playcanvas',
       title: 'Wonderland',
       message: 'Your private island is ready.',
-      economy: 'bankez-api',
+      economy: 'wonderrank-api',
       save: 'per-user',
     };
   });
@@ -107,7 +107,7 @@ export async function adventureRoutes(app: FastifyInstance) {
     return sendFile(reply, path.join(root, 'index.html'));
   });
 
-  /** Per-user Wonderland island memory (coins synced with Bankez quiz wallet). */
+  /** Per-user Wonderland island memory (coins synced with WonderRank quiz wallet). */
   app.get('/v1/adventure/wonderland', async (req, reply) => {
     const auth = requireAuth(req, reply);
     if (!auth) return;
@@ -136,7 +136,7 @@ export async function adventureRoutes(app: FastifyInstance) {
       data: {
         userId: auth.sub,
         displayName: user.displayName,
-        bankezCoins: player.coins,
+        wonderrankCoins: player.coins,
         save,
       },
     };

@@ -1,6 +1,6 @@
 extends Node
 
-## The single coin wallet. Later this reads the Bankez API balance
+## The single coin wallet. Later this reads the WonderRank API balance
 ## instead of (or in addition to) the local save. Do not invent a
 ## second currency here.
 

@@ -20,7 +20,7 @@ export async function fetchWonderlandSave(token: string) {
   return apiRequest<{
     userId: string;
     displayName: string;
-    bankezCoins?: number;
+    wonderrankCoins?: number;
     save: WonderlandSave | null;
   }>('/adventure/wonderland', { token });
 }

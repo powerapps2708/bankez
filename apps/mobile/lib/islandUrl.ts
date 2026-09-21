@@ -1,11 +1,11 @@
-import { config } from '@/constants/config';
+import { getActiveApiEndpoint } from '@/lib/apiEndpoint';
 
 /** Godot web build, served by the API at /islands/rainy/ */
 export function rainyIslandUrl(): string {
   if (process.env.EXPO_PUBLIC_ISLAND_URL) {
     return process.env.EXPO_PUBLIC_ISLAND_URL;
   }
-  const api = config.apiUrl.replace(/\/$/, '');
+  const api = getActiveApiEndpoint().apiUrl.replace(/\/$/, '');
   const origin = api.replace(/\/v1$/, '');
   return `${origin}/islands/rainy/`;
 }

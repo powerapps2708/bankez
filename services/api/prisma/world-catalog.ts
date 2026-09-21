@@ -1,4 +1,4 @@
-/** Bankez world shop catalog — Kenney CC0 GLB models where noted. */
+/** WonderRank world shop catalog — Kenney CC0 GLB models where noted. */
 
 export type CatalogSeed = {
   slug: string;

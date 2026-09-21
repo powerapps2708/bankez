@@ -1,4 +1,4 @@
-# Bankez
+# WonderRank
 
 **Banking exam prep whose learning progression becomes your personal game world.**
 
@@ -13,7 +13,7 @@ Test on Expo → Deploy on Google Play Store
 | Surface | Focus | Rule |
 |---|---|---|
 | **Learning** | Practice, mocks, exams | Intact; do not break for Adventure work |
-| **Adventure** | 7 unlockable 3D islands (Bellwater first) | Bankez coins + account; PlayCanvas embed |
+| **Adventure** | 7 unlockable 3D islands (Bellwater first) | WonderRank coins + account; PlayCanvas embed |
 
 👉 **[Adventure / PlayCanvas architecture →](./docs/ADVENTURE-ARCHITECTURE.md)**  
 👉 **[Gaming overview →](./docs/GAMING-ARCHITECTURE.md)**  
@@ -26,9 +26,9 @@ Test on Expo → Deploy on Google Play Store
 | Layer | Technology | What it does |
 |---|---|---|
 | **Education / App** | React Native + Expo | Practice, exams, profile, economy, **Adventure map**, island host chrome |
-| **Adventure 3D** | PlayCanvas (embedded) | Islands (Bellwater first), TP exploration — **same Bankez user/coins** |
+| **Adventure 3D** | PlayCanvas (embedded) | Islands (Bellwater first), TP exploration — **same WonderRank user/coins** |
 
-**Source of truth:** Bankez API for identity, coins, island unlocks, rewards. PlayCanvas never has its own login or coin economy.
+**Source of truth:** WonderRank API for identity, coins, island unlocks, rewards. PlayCanvas never has its own login or coin economy.
 
 ---
 

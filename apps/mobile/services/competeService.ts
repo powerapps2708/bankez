@@ -30,6 +30,13 @@ export async function joinChallenge(token: string, code: string) {
   });
 }
 
+export async function leaveChallenge(token: string, code: string) {
+  return apiRequest<{ left: boolean; cancelled: boolean }>(
+    `/challenges/${code.toUpperCase()}/leave`,
+    { method: 'POST', token },
+  );
+}
+
 /** Join a friend's waiting lobby using their short player ID. */
 export async function joinByPlayerId(token: string, shortId: string) {
   return apiRequest<{ challengeId: string; code: string }>(

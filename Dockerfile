@@ -1,0 +1,29 @@
+# WonderRank API (Play Store / Railway)
+FROM node:20-bookworm-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+# Copy full monorepo first so workspace prepare scripts can find tsconfig/src.
+COPY package.json package-lock.json ./
+COPY apps/mobile/package.json apps/mobile/
+COPY apps/playcanvas-adventure/package.json apps/playcanvas-adventure/
+COPY packages/shared-schemas/package.json packages/shared-schemas/
+COPY packages/shared-types/package.json packages/shared-types/
+COPY services/api/package.json services/api/
+COPY . .
+
+RUN npm ci --ignore-scripts \
+  && npm run build --workspace=@wonderrank/shared-types \
+  && npm run build --workspace=@wonderrank/shared-schemas \
+  && npm run adventure:build \
+  && npm run db:generate --workspace=@wonderrank/api \
+  && npm run build --workspace=@wonderrank/api
+
+ENV NODE_ENV=production
+ENV PORT=3000
+EXPOSE 3000
+
+CMD ["sh", "-c", "npm run db:push --workspace=@wonderrank/api && (npm run db:seed --workspace=@wonderrank/api || true) & npm run start --workspace=@wonderrank/api"]

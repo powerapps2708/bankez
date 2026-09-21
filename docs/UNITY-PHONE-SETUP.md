@@ -24,11 +24,11 @@ Iske baad My World phone par Unity se chalega. Pehle se R3F fallback chal raha h
 Unity mein project kholo → menu:
 
 ```
-Bankez → Validate MyWorld Scene
+WonderRank → Validate MyWorld Scene
 ```
 
 Ye check karega:
-- `BankezBridge` GameObject naam sahi hai (Android messages ke liye zaroori)
+- `WonderRankBridge` GameObject naam sahi hai (Android messages ke liye zaroori)
 - `WorldSceneController` ↔ `BuildingsRoot` / `PlayerSpawn` wired
 
 Phir **Play** dabao — Console mein `READY` aur ground + buildings dikhne chahiye.
@@ -50,9 +50,9 @@ Unity: **Edit → Project Settings → Player → Android**
 
 | Setting | Value |
 |---------|--------|
-| Company Name | Bankez |
-| Product Name | Bankez |
-| Package Name | `com.bankez.app` (Expo app se match) |
+| Company Name | WonderRank |
+| Product Name | WonderRank |
+| Package Name | `com.wonderrank.app` (Expo app se match) |
 | Minimum API Level | 24 |
 | Scripting Backend | IL2CPP |
 | Target Architectures | ARM64 ✅ (ARMv7 optional) |
@@ -70,7 +70,7 @@ Unity: **Edit → Project Settings → Player → Android**
 3. **Export Project** (checkbox ON)
 4. Export folder:
    ```
-   bankez/packages/expo-bankez-unity/android/unityLibrary
+   wonderrank/packages/expo-wonderrank-unity/android/unityLibrary
    ```
 
 ### Option B — CLI (baad mein)
@@ -108,15 +108,15 @@ Pehli build slow hoti hai (Gradle + Unity libs). Baad ki builds tez.
 |------|---------|
 | My World = R3F (jo pehle tha) | Export abhi nahi hua — normal |
 | My World = Unity 3D view | ✅ Success |
-| Console: `[expo-bankez-unity] stub postMessage` | Dev Client mein Unity library link nahi |
+| Console: `[expo-wonderrank-unity] stub postMessage` | Dev Client mein Unity library link nahi |
 
 ---
 
 ## Code side — already done (tumhe nahi karna)
 
-- ✅ `BankezBridge` + `WorldSceneController` scripts
-- ✅ Scene references wired (`BankezBridge`, BuildingsRoot, PlayerSpawn)
-- ✅ `expo-bankez-unity` Android module (UnityPlayer embed)
+- ✅ `WonderRankBridge` + `WorldSceneController` scripts
+- ✅ Scene references wired (`WonderRankBridge`, BuildingsRoot, PlayerSpawn)
+- ✅ `expo-wonderrank-unity` Android module (UnityPlayer embed)
 - ✅ RN `WorldGameHost` — Unity linked ho to Unity, warna R3F
 - ✅ Expo config plugin — `unityLibrary` auto-link jab export folder exist kare
 
@@ -137,13 +137,13 @@ Pehli build slow hoti hai (Gradle + Unity libs). Baad ki builds tez.
 → Unity Hub se NDK module reinstall
 
 **Gradle fail — unityLibrary not found**
-→ Export path exactly `packages/expo-bankez-unity/android/unityLibrary` hona chahiye
+→ Export path exactly `packages/expo-wonderrank-unity/android/unityLibrary` hona chahiye
 
 **Black screen on phone**
 → Logcat: `adb logcat | grep -i unity`
 
 **Package name mismatch**
-→ Unity `com.bankez.app` = Expo `android.package`
+→ Unity `com.wonderrank.app` = Expo `android.package`
 
 ---
 

@@ -1,23 +1,23 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: bankez-postgres
+    container_name: wonderrank-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: bankez
-      POSTGRES_PASSWORD: bankez
-      POSTGRES_DB: bankez
+      POSTGRES_USER: wonderrank
+      POSTGRES_PASSWORD: wonderrank
+      POSTGRES_DB: wonderrank
     ports:
       - "5432:5432"
     volumes:
-      - bankez_pg_data:/var/lib/postgresql/data
+      - wonderrank_pg_data:/var/lib/postgresql/data
 
   redis:
     image: redis:7-alpine
-    container_name: bankez-redis
+    container_name: wonderrank-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
 
 volumes:
-  bankez_pg_data:
+  wonderrank_pg_data:

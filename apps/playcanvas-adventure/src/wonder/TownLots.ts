@@ -259,6 +259,16 @@ const FAR_LOTS: LotDef[] = [
  * then materializes a cute distinct exterior.
  */
 export class TownLots {
+
+  private groundSample: ((x: number, z: number) => number) | null = null;
+
+  setGroundSampler(fn: (x: number, z: number) => number) {
+    this.groundSample = fn;
+  }
+
+  private gy(x: number, z: number, lift = 0) {
+    return (this.groundSample ? this.groundSample(x, z) : 0) + lift;
+  }
   private saleTimers = new Map<string, number>();
   private workers: Entity[] = [];
   private choosing = false;
@@ -390,7 +400,7 @@ export class TownLots {
 
   private async spawnForSale(lot: LotDef) {
     const group = new Entity(`TownLot_${lot.id}`);
-    group.setPosition(lot.x, 0, lot.z);
+    group.setPosition(lot.x, this.gy(lot.x, lot.z), lot.z);
     this.root.addChild(group);
 
     const pad = new Entity('LotPad');
@@ -409,12 +419,13 @@ export class TownLots {
       scale: 1.05,
     });
 
-    hangBoard(this.app, group, lot.title, lot.kind === 'shop' ? 'Pick a shop' : 'Pick a garden');
+    hangBoard(this.app, group, lot.title, fmt(lot.cost));
 
     this.interacts.add({
       id: `townlot_buy_${lot.id}`,
       kind: 'use',
-      prompt: lot.kind === 'shop' ? 'Choose a shop' : 'Choose a garden',
+      prompt: lot.kind === 'shop' ? 'Choose shop' : 'Choose garden',
+      detail: `Need ${fmt(lot.cost)}`,
       position: { x: lot.x, y: 1, z: lot.z },
       radius: 5.5,
       once: false,
@@ -604,7 +615,7 @@ export class TownLots {
     const { w: widthCells, d: depthCells } = shopFootprint(style);
     const origin: [number, number, number] = [
       lot.x - ((widthCells - 1) * CELL) / 2,
-      0,
+      this.gy(lot.x, lot.z),
       lot.z - 3,
     ];
     await buildModularHouse(
@@ -663,7 +674,7 @@ export class TownLots {
 
   private async spawnGardenPreview(lot: LotDef, style: GardenStyle) {
     const group = new Entity('GardenPreview');
-    group.setPosition(lot.x, 0.08, lot.z);
+    group.setPosition(lot.x, this.gy(lot.x, lot.z, 0.08), lot.z);
     this.root.addChild(group);
     if (style === 'cottage' || style === 'magical') {
       await this.lib.spawn(N('Flower_3_Group'), 'gp1', [-1.2, 0, -0.4], { parent: group, scale: 1.3 });
@@ -677,7 +688,7 @@ export class TownLots {
 
   private async spawnGarden(lot: LotDef, style: GardenStyle) {
     const group = new Entity(`ExtraGarden_${lot.id}`);
-    group.setPosition(lot.x, 0, lot.z);
+    group.setPosition(lot.x, this.gy(lot.x, lot.z), lot.z);
     this.root.addChild(group);
     if (style === 'cottage') {
       await this.lib.spawn(N('Flower_3_Group'), 'g1', [-1.4, 0, -0.6], { parent: group, scale: 1.4 });

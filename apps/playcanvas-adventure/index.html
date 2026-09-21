@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>BANKez Wonderland</title>
+    <title>WonderRank Wonderland</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -173,8 +173,25 @@
         max-width: min(82vw, 440px); text-align: center;
         backdrop-filter: blur(12px);
         box-shadow: 0 12px 32px rgba(60, 30, 10, 0.16);
+        z-index: 6;
       }
       #whisper.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      /* Cost / requirement sits ABOVE the USE chip — never covered */
+      #interact-detail {
+        position: absolute; left: 50%;
+        bottom: max(118px, calc(env(safe-area-inset-bottom) + 108px));
+        transform: translateX(-50%) translateY(6px);
+        opacity: 0; transition: opacity .18s, transform .18s;
+        color: var(--ink-soft); font-size: 12px; font-weight: 600;
+        background: rgba(255, 248, 236, 0.94);
+        border: 1px solid var(--panel-edge);
+        padding: 8px 14px; border-radius: 12px;
+        max-width: min(86vw, 360px); text-align: center;
+        box-shadow: 0 8px 20px rgba(60, 30, 10, 0.12);
+        pointer-events: none;
+        z-index: 6;
+      }
+      #interact-detail.show { opacity: 1; transform: translateX(-50%) translateY(0); }
       #interact-prompt {
         position: absolute; left: 50%;
         bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
@@ -191,8 +208,23 @@
         animation: promptGlow 1.8s ease-in-out infinite;
         pointer-events: auto;
         cursor: pointer;
+        z-index: 5;
       }
       #interact-prompt.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      /* When cost is showing, lift whisper so it never covers requirements */
+      body.has-interact-detail #whisper.show {
+        bottom: max(168px, calc(env(safe-area-inset-bottom) + 156px));
+      }
+      body.has-interact-prompt #whisper.show {
+        bottom: max(140px, calc(env(safe-area-inset-bottom) + 128px));
+      }
+      body.has-interact-detail.has-interact-prompt #whisper.show {
+        bottom: max(188px, calc(env(safe-area-inset-bottom) + 176px));
+      }
+      body.choosing-build #interact-prompt,
+      body.choosing-build #interact-detail {
+        display: none !important;
+      }
       #desktop-buy {
         display: none;
         position: fixed;
@@ -339,6 +371,124 @@
       body.touch-play #touch-actions,
       body.embedded #touch-actions { display: block; }
       body.choosing-build #touch-actions { visibility: hidden; pointer-events: none; }
+
+      /* —— Compact phone HUD: keep chrome out of the world, enlarge touch targets —— */
+      body.compact-play #hud-tools {
+        top: max(10px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+        gap: 6px;
+      }
+      body.compact-play #music-toggle,
+      body.compact-play #bag-toggle {
+        width: 48px; height: 48px; border-radius: 14px; font-size: 17px;
+      }
+      body.compact-play #brand-chip {
+        font-size: 15px;
+        top: max(8px, env(safe-area-inset-top));
+      }
+      body.compact-play #brand-chip span { font-size: 10px; margin-left: 6px; }
+      body.compact-play #objective {
+        top: max(36px, calc(env(safe-area-inset-top) + 28px));
+        font-size: 11px;
+        padding: 5px 12px;
+        max-width: min(70vw, 340px);
+      }
+      body.compact-play #resource-hud {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        padding: 8px 10px;
+        border-radius: 14px;
+      }
+      body.compact-play .touch-btn {
+        width: 76px; height: 76px;
+        font-size: 13px;
+      }
+      body.compact-play #stick-base {
+        width: 124px; height: 124px; margin: -62px 0 0 -62px;
+      }
+      body.compact-play #stick-knob {
+        width: 52px; height: 52px;
+      }
+      body.compact-play #vignette {
+        background:
+          radial-gradient(ellipse at 50% 48%, transparent 48%, rgba(40, 24, 18, 0.22) 100%);
+      }
+
+      /* Landscape phone: tuck controls into corners, free center for the world */
+      @media (orientation: landscape) and (max-height: 500px) {
+        body.compact-play #brand-chip { display: none; }
+        body.compact-play #objective {
+          top: max(6px, env(safe-area-inset-top));
+          font-size: 10px;
+          padding: 4px 10px;
+        }
+        body.compact-play #hud-tools {
+          top: max(6px, env(safe-area-inset-top));
+          right: max(8px, env(safe-area-inset-right));
+        }
+        body.compact-play #music-toggle,
+        body.compact-play #bag-toggle {
+          width: 42px; height: 42px;
+        }
+        body.compact-play #stick-zone {
+          top: max(40px, calc(env(safe-area-inset-top) + 28px));
+          width: 40%;
+        }
+        body.compact-play #look-zone {
+          top: max(40px, calc(env(safe-area-inset-top) + 28px));
+          width: 48%;
+          bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
+        }
+        body.compact-play .touch-btn {
+          width: 64px; height: 64px;
+          font-size: 11px;
+        }
+        body.compact-play #btn-interact {
+          right: max(14px, env(safe-area-inset-right));
+          bottom: max(78px, calc(env(safe-area-inset-bottom) + 70px));
+        }
+        body.compact-play #btn-jump {
+          right: max(14px, env(safe-area-inset-right));
+          bottom: max(14px, calc(env(safe-area-inset-bottom) + 12px));
+        }
+        body.compact-play #whisper {
+          bottom: max(88px, calc(env(safe-area-inset-bottom) + 78px));
+          max-width: min(55vw, 360px);
+          font-size: 12px;
+          padding: 8px 12px;
+        }
+        body.compact-play.has-interact-detail #whisper.show {
+          bottom: max(132px, calc(env(safe-area-inset-bottom) + 120px));
+        }
+        body.compact-play #interact-detail {
+          bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+          font-size: 11px;
+          padding: 6px 10px;
+          max-width: min(58vw, 280px);
+        }
+        body.touch-play #interact-prompt,
+        body.embedded #interact-prompt {
+          bottom: max(10px, env(safe-area-inset-bottom));
+          max-width: min(42vw, 220px);
+          font-size: 11px;
+          padding: 6px 12px;
+        }
+      }
+
+      /* Portrait phone: more vertical HUD breathing room */
+      body.portrait-play.compact-play #whisper {
+        bottom: max(160px, calc(env(safe-area-inset-bottom) + 148px));
+      }
+      body.portrait-play.compact-play.has-interact-detail #whisper.show {
+        bottom: max(210px, calc(env(safe-area-inset-bottom) + 196px));
+      }
+      body.portrait-play.compact-play #interact-detail {
+        bottom: max(88px, calc(env(safe-area-inset-bottom) + 78px));
+      }
+      body.portrait-play.compact-play #look-zone {
+        bottom: max(220px, calc(env(safe-area-inset-bottom) + 200px));
+      }
+
       /* Phone: no keyboard letters in the prompt */
       body.touch-play #interact-prompt,
       body.embedded #interact-prompt {
@@ -349,6 +499,11 @@
         font-size: 12px;
         padding: 8px 14px;
         pointer-events: none; /* USE button is the action — prompt is hint only */
+      }
+      body.touch-play #interact-detail,
+      body.embedded #interact-detail {
+        bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px));
+        max-width: min(78vw, 300px);
       }
       body.touch-play #temp-note,
       body.embedded #temp-note { display: none !important; }
@@ -452,8 +607,19 @@
         }
         body.touch-play #build-blurb,
         body.embedded #build-blurb { display: none; }
+        /* Keep cost chips visible — players need to read requirements */
         body.touch-play #build-cost,
-        body.embedded #build-cost { display: none; }
+        body.embedded #build-cost {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          font-size: 10px;
+        }
+        body.touch-play #build-cost .chip,
+        body.embedded #build-cost .chip {
+          padding: 3px 6px;
+          font-size: 10px;
+        }
         body.touch-play #build-options button,
         body.embedded #build-options button {
           width: 84px;
@@ -605,7 +771,7 @@
   </head>
   <body>
     <div id="boot">
-      <div class="kicker">BANKEZ · WONDERLAND</div>
+      <div class="kicker">WONDERRANK · WONDERLAND</div>
       <h1>Your Island</h1>
       <div class="kicker">Loading…</div>
     </div>
@@ -618,6 +784,7 @@
       <div id="objective"></div>
       <div id="whisper"></div>
       <div id="speech-layer" aria-hidden="true"></div>
+      <div id="interact-detail" aria-live="polite"></div>
       <div id="interact-prompt" role="button" tabindex="0">E  Interact</div>
       <button type="button" id="desktop-buy" aria-label="Buy with B">B · Buy</button>
       <div id="temp-note">WASD move · mouse look · B buy shop · E interact · Shift run</div>

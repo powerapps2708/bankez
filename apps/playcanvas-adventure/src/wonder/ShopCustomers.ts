@@ -75,6 +75,15 @@ export class ShopCustomers {
   private ready = false;
   private buyTimer = 0;
   private chatCd = 0;
+  private groundSample: ((x: number, z: number) => number) | null = null;
+
+  setGroundSampler(fn: (x: number, z: number) => number) {
+    this.groundSample = fn;
+  }
+
+  private gy(x: number, z: number) {
+    return this.groundSample ? this.groundSample(x, z) : 0;
+  }
 
   constructor(
     private readonly app: Application,
@@ -116,7 +125,7 @@ export class ShopCustomers {
 
     const ent = await createVillager(this.app, `Shopper_${i}`, i % 2);
     const start = this.spawnPoint(i);
-    ent.setPosition(start.x, 0, start.z);
+    ent.setPosition(start.x, this.gy(start.x, start.z), start.z);
     this.parent.addChild(ent);
 
     const bag = this.makeBag(i, style);
@@ -145,17 +154,19 @@ export class ShopCustomers {
     const a = ROAM_SPOTS[(i * 3) % ROAM_SPOTS.length]!;
     const b = ROAM_SPOTS[(i * 3 + 7) % ROAM_SPOTS.length]!;
     const c = ROAM_SPOTS[(i * 5 + 11) % ROAM_SPOTS.length]!;
-    return [
+    const pts = [
       home.clone(),
       new Vec3(a[0], 0, a[1]),
       new Vec3(door.x + (i % 2 === 0 ? -2.4 : 2.4), 0, door.z + 5),
-      new Vec3(door.x, 0, door.z + 1.0), // buy here → wp becomes 4 after arrive
+      new Vec3(door.x, 0, door.z + 1.0),
       new Vec3(door.x + (i % 2 === 0 ? 3 : -3), 0, door.z + 6),
       new Vec3(b[0], 0, b[1]),
       new Vec3(c[0], 0, c[1]),
       new Vec3(home.x + (i % 2 === 0 ? 10 : -10), 0, home.z - 6),
       home.clone(),
     ];
+    for (const p of pts) p.y = this.gy(p.x, p.z);
+    return pts;
   }
 
   private doorFor(style: ShopStyle, i: number) {
@@ -194,7 +205,7 @@ export class ShopCustomers {
 
   private spawnPoint(i: number) {
     const s = ROAM_SPOTS[i % ROAM_SPOTS.length]!;
-    return new Vec3(s[0], 0, s[1]);
+    return new Vec3(s[0], this.gy(s[0], s[1]), s[1]);
   }
 
   update(dt: number) {
@@ -250,7 +261,9 @@ export class ShopCustomers {
         continue;
       }
       const step = Math.min(d, s.speed * stepDt);
-      s.ent.setPosition(pos.x + (dx / d) * step, 0, pos.z + (dz / d) * step);
+      const nx = pos.x + (dx / d) * step;
+      const nz = pos.z + (dz / d) * step;
+      s.ent.setPosition(nx, this.gy(nx, nz), nz);
       s.ent.setEulerAngles(0, (Math.atan2(dx, dz) * 180) / Math.PI, 0);
       this.setAnim(s, 'walk');
     }

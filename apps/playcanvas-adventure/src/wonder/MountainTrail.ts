@@ -13,6 +13,7 @@ import type { IslandProgress } from '../progress/IslandProgress';
 import type { AssetLibrary } from '../world/AssetLibrary';
 import { N, P } from '../world/AssetLibrary';
 import type { CollisionWorld } from '../world/CollisionWorld';
+import type { CountrysideTerrain } from './CountrysideTerrain';
 import type { HeightField } from './HeightField';
 import { whisper } from './Whisper';
 
@@ -58,6 +59,8 @@ export class MountainTrail {
   private trail: TrailPt[] = [];
   private fallsMat: StandardMaterial | null = null;
   private mist: Entity[] = [];
+  /** When set, mountain shares the island heightmap (no separate mesh / sampler). */
+  private countryside: CountrysideTerrain | null = null;
 
   constructor(
     private readonly app: Application,
@@ -82,21 +85,49 @@ export class MountainTrail {
     return this.sampleTerrain(x, z);
   }
 
-  async build() {
-    // One shared heightmap for visuals + collision (avoids double build hitch)
-    this.heightsCol = this.buildHeightmap(COL_SEGS_X, COL_SEGS_Z);
+  /**
+   * @param countryside When provided, trail is carved into the island heightmap
+   * and no separate mountain mesh is created (Phase 1 single-sampler world).
+   */
+  async build(countryside?: CountrysideTerrain) {
+    this.countryside = countryside ?? null;
     this.trail = this.buildSwitchbackTrail();
-    this.carveTrailFast(this.heightsCol, COL_SEGS_X, COL_SEGS_Z);
-    this.flattenSummit(this.heightsCol, COL_SEGS_X, COL_SEGS_Z);
 
-    this.summitY = this.sampleFrom(this.heightsCol, COL_SEGS_X, COL_SEGS_Z, this.summitPos.x, this.summitPos.z);
-    this.summitPos.y = this.summitY;
+    if (countryside) {
+      // Carve into shared countryside map, then sample carved Y (single sampler)
+      countryside.carveCorridor(
+        this.trail.map((p) => ({
+          x: p.x,
+          z: p.z,
+          y: countryside.shapeHeight(p.x, p.z) + 0.05,
+        })),
+        PATH_HALF,
+      );
+      countryside.flattenDisk(this.summitPos.x, this.summitPos.z, SUMMIT_FLAT);
+      for (const p of this.trail) {
+        p.y = countryside.sample(p.x, p.z) + 0.05;
+      }
+      this.summitY = countryside.sample(this.summitPos.x, this.summitPos.z);
+      this.summitPos.y = this.summitY;
+    } else {
+      // Legacy standalone mountain mesh (tests / fallback)
+      this.heightsCol = this.buildHeightmap(COL_SEGS_X, COL_SEGS_Z);
+      this.carveTrailFast(this.heightsCol, COL_SEGS_X, COL_SEGS_Z);
+      this.flattenSummit(this.heightsCol, COL_SEGS_X, COL_SEGS_Z);
+      this.summitY = this.sampleFrom(
+        this.heightsCol,
+        COL_SEGS_X,
+        COL_SEGS_Z,
+        this.summitPos.x,
+        this.summitPos.z,
+      );
+      this.summitPos.y = this.summitY;
+      this.heights.setTerrainSampler((x, z) => this.sampleTerrain(x, z));
+      this.buildTerrainMesh(this.heightsCol, COL_SEGS_X, COL_SEGS_Z);
+    }
 
-    this.heights.setTerrainSampler((x, z) => this.sampleTerrain(x, z));
-    this.buildTerrainMesh(this.heightsCol, COL_SEGS_X, COL_SEGS_Z);
     this.registerInteracts();
 
-    // Dress AFTER terrain is walkable — lite path still gets flowers/grass (no heavy mist lights)
     const lite =
       typeof document !== 'undefined' &&
       (document.body.classList.contains('touch-play') ||
@@ -326,7 +357,8 @@ export class MountainTrail {
   }
 
   sampleTerrain(x: number, z: number): number {
-    if (!this.heightsCol) return 0;
+    if (this.countryside) return this.countryside.sample(x, z);
+    if (!this.heightsCol) return this.heights.sample(x, z);
     if (x < MIN_X || x > MAX_X || z > MAX_Z || z < MIN_Z) return 0;
     return this.sampleFrom(this.heightsCol, COL_SEGS_X, COL_SEGS_Z, x, z);
   }

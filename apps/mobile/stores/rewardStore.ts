@@ -9,6 +9,7 @@ export interface SessionResultItem {
   correctAnswer: number;
   isCorrect: boolean;
   explanation?: string | null;
+  solution?: string | null;
   coinsEarned: number;
   comboLabel?: string | null;
   subject?: string;

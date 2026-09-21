@@ -66,7 +66,7 @@ async function buildApp() {
 async function main() {
   const app = await buildApp();
   await app.listen({ port: PORT, host: '0.0.0.0' });
-  console.log(`Bankez API running at http://localhost:${PORT}`);
+  console.log(`WonderRank API running at http://localhost:${PORT}`);
 }
 
 main().catch((err) => {

@@ -1,13 +1,8 @@
-import { config } from '@/constants/config';
+import { getActiveApiEndpoint, ensureApiEndpoint } from '@/lib/apiEndpoint';
 
-/** PlayCanvas Bellwater build, served by the API at /adventure/bellwater/ */
+/** PlayCanvas Bellwater — follows the same edge/railway host as the API. */
 export function bellwaterAdventureUrl(): string {
-  if (process.env.EXPO_PUBLIC_ADVENTURE_URL) {
-    return process.env.EXPO_PUBLIC_ADVENTURE_URL;
-  }
-  const api = config.apiUrl.replace(/\/$/, '');
-  const origin = api.replace(/\/v1$/, '');
-  return `${origin}/adventure/bellwater/`;
+  return getActiveApiEndpoint().adventureUrl;
 }
 
 export function bellwaterAdventureStatusUrl(): string {
@@ -15,12 +10,13 @@ export function bellwaterAdventureStatusUrl(): string {
 }
 
 export function adventurePlayUrl(opts?: { session?: string; embedded?: boolean }): string {
+  void ensureApiEndpoint();
   const base = bellwaterAdventureUrl();
   const params = new URLSearchParams();
   params.set('island', 'bellwater');
   if (opts?.embedded !== false) params.set('embedded', '1');
   if (opts?.session) params.set('session', opts.session);
-  params.set('v', 'bw42');
+  params.set('v', 'wr1');
   const join = base.includes('?') ? '&' : '?';
   return `${base}${join}${params.toString()}`;
 }

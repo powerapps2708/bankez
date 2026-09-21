@@ -1,20 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, LogBox, StyleSheet, View } from 'react-native';
 import { SplashScreen } from '@/components/ui/SplashScreen';
 import { colors } from '@/constants/colors';
+import { ensureApiEndpoint } from '@/lib/apiEndpoint';
+import { queryClient } from '@/lib/queryClient';
 import { useAuthStore } from '@/stores/authStore';
 import { flushOfflineQueue } from '@/utils/offlineQueue';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-    },
-  },
-});
 
 LogBox.ignoreLogs([
   'Unable to activate keep awake',
@@ -30,12 +24,18 @@ export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
-    void hydrate();
+    // Pick Cloudflare edge vs Railway before auth/home calls (mobile data fix).
+    void ensureApiEndpoint().finally(() => {
+      void hydrate();
+    });
   }, [hydrate]);
 
   useEffect(() => {
     if (token) {
       void flushOfflineQueue(token);
+    } else {
+      // Leaving an account must drop every cached query (tests, practice, home…).
+      queryClient.clear();
     }
   }, [token, hydrated]);
 

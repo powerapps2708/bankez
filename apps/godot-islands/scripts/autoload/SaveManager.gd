@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_PATH := "user://bankez_islands.json"
+const SAVE_PATH := "user://wonderrank_islands.json"
 
 var data: Dictionary = {}
 

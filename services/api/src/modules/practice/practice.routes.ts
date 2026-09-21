@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { Difficulty, SessionType } from '@bankez/shared-types';
+import type { Difficulty, SessionType } from '@wonderrank/shared-types';
 import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
 import {
@@ -28,7 +28,11 @@ import {
 const StartSchema = z.object({
   subject: z.enum(['maths', 'english', 'reasoning']),
   topic: z.string().optional(),
+  difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
   count: z.number().int().min(1).max(20).default(10),
+  mode: z
+    .enum(['quick', 'topic', 'mixed', 'weak', 'daily', 'random'])
+    .default('topic'),
 });
 
 const AnswerSchema = z.object({
@@ -122,19 +126,48 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
 
     const counts = await prisma.question.groupBy({
       by: ['topic'],
-      where: { subject, isActive: true },
+      where: { subject, isActive: true, status: 'validated' },
       _count: { id: true },
     });
     const countMap = Object.fromEntries(counts.map((c) => [c.topic, c._count.id]));
 
+    // Only count mastery for topics the user actually answered in a Practice
+    // session — mission/exam answers must not light up the Practice path.
+    const practiceSessions = await prisma.gameSession.findMany({
+      where: { userId: auth.sub, sessionType: 'practice' },
+      select: { answers: true },
+    });
+    const answeredIds = new Set<string>();
+    for (const session of practiceSessions) {
+      const state = session.answers as { responses?: Array<{ questionId: string }> } | null;
+      for (const response of state?.responses ?? []) {
+        if (response.questionId) answeredIds.add(response.questionId);
+      }
+    }
+    const practicedTopics = new Set<string>();
+    if (answeredIds.size > 0) {
+      const qs = await prisma.question.findMany({
+        where: { id: { in: [...answeredIds] }, subject },
+        select: { topic: true },
+      });
+      for (const q of qs) practicedTopics.add(q.topic);
+    }
+
     return reply.send({
       success: true,
-      data: nodes.map((node) => ({
-        slug: node.slug,
-        name: node.name,
-        questionCount: countMap[node.slug] ?? 0,
-        mastery: node.mastery[0] ? Math.floor(node.mastery[0].masteryPct) : null,
-      })),
+      data: nodes.map((node) => {
+        const row = node.mastery[0];
+        const practiced = practicedTopics.has(node.slug);
+        return {
+          slug: node.slug,
+          name: node.name,
+          questionCount: countMap[node.slug] ?? 0,
+          mastery:
+            practiced && row && row.questionsSolved > 0
+              ? Math.floor(row.masteryPct)
+              : null,
+        };
+      }),
     });
   });
 
@@ -144,11 +177,73 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
 
     const body = StartSchema.parse(request.body);
     const excludeIds = await getRecentlySeenQuestionIds(prisma, auth.sub);
+
+    let topic = body.topic;
+    let difficulty = body.difficulty;
+
+    if (body.mode === 'quick') {
+      topic = undefined;
+      difficulty = difficulty ?? 'easy';
+    } else if (body.mode === 'random' || body.mode === 'mixed') {
+      topic = undefined;
+    } else if (body.mode === 'weak') {
+      const weak = await prisma.skillMastery.findMany({
+        where: { userId: auth.sub, skillNode: { subject: body.subject } },
+        orderBy: { masteryPct: 'asc' },
+        take: 1,
+        include: { skillNode: true },
+      });
+      topic = weak[0]?.skillNode.slug ?? body.topic;
+    } else if (body.mode === 'daily') {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const mission = await prisma.dailyMission.findFirst({
+        where: { scheduledDate: { gte: today, lt: tomorrow }, isPublished: true },
+        include: { questions: { include: { question: true }, orderBy: { sortOrder: 'asc' } } },
+      });
+      if (mission && mission.questions.length > 0) {
+        const qs = mission.questions
+          .map((mq) => mq.question)
+          .filter((q) => q.isActive && q.status === 'validated')
+          .slice(0, body.count);
+        if (qs.length > 0) {
+          const state: SessionState = {
+            sessionType: 'practice',
+            questionIds: qs.map((q) => q.id),
+            responses: [],
+            combo: 0,
+            topicWrongCounts: {},
+            finalized: false,
+            hintsUsed: [],
+            followUpsGiven: [],
+          };
+          const session = await prisma.gameSession.create({
+            data: {
+              userId: auth.sub,
+              sessionType: 'practice',
+              answers: state as object,
+            },
+          });
+          return reply.send({
+            success: true,
+            data: {
+              sessionId: session.id,
+              sessionType: 'practice',
+              questions: qs.map(stripQuestionForClient),
+            },
+          });
+        }
+      }
+    }
+
     const questions = await pickQuestionsRelaxed(
       prisma,
       {
         subject: body.subject,
-        ...(body.topic ? { topic: body.topic } : {}),
+        ...(topic ? { topic } : {}),
+        ...(difficulty ? { difficulty } : {}),
       },
       body.count,
       excludeIds,
@@ -346,6 +441,20 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
 
     await recordUserAnswer(prisma, auth.sub, body.questionId, isCorrect);
 
+    await prisma.practiceAttemptItem.create({
+      data: {
+        userId: auth.sub,
+        questionId: body.questionId,
+        sessionId: session.id,
+        selectedAnswer: body.selectedOption,
+        isCorrect,
+        timeMs: body.timeMs ?? null,
+        subject: question.subject,
+        topic: question.topic,
+        difficulty: question.difficulty,
+      },
+    });
+
     const mastery = await updateMasteryForTopic(
       prisma,
       auth.sub,
@@ -398,12 +507,88 @@ export const practiceRoutes: FastifyPluginAsync = async (app) => {
         isCorrect,
         correctAnswer: question.correctAnswer,
         explanation: question.explanation,
+        solution: question.solution,
         coinsEarned: reward.coins,
         xpEarned: reward.xp,
         combo: comboEnabledForSession(state.sessionType) ? reward.combo : undefined,
         comboLabel: reward.comboLabel,
         newQuest,
         followUpQuestion,
+      },
+    });
+  });
+
+  app.get('/practice/analytics', async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return;
+
+    const subject = z.enum(['maths', 'english', 'reasoning']).optional().parse(
+      (request.query as { subject?: string }).subject,
+    );
+
+    const where = {
+      userId: auth.sub,
+      ...(subject ? { subject } : {}),
+    };
+
+    const items = await prisma.practiceAttemptItem.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: 2000,
+    });
+
+    const bySubject: Record<string, { attempted: number; correct: number; timeMs: number }> = {};
+    const byTopic: Record<string, { attempted: number; correct: number; timeMs: number; subject: string }> = {};
+
+    for (const row of items) {
+      const s = (bySubject[row.subject] ??= { attempted: 0, correct: 0, timeMs: 0 });
+      s.attempted++;
+      if (row.isCorrect) s.correct++;
+      s.timeMs += row.timeMs ?? 0;
+
+      const t = (byTopic[row.topic] ??= {
+        attempted: 0,
+        correct: 0,
+        timeMs: 0,
+        subject: row.subject,
+      });
+      t.attempted++;
+      if (row.isCorrect) t.correct++;
+      t.timeMs += row.timeMs ?? 0;
+    }
+
+    const subjectStats = Object.entries(bySubject).map(([id, v]) => ({
+      subject: id,
+      attempted: v.attempted,
+      correct: v.correct,
+      accuracy: v.attempted ? Math.round((v.correct / v.attempted) * 1000) / 10 : 0,
+      averageTimeMs: v.attempted ? Math.round(v.timeMs / v.attempted) : null,
+    }));
+
+    const topicStats = Object.entries(byTopic)
+      .map(([slug, v]) => ({
+        topic: slug,
+        subject: v.subject,
+        attempted: v.attempted,
+        correct: v.correct,
+        accuracy: v.attempted ? Math.round((v.correct / v.attempted) * 1000) / 10 : 0,
+        averageTimeMs: v.attempted ? Math.round(v.timeMs / v.attempted) : null,
+      }))
+      .sort((a, b) => a.accuracy - b.accuracy);
+
+    const weakTopics = topicStats.filter((t) => t.attempted >= 3).slice(0, 5);
+    const recommendations = weakTopics.map(
+      (t) =>
+        `You are getting ${t.accuracy}% correct in ${t.topic.replace(/_/g, ' ')} (${t.attempted} attempts).`,
+    );
+
+    return reply.send({
+      success: true,
+      data: {
+        totalAttempts: items.length,
+        subjectStats,
+        topicStats,
+        recommendations,
       },
     });
   });

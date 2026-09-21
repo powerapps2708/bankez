@@ -1,4 +1,4 @@
-# Bankez Islands — Rainy Village
+# WonderRank Islands — Rainy Village
 
 Walk a storm. Follow what the village left behind. Do not expect a narrator.
 

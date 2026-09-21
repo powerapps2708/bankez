@@ -739,4 +739,194 @@ export const ENGLISH_TEMPLATES: Record<string, Template[]> = {
       },
     },
   ],
+
+  synonyms_antonyms: [
+    {
+      key: 'synonym-pick',
+      difficulty: 'easy',
+      build: (c) => {
+        const items = [
+          { w: 'Abundant', ans: 'Plentiful', near: ['Scarce', 'Tiny', 'Empty', 'Rare'] },
+          { w: 'Brief', ans: 'Short', near: ['Long', 'Endless', 'Wide', 'Heavy'] },
+          { w: 'Courage', ans: 'Bravery', near: ['Fear', 'Doubt', 'Anger', 'Pride'] },
+          { w: 'Diligent', ans: 'Hardworking', near: ['Lazy', 'Careless', 'Slow', 'Quiet'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `Choose the word nearest in meaning to "${e.w}".`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `"${e.ans}" is a close synonym of "${e.w}".`,
+          hint: [`Think of everyday uses of "${e.w}".`, `The closest match is "${e.ans}".`],
+        };
+      },
+    },
+    {
+      key: 'antonym-pick',
+      difficulty: 'easy',
+      build: (c) => {
+        const items = [
+          { w: 'Arrive', ans: 'Depart', near: ['Reach', 'Enter', 'Meet', 'Stay'] },
+          { w: 'Ancient', ans: 'Modern', near: ['Old', 'Historic', 'Classic', 'Past'] },
+          { w: 'Accept', ans: 'Reject', near: ['Receive', 'Allow', 'Admit', 'Take'] },
+          { w: 'Expand', ans: 'Contract', near: ['Grow', 'Widen', 'Increase', 'Spread'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `Choose the word opposite in meaning to "${e.w}".`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `"${e.ans}" is the antonym of "${e.w}".`,
+          hint: [`"${e.w}" means roughly the opposite of…`, `Pick "${e.ans}".`],
+        };
+      },
+    },
+  ],
+
+  idioms_phrases: [
+    {
+      key: 'idiom-meaning',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          { idiom: 'Break the ice', ans: 'Start a conversation', near: ['Shatter glass', 'End a friendship', 'Cause trouble', 'Leave quickly'] },
+          { idiom: 'Hit the nail on the head', ans: 'Say exactly the right thing', near: ['Hurt someone', 'Miss the point', 'Work hard', 'Tell a lie'] },
+          { idiom: 'Once in a blue moon', ans: 'Very rarely', near: ['Every night', 'Often', 'Never', 'Twice a year only'] },
+          { idiom: 'A piece of cake', ans: 'Something very easy', near: ['A dessert', 'A hard task', 'An expensive item', 'A surprise'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `What does the idiom "${e.idiom}" mean?`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `"${e.idiom}" means: ${e.ans}.`,
+          hint: [`Idioms are figurative, not literal.`, `Here it means "${e.ans}".`],
+        };
+      },
+    },
+  ],
+
+  one_word_substitution: [
+    {
+      key: 'ows-pick',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          { def: 'A person who loves books', ans: 'Bibliophile', near: ['Librarian', 'Author', 'Publisher', 'Editor'] },
+          { def: 'A person who studies the stars', ans: 'Astronomer', near: ['Astrologer', 'Geologist', 'Pilot', 'Navigator'] },
+          { def: 'One who cannot be corrected', ans: 'Incorrigible', near: ['Innocent', 'Flexible', 'Obedient', 'Curious'] },
+          { def: 'A place where bees are kept', ans: 'Apiary', near: ['Aviary', 'Aquarium', 'Stable', 'Kennel'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: `Choose one word for: "${e.def}".`,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `The precise one-word substitute is "${e.ans}".`,
+          hint: [`Match the definition to the specialist term.`, `Answer: ${e.ans}.`],
+        };
+      },
+    },
+  ],
+
+  active_passive: [
+    {
+      key: 'voice-convert',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          {
+            q: 'Change to passive: "The chef cooks the meal."',
+            ans: 'The meal is cooked by the chef.',
+            near: [
+              'The meal cooked the chef.',
+              'The chef is cooked by the meal.',
+              'The meal was cooking the chef.',
+              'The meal cooks by the chef.',
+            ],
+          },
+          {
+            q: 'Change to active: "The letter was written by Riya."',
+            ans: 'Riya wrote the letter.',
+            near: [
+              'The letter wrote Riya.',
+              'Riya was written by the letter.',
+              'Riya is writing the letter.',
+              'The letter writes Riya.',
+            ],
+          },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: e.q,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`Identify subject, verb, and object.`, `Flip them carefully for voice change.`],
+        };
+      },
+    },
+  ],
+
+  direct_indirect: [
+    {
+      key: 'speech-convert',
+      difficulty: 'medium',
+      build: (c) => {
+        const items = [
+          {
+            q: 'Change into indirect speech: He said, "I am tired."',
+            ans: 'He said that he was tired.',
+            near: [
+              'He said that I am tired.',
+              'He said that he is tired.',
+              'He says that he was tired.',
+              'He said he am tired.',
+            ],
+          },
+          {
+            q: 'Change into indirect speech: She said, "I will call you."',
+            ans: 'She said that she would call me.',
+            near: [
+              'She said that she will call you.',
+              'She said that I would call her.',
+              'She says that she would call me.',
+              'She said she will call me.',
+            ],
+          },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: e.q,
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: e.ans,
+          hint: [`Shift tense and pronouns for reported speech.`, `Correct form: ${e.ans}`],
+        };
+      },
+    },
+  ],
+
+  spelling: [
+    {
+      key: 'spelling-correct',
+      difficulty: 'easy',
+      build: (c) => {
+        const items = [
+          { ans: 'Definitely', near: ['Definately', 'Definatly', 'Definitley', 'Defenitely'] },
+          { ans: 'Separate', near: ['Seperate', 'Seperete', 'Separete', 'Seprate'] },
+          { ans: 'Occurrence', near: ['Occurence', 'Ocurrence', 'Occurrance', 'Ocurence'] },
+          { ans: 'Necessary', near: ['Neccessary', 'Necesary', 'Necassary', 'Neccesary'] },
+        ] as const;
+        const e = c.pick(items);
+        return {
+          text: 'Which of the following is spelled correctly?',
+          correct: e.ans,
+          mistakes: [...e.near],
+          explanation: `The correct spelling is "${e.ans}".`,
+          hint: [`Only one option matches the standard spelling.`, `Choose "${e.ans}".`],
+        };
+      },
+    },
+  ],
 };

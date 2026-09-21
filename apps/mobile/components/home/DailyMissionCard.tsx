@@ -1,31 +1,30 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '@/constants/colors';
+import { colors, elevation, radius, space } from '@/constants/colors';
 import type { MissionSummary } from '@/types';
 
 type Props = {
   mission: MissionSummary;
+  compact?: boolean;
 };
 
-export function DailyMissionCard({ mission }: Props) {
+export function DailyMissionCard({ mission, compact }: Props) {
   const pct = Math.min(100, (mission.progress / Math.max(mission.total, 1)) * 100);
 
   return (
-    <View style={styles.card}>
-      <View style={styles.head}>
-        <Text style={styles.label}>Today</Text>
-        <Text style={styles.reward}>
-          +{mission.rewards.coins} coins · +{mission.rewards.xp} XP
-        </Text>
-      </View>
-
-      <Text style={styles.title}>{mission.title}</Text>
+    <View style={[styles.card, compact && styles.cardCompact]}>
+      <Text style={styles.label}>Today&apos;s focus</Text>
+      <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={compact ? 2 : 3}>
+        {mission.title}
+      </Text>
 
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${pct}%` }]} />
       </View>
       <Text style={styles.progress}>
-        {mission.progress} of {mission.total} done
+        {mission.completed
+          ? 'Done'
+          : `${mission.progress}/${mission.total}`}
       </Text>
 
       <Pressable
@@ -38,7 +37,7 @@ export function DailyMissionCard({ mission }: Props) {
         ]}
       >
         <Text style={[styles.ctaLabel, mission.completed && styles.ctaLabelDone]}>
-          {mission.completed ? 'Completed' : 'Continue'}
+          {mission.completed ? 'Done' : 'Continue'}
         </Text>
       </Pressable>
     </View>
@@ -48,39 +47,42 @@ export function DailyMissionCard({ mission }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    gap: 8,
+    borderRadius: radius.xl,
+    padding: space.lg,
+    gap: space.sm,
+    ...elevation.soft,
   },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardCompact: {
+    flex: 1,
+    padding: space.md,
+    gap: 6,
+  },
   label: {
-    color: colors.textMuted,
+    color: colors.accent,
     fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
-  reward: { color: colors.textMuted, fontSize: 11 },
-  title: { color: colors.textPrimary, fontSize: 17, fontWeight: '600' },
+  title: { color: colors.textPrimary, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
+  titleCompact: { fontSize: 14, lineHeight: 18 },
   track: {
-    height: 4,
+    height: 5,
     borderRadius: radius.pill,
     backgroundColor: colors.divider,
     overflow: 'hidden',
+    marginTop: 2,
   },
   fill: { height: '100%', backgroundColor: colors.brandBlue },
-  progress: { color: colors.textMuted, fontSize: 12 },
+  progress: { color: colors.textMuted, fontSize: 11, fontWeight: '500' },
   cta: {
     marginTop: 2,
     backgroundColor: colors.brandBlue,
-    borderRadius: radius.md,
-    paddingVertical: 11,
+    borderRadius: radius.pill,
+    paddingVertical: 9,
     alignItems: 'center',
   },
   ctaDone: { backgroundColor: colors.surface },
   pressed: { opacity: 0.85 },
-  ctaLabel: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+  ctaLabel: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   ctaLabelDone: { color: colors.textMuted },
 });

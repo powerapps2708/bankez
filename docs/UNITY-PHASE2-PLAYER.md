@@ -11,8 +11,8 @@
 
 | Area | Finding |
 |------|---------|
-| Scene | `MyWorld.unity` — BankezBridge, WorldScene, PlayerSpawn wired |
-| Bridge | `BankezBridge.cs` — LOAD_WORLD, READY — **unchanged** |
+| Scene | `MyWorld.unity` — WonderRankBridge, WorldScene, PlayerSpawn wired |
+| Bridge | `WonderRankBridge.cs` — LOAD_WORLD, READY — **unchanged** |
 | World | `WorldSceneController` — ground/buildings from JSON — **preserved** |
 | Character assets | **None** in repo |
 | Prefabs | **None** (runtime factory until Setup menu run) |
@@ -29,7 +29,7 @@
 4. **Camera** — third-person orbit, smooth follow, spherecast collision
 5. **Spawn** — `PlayerSpawnController` at existing `PlayerSpawn`
 6. **Visuals** — attachment slot architecture + labeled placeholder
-7. **Editor** — `Bankez → Setup Player System (Phase 2)` one-click wire
+7. **Editor** — `WonderRank → Setup Player System (Phase 2)` one-click wire
 
 ---
 
@@ -51,7 +51,7 @@
 | `PlayerCharacterVisuals.cs` | Cosmetic attachment slots |
 | `PlayerCharacterFactory.cs` | TEMP placeholder humanoid |
 
-### Editor (`Assets/Scripts/Bankez/Editor/`)
+### Editor (`Assets/Scripts/WonderRank/Editor/`)
 
 | Script | Role |
 |--------|------|
@@ -74,8 +74,8 @@
 ## Unity Editor steps (you must run once)
 
 1. Open `MyWorld.unity`
-2. Menu: **Bankez → Validate MyWorld Scene**
-3. Menu: **Bankez → Setup Player System (Phase 2)**
+2. Menu: **WonderRank → Validate MyWorld Scene**
+3. Menu: **WonderRank → Setup Player System (Phase 2)**
 4. Press **Play** → select **Game** tab
 
 ---
@@ -94,7 +94,7 @@
 ### Checklist
 
 - [ ] World loads (green ground, buildings, trees)
-- [ ] Console: `[BankezBridge] → RN: READY`
+- [ ] Console: `[WonderRankBridge] → RN: READY`
 - [ ] Blue placeholder character spawns at plot center
 - [ ] Walk / run / sprint feel smooth
 - [ ] Character rotates smoothly toward movement
@@ -107,7 +107,7 @@
 
 ## Assets required from you (production)
 
-See [`Assets/Characters/Player/README.md`](../apps/unity/BankezGame/Assets/Characters/Player/README.md):
+See [`Assets/Characters/Player/README.md`](../apps/unity/WonderRankGame/Assets/Characters/Player/README.md):
 
 1. **Humanoid character FBX** (Blender custom or Mixamo)
 2. **6+ animation clips** (Idle, Walk, Run, Sprint, Jump, Fall, Land)
@@ -133,7 +133,7 @@ Drop-in replaces placeholder **without** rewriting movement/camera code.
 
 ## Bridge compatibility
 
-- `BankezBridge` unchanged
+- `WonderRankBridge` unchanged
 - `sample-world.json` unchanged
 - `READY` still emitted after `LOAD_WORLD`
 - R3F mobile fallback unchanged

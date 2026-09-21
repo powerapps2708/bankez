@@ -93,6 +93,26 @@ export async function updateMasteryForTopic(
 }
 
 export async function getSkillsToLevelUp(prisma: PrismaClient, userId: string, limit = 3) {
+  // Only suggest topics this user actually answered in Practice — never exam bleed.
+  const practiceSessions = await prisma.gameSession.findMany({
+    where: { userId, sessionType: 'practice' },
+    select: { answers: true },
+  });
+  const answeredIds = new Set<string>();
+  for (const session of practiceSessions) {
+    const state = session.answers as { responses?: Array<{ questionId: string }> } | null;
+    for (const r of state?.responses ?? []) {
+      if (r.questionId) answeredIds.add(r.questionId);
+    }
+  }
+  if (answeredIds.size === 0) return [];
+
+  const qs = await prisma.question.findMany({
+    where: { id: { in: [...answeredIds] } },
+    select: { topic: true, subject: true },
+  });
+  const practicedKeys = new Set(qs.map((q) => `${q.subject}::${q.topic}`));
+
   const rows = await prisma.skillMastery.findMany({
     where: {
       userId,
@@ -101,18 +121,21 @@ export async function getSkillsToLevelUp(prisma: PrismaClient, userId: string, l
     },
     include: { skillNode: true },
     orderBy: { masteryPct: 'asc' },
-    take: limit,
+    take: Math.max(limit * 4, 12),
   });
 
-  return rows.map((row) => {
-    const mastery = Math.floor(row.masteryPct);
-    return {
-      topic: row.skillNode.slug,
-      name: row.skillNode.name,
-      subject: row.skillNode.subject,
-      mastery,
-      masteryTarget: MASTERY_TARGET,
-      correctAnswersToMastery: correctAnswersToMastery(mastery),
-    };
-  });
+  return rows
+    .filter((row) => practicedKeys.has(`${row.skillNode.subject}::${row.skillNode.slug}`))
+    .slice(0, limit)
+    .map((row) => {
+      const mastery = Math.floor(row.masteryPct);
+      return {
+        topic: row.skillNode.slug,
+        name: row.skillNode.name,
+        subject: row.skillNode.subject,
+        mastery,
+        masteryTarget: MASTERY_TARGET,
+        correctAnswersToMastery: correctAnswersToMastery(mastery),
+      };
+    });
 }

@@ -24,13 +24,42 @@ export async function fetchPracticeTopics(
 
 export async function startPracticeSession(
   token: string,
-  params: { subject: Subject; topic?: string; count?: number },
+  params: {
+    subject: Subject;
+    topic?: string;
+    difficulty?: 'easy' | 'medium' | 'hard';
+    count?: number;
+    mode?: 'quick' | 'topic' | 'mixed' | 'weak' | 'daily' | 'random';
+  },
 ): Promise<PracticeSessionStart> {
   return apiRequest<PracticeSessionStart>('/practice/session', {
     method: 'POST',
     token,
     body: params,
   });
+}
+
+export async function fetchPracticeAnalytics(token: string, subject?: Subject) {
+  const q = subject ? `?subject=${subject}` : '';
+  return apiRequest<{
+    totalAttempts: number;
+    subjectStats: Array<{
+      subject: string;
+      attempted: number;
+      correct: number;
+      accuracy: number;
+      averageTimeMs: number | null;
+    }>;
+    topicStats: Array<{
+      topic: string;
+      subject: string;
+      attempted: number;
+      correct: number;
+      accuracy: number;
+      averageTimeMs: number | null;
+    }>;
+    recommendations: string[];
+  }>(`/practice/analytics${q}`, { token });
 }
 
 export async function submitPracticeAnswer(

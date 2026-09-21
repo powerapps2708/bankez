@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,8 +15,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from '@/constants/colors';
-import { config } from '@/constants/config';
+import { colors, elevation, radius, space } from '@/constants/colors';
+import { APP_VERSION, config } from '@/constants/config';
+import { ensureApiEndpoint, getActiveApiLabel } from '@/lib/apiEndpoint';
 import { emailLogin, guestLogin } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
 import { getItem, setItem } from '@/utils/storage';
@@ -41,9 +43,13 @@ export default function LoginScreen() {
   const [lastEmail, setLastEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [apiLabel, setApiLabel] = useState('…');
 
   useEffect(() => {
     void getItem(config.lastEmailKey).then(setLastEmail);
+    void ensureApiEndpoint()
+      .then(() => setApiLabel(getActiveApiLabel()))
+      .catch(() => setApiLabel('offline'));
   }, []);
 
   async function enterEmail(addr: string, name?: string) {
@@ -85,29 +91,55 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
+      <LinearGradient
+        colors={['#FFFEFB', '#F3FAF7', '#FAF8F4']}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         style={styles.flex}
       >
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 16 },
+            { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 28 },
           ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brandRow}>
-            <Image source={require('../../assets/icon.png')} style={styles.mark} />
-            <Text style={styles.brand}>Bankez</Text>
+          <View style={styles.hero}>
+            <Image
+              source={require('../../assets/wonderland_banner.jpg')}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
+            <LinearGradient
+              colors={['rgba(255,254,251,0.05)', 'rgba(250,248,244,0.55)', '#FAF8F4']}
+              locations={[0.2, 0.72, 1]}
+              style={styles.heroFade}
+            />
+            <View style={styles.mathDecor}>
+              <Text style={[styles.mathGlyph, { top: 18, left: 16 }]}>π</Text>
+              <Text style={[styles.mathGlyph, { top: 28, right: 22 }]}>√</Text>
+              <Text style={[styles.mathGlyph, { bottom: 36, left: 28 }]}>Σ</Text>
+              <Text style={[styles.mathGlyph, { bottom: 28, right: 18 }]}>∞</Text>
+            </View>
+            <View style={styles.brandBlock}>
+              <View style={styles.markWrap}>
+                <Image source={require('../../assets/icon.png')} style={styles.mark} />
+              </View>
+              <Text style={styles.brand}>WonderRank</Text>
+              <Text style={styles.tagline}>Your aptitude wonderland</Text>
+            </View>
           </View>
 
-          <View style={styles.flex} />
-
-          <Text style={styles.headline}>Let&apos;s get you started.</Text>
+          <Text style={styles.headline}>Practice. Play. Climb.</Text>
           <Text style={styles.subhead}>
-            Sign in with email to keep your island and progress on every device — or play as a guest
-            on this phone only.
+            Maths, English & Reasoning — unlock islands as you grind ranks.
           </Text>
 
           <View style={styles.modeRow}>
@@ -168,7 +200,7 @@ export default function LoginScreen() {
                 <TextInput
                   autoCapitalize="words"
                   autoCorrect={false}
-                  placeholder="e.g. Saumya"
+                  placeholder="name"
                   placeholderTextColor={colors.textMuted}
                   style={styles.input}
                   value={displayName}
@@ -239,6 +271,10 @@ export default function LoginScreen() {
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
+
+          <Text style={styles.buildTag}>
+            v{APP_VERSION} · {apiLabel}
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -246,40 +282,96 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: '#FAF8F4' },
   flex: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 20, gap: 10 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  mark: { width: 26, height: 26, borderRadius: 7 },
-  brand: { color: colors.textPrimary, fontSize: 16, fontWeight: '600', letterSpacing: 0.2 },
-  headline: { color: colors.textPrimary, fontSize: 30, fontWeight: '600', lineHeight: 38 },
-  subhead: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginBottom: 6 },
-  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  content: { flexGrow: 1, paddingHorizontal: space.lg, gap: space.md },
+  hero: {
+    height: 188,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    marginBottom: 4,
+    ...elevation.soft,
+  },
+  heroImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+  heroFade: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  mathDecor: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  mathGlyph: {
+    position: 'absolute',
+    color: 'rgba(15,107,92,0.28)',
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  brandBlock: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 16,
+    gap: 4,
+  },
+  markWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+    ...elevation.soft,
+  },
+  mark: { width: 48, height: 48, borderRadius: 12 },
+  brand: {
+    color: colors.textPrimary,
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  tagline: {
+    color: colors.brandBlue,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  headline: {
+    color: colors.textPrimary,
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 30,
+    letterSpacing: -0.4,
+  },
+  subhead: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 4 },
+  modeRow: { flexDirection: 'row', gap: 10, marginBottom: 2 },
   modeChip: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.cardBorder,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     alignItems: 'center',
   },
   modeChipOn: { borderColor: colors.brandBlue, backgroundColor: colors.brandTint },
   modeLabel: { color: colors.textSecondary, fontWeight: '600', fontSize: 14 },
-  modeLabelOn: { color: colors.brandBlue },
+  modeLabelOn: { color: colors.brandBlue, fontWeight: '700' },
   resumeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: colors.brandTint,
     borderRadius: radius.lg,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
   },
   resumeAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
@@ -288,38 +380,45 @@ const styles = StyleSheet.create({
   resumeName: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
   resumeHint: { color: colors.textSecondary, fontSize: 12, marginTop: 1 },
   field: { gap: 6, marginTop: 2 },
-  fieldLabel: { color: colors.textMuted, fontSize: 12 },
+  fieldLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   input: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.cardBorder,
     color: colors.textPrimary,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
     fontSize: 16,
   },
   guestCard: {
     backgroundColor: colors.brandTint,
     borderRadius: radius.lg,
-    padding: 14,
+    padding: 16,
     gap: 6,
   },
-  guestTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 16 },
+  guestTitle: { color: colors.textPrimary, fontWeight: '700', fontSize: 16 },
   guestBody: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   errorText: { color: colors.errorSoft, fontSize: 13, flex: 1 },
   cta: {
-    marginTop: 6,
+    marginTop: 8,
     backgroundColor: colors.brandBlue,
     borderRadius: radius.md,
-    paddingVertical: 15,
+    paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 50,
+    minHeight: 54,
   },
   ctaDisabled: { backgroundColor: colors.locked },
   pressed: { opacity: 0.85 },
-  ctaLabel: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  footnote: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 4 },
+  ctaLabel: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  footnote: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 6 },
+  buildTag: {
+    color: colors.textMuted,
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 10,
+    opacity: 0.7,
+  },
 });

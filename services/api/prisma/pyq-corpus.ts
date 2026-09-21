@@ -118,6 +118,10 @@ export function pyqDraftToDbRow(draft: PyqDraft) {
     ...draft,
     contentHash: computeContentHash(draft.questionText, draft.options),
     isActive: true,
+    status: 'validated',
+    sourceType: 'template_corpus',
+    sourceReference: 'WonderRank template corpus',
+    questionType: 'mcq',
   };
 }
 

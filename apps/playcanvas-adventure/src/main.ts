@@ -4,17 +4,22 @@ import {
   ElementInput,
   Entity,
   FILLMODE_FILL_WINDOW,
-  FOG_NONE,
   Keyboard,
   Mouse,
   RESOLUTION_AUTO,
   Vec3,
 } from 'playcanvas';
 import { AudioManager } from './audio/AudioManager';
-import { createBankezBridge } from './bridge/bankezBridge';
+import { createWonderRankBridge } from './bridge/wonderrankBridge';
 import { ThirdPersonCamera } from './camera/ThirdPersonCamera';
 import { AdventureInput } from './input/AdventureInput';
 import { isLitePlay } from './perf/litePlay';
+import {
+  DESKTOP_CAMERA,
+  effectivePixelRatio,
+  measurePresentation,
+  type CameraProfile,
+} from './perf/ViewportPresentation';
 import { PlayerController } from './player/PlayerController';
 import {
   loadIslandSave,
@@ -44,10 +49,11 @@ function wonderObjective(p: {
 }
 
 async function main() {
-  const bridge = createBankezBridge();
+  const bridge = createWonderRankBridge();
   const canvas = document.getElementById('application-canvas') as HTMLCanvasElement | null;
   const boot = document.getElementById('boot');
   const promptEl = document.getElementById('interact-prompt');
+  const detailEl = document.getElementById('interact-detail');
   if (!canvas) {
     bridge.error('Missing canvas');
     return;
@@ -65,6 +71,23 @@ async function main() {
     isLitePlay() ||
     bridge.embedded ||
     document.body.classList.contains('touch-play');
+
+  let presentation = measurePresentation(touchPlay);
+  const applyCameraProfile = (cam: ThirdPersonCamera, profile: CameraProfile, snap = false) => {
+    cam.distance = profile.distance;
+    cam.height = profile.height;
+    cam.pitch = profile.pitch;
+    cam.shoulder = profile.shoulder;
+    cam.minDistance = profile.minDistance;
+    cam.maxDistance = profile.maxDistance;
+    cam.setOutdoorFov(profile.fov);
+    cam.setIndoorFov(profile.indoorFov);
+    if (cam.cameraEntity.camera) {
+      cam.cameraEntity.camera.fov = profile.fov;
+      cam.cameraEntity.camera.farClip = profile.farClip;
+    }
+    if (snap) cam.snapToTarget();
+  };
 
   const desktopBuy = document.getElementById('desktop-buy');
   // Laptop only — phone uses USE button, never "B"
@@ -92,7 +115,7 @@ async function main() {
       const bootData = await bridge.waitForBootstrap(2200);
       setIslandSaveUser(bootData.userId ?? null);
       if (bootData.save) seedIslandSave(bootData.save as Partial<IslandSaveData>);
-      // Quiz / Bankez wallet coins win when higher than local island save
+      // Quiz / WonderRank wallet coins win when higher than local island save
       if (typeof bootData.coins === 'number') {
         const cur = loadIslandSave();
         if (bootData.coins > (cur.coins ?? 0)) {
@@ -108,34 +131,32 @@ async function main() {
       graphicsDeviceOptions: {
         alpha: false,
         antialias: true,
-        powerPreference: touchPlay ? 'low-power' : 'high-performance',
+        powerPreference: presentation.render.highPerformance ? 'high-performance' : 'default',
         preferWebGl2: true,
       },
     });
 
     app.setCanvasFillMode(FILLMODE_FILL_WINDOW);
-    // DPR — sharper on phone (blur felt soft at 1.5)
-    const dprCap = touchPlay ? 2.0 : 2.0;
-    const dpr = Math.min(dprCap, Math.max(1, window.devicePixelRatio || 1));
-    app.graphicsDevice.maxPixelRatio = dpr;
+    // DPR: keep textures sharp; cap only when fill-rate needs it
+    app.graphicsDevice.maxPixelRatio = effectivePixelRatio(presentation.render.dprCap);
     app.setCanvasResolution(RESOLUTION_AUTO);
     app.maxDeltaTime = 0.1;
-    if (touchPlay) {
-      app.scene.fog.type = FOG_NONE;
-    }
-    const resize = () => {
-      app.graphicsDevice.maxPixelRatio = Math.min(
-        2.0,
-        Math.max(1, window.devicePixelRatio || 1),
-      );
+    // Fog stays on — mobile uses DayNight.enableMobileQuality (tighter range), not FOG_NONE
+
+    const refreshPresentation = () => {
+      presentation = measurePresentation(touchPlay);
+      app.graphicsDevice.maxPixelRatio = effectivePixelRatio(presentation.render.dprCap);
       app.resizeCanvas();
+      document.body.classList.toggle('compact-play', presentation.compact);
+      document.body.classList.toggle('landscape-play', presentation.landscape);
+      document.body.classList.toggle('portrait-play', !presentation.landscape);
     };
-    window.addEventListener('resize', resize);
-    window.addEventListener('orientationchange', () => window.setTimeout(resize, 80));
+    window.addEventListener('resize', refreshPresentation);
+    window.addEventListener('orientationchange', () => window.setTimeout(refreshPresentation, 80));
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) resize();
+      if (!document.hidden) refreshPresentation();
     });
-    resize();
+    refreshPresentation();
 
     // Start the engine early so GLB asset loads can resolve (otherwise boot can hang on “Awakening…”)
     app.start();
@@ -145,6 +166,22 @@ async function main() {
     if (status) status.textContent = 'Awakening your island…';
 
     const world = await buildWonderlandWorld(app);
+    // Align atmosphere with measured viewport (compact phones keep fog + soft shadows)
+    if (presentation.compact) {
+      world.dayNight.enableMobileQuality({
+        softShadows: presentation.render.softShadows,
+        shadowResolution: presentation.render.shadowResolution,
+        shadowDistance: presentation.render.shadowDistance,
+        fireflyStride: presentation.render.fireflyStride,
+        fogStartScale: presentation.render.fogStartScale,
+        fogEndScale: presentation.render.fogEndScale,
+      });
+    } else {
+      world.dayNight.enableDesktopShadows({
+        shadowResolution: presentation.render.shadowResolution,
+        shadowDistance: presentation.render.shadowDistance,
+      });
+    }
     let lastObjText = '';
     const syncHud = () => {
       refreshResourceHud(world.progress.data);
@@ -160,7 +197,7 @@ async function main() {
     world.progress.onPersist = (data) => {
       bridge.event('wonderland.save', { save: data, userId: bridge.getBootstrap().userId });
     };
-    // Pull quiz coins from Bankez bootstrap into the island wallet
+    // Pull quiz coins from WonderRank bootstrap into the island wallet
     const wallet = new CoinWallet(world.progress, bridge);
     void wallet;
     bindResourceHudToggle();
@@ -169,9 +206,9 @@ async function main() {
     const audio = new AudioManager();
 
     const player = await PlayerController.create(app, new Vec3(0, 0, 22), {
-      bounds: { minX: -95, maxX: 95, minZ: -320, maxZ: 85 },
-      scale: touchPlay ? 1.72 : 1.55,
-      indoorScale: touchPlay ? 0.85 : 0.78,
+      bounds: { minX: -160, maxX: 160, minZ: -320, maxZ: 95 },
+      scale: 1.1,
+      indoorScale: 0.78,
       sprintSpeed: 6.8,
       runSpeed: 4.8,
       walkSpeed: 3.2,
@@ -183,13 +220,13 @@ async function main() {
     world.fox.setGroundSampler((x, z) => world.heights.sample(x, z));
     world.pets?.setGroundSampler((x, z) => world.heights.sample(x, z));
 
-    // Soft rim light on the hero so they read against scenery (desktop only)
-    if (!touchPlay) {
+    // Soft rim light on the hero so they read against scenery
+    {
       const rim = new Entity('HeroRim');
       rim.addComponent('light', {
         type: 'point',
         color: new Color(1, 0.92, 0.8),
-        intensity: 0.28,
+        intensity: presentation.compact ? 0.22 : 0.28,
         range: 2.8,
         castShadows: false,
       });
@@ -198,19 +235,12 @@ async function main() {
     }
 
     const camera = new ThirdPersonCamera(app, player.entity, canvas);
-    // Camera AABB probes hitch WebView after long sprints — skip on touch/embedded
-    if (!touchPlay) {
+    // Camera AABB probes hitch WebView after long sprints — skip on compact touch
+    if (!presentation.compact) {
       camera.setCollisions(world.collisions);
     }
     camera.yaw = 0;
-    camera.pitch = touchPlay ? 10 : 11;
-    // Mobile: closer camera so the world reads bigger (was feeling tiny)
-    camera.distance = touchPlay ? 7.4 : 10.2;
-    camera.height = touchPlay ? 2.05 : 2.35;
-    camera.shoulder = 0.5;
-    camera.minDistance = touchPlay ? 4.2 : 5;
-    camera.maxDistance = touchPlay ? 12 : 16;
-    camera.snapToTarget();
+    applyCameraProfile(camera, presentation.camera, true);
     player.entity.setEulerAngles(0, 180, 0);
     world.mountain.setCamera(camera);
     world.shop.setCamera(camera);
@@ -219,33 +249,65 @@ async function main() {
     camera.setPointerLockGate(() => !(world.shop.isChoosing || world.garden.isChoosing || world.lots.isChoosing));
 
     if (camera.cameraEntity.camera) {
-      camera.cameraEntity.camera.clearColor = new Color(0.86, 0.78, 0.82);
-      camera.cameraEntity.camera.farClip = touchPlay ? 320 : 480;
-      camera.cameraEntity.camera.fov = touchPlay ? 48 : 52;
+      camera.cameraEntity.camera.clearColor = new Color(0.62, 0.74, 0.88);
     }
+
+    // Re-apply aspect camera when rotating phone / resizing — desktop stays DESKTOP_CAMERA
+    let lastProfileKey = '';
+    const syncCameraToViewport = (snap = false) => {
+      const profile = presentation.compact ? presentation.camera : DESKTOP_CAMERA;
+      const key = `${profile.distance.toFixed(2)}:${profile.fov.toFixed(2)}:${profile.height.toFixed(2)}`;
+      if (key === lastProfileKey && !snap) return;
+      lastProfileKey = key;
+      camera.setOutdoorFov(profile.fov);
+      camera.setIndoorFov(profile.indoorFov);
+      if (camera.isIndoor) {
+        if (camera.cameraEntity.camera) camera.cameraEntity.camera.farClip = profile.farClip;
+        return;
+      }
+      applyCameraProfile(camera, profile, snap);
+    };
+    syncCameraToViewport(true);
+    const onViewportChange = () => {
+      refreshPresentation();
+      syncCameraToViewport(false);
+    };
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', () => window.setTimeout(onViewportChange, 100));
 
     (window as unknown as { __wonderDebug?: object }).__wonderDebug = {
       player,
       camera,
       app,
       progress: world.progress,
+      presentation: () => ({
+        ...presentation,
+        canvas: { w: canvas.width, h: canvas.height },
+        dpr: app.graphicsDevice.maxPixelRatio,
+        fog: app.scene.fog?.type,
+        cam: {
+          distance: camera.distance,
+          height: camera.height,
+          pitch: camera.pitch,
+          fov: camera.cameraEntity.camera?.fov,
+        },
+      }),
       getPose: () => {
         const p = player.entity.getPosition();
         return { x: p.x, y: p.y, z: p.z };
       },
       resetSave: () => {
-        localStorage.removeItem('bankez.wonderland.v3');
-        localStorage.removeItem('bankez.wonderland.v2');
-        localStorage.removeItem('bankez.wonderland.v1');
+        localStorage.removeItem('wonderrank.wonderland.v3');
+        localStorage.removeItem('wonderrank.wonderland.v2');
+        localStorage.removeItem('wonderrank.wonderland.v1');
         location.reload();
       },
     };
 
-    const skyDay = new Color(0.86, 0.78, 0.82);
-    const skyDusk = new Color(0.82, 0.52, 0.45);
-    const skyNight = new Color(0.1, 0.1, 0.2);
+    const skyDay = new Color(0.62, 0.74, 0.88);
+    const skyDusk = new Color(0.72, 0.55, 0.48);
+    const skyNight = new Color(0.08, 0.1, 0.18);
     let lastSky = -1;
-    const baseFov = 52;
     let tipShown = false;
     let tick = 0;
 
@@ -262,13 +324,14 @@ async function main() {
 
     let lastPrompt = '';
     let lastPromptShow = false;
+    let lastDetail = '';
     let cachedActive: ReturnType<typeof world.interacts.update> = null;
 
     app.on('update', (dt: number) => {
       const frameDt = Math.min(dt, 0.05);
       tick++;
-      // Touch is always "stressed" — never run full secondary stack every frame
-      const lite = touchPlay;
+      // Compact phones throttle secondary systems lightly — visuals stay full
+      const lite = presentation.compact;
 
       const choosing = world.shop.isChoosing || world.garden.isChoosing || world.lots.isChoosing;
       const locked = choosing || world.mountain.isRevealing;
@@ -283,33 +346,38 @@ async function main() {
       if (!lite) {
         world.dayNight.setPlayerPos(pos.x, pos.z, climbH);
         world.life.setPlayerPos(pos.x, pos.z);
-      } else if (tick % 8 === 0) {
+      } else if (tick % 4 === 0) {
         world.dayNight.setPlayerPos(pos.x, pos.z, climbH);
+        world.life.setPlayerPos(pos.x, pos.z);
       }
 
       const indoor = world.houses.update(pos.x, pos.z);
       camera.setIndoor(indoor);
       player.setIndoor(!!indoor);
 
-      const baseDist = touchPlay ? 7.4 : 10.2;
-      const baseH = touchPlay ? 2.05 : 2.35;
+      const profile = presentation.compact ? presentation.camera : DESKTOP_CAMERA;
+      const baseDist = profile.distance;
+      const baseH = profile.height;
+      const basePitch = profile.pitch;
+      const baseFov = profile.fov;
       if (!indoor) {
         if (climbH > 1.5) {
           const h = Math.min(climbH, 28);
-          camera.distance = Math.min(touchPlay ? 10.5 : 12.5, baseDist + h * 0.1);
+          camera.distance = Math.min(profile.climbMaxDistance, baseDist + h * 0.1);
           camera.height = baseH + Math.min(0.9, h * 0.04);
-          camera.pitch = Math.min(16, (touchPlay ? 10 : 12) + h * 0.08);
+          camera.pitch = Math.min(basePitch + 5, basePitch + h * 0.08);
         } else {
           if (camera.height > baseH + 0.2) camera.height = baseH;
           // Dreamy follow: soft zoom when something is interactable
-          const wantDist = !locked && cachedActive ? baseDist * 0.9 : baseDist;
+          const zoomIn = presentation.compact ? 0.95 : 0.9;
+          const wantDist = !locked && cachedActive ? baseDist * zoomIn : baseDist;
           camera.distance += (wantDist - camera.distance) * Math.min(1, frameDt * 2.4);
         }
       }
 
       camera.update(frameDt);
       updateSpeechBubbles(camera.cameraEntity);
-      if (!lite || tick % 6 === 0) world.dayNight.update(frameDt * (lite ? 6 : 1));
+      if (!lite || tick % 3 === 0) world.dayNight.update(frameDt * (lite ? 3 : 1));
 
       if (!lite && tick % 2 === 0) {
         world.life.update(frameDt * 2);
@@ -317,20 +385,20 @@ async function main() {
         world.fox.update(frameDt * 2, pos);
         world.pets.update(frameDt * 2, pos);
         world.shoppers.update(frameDt * 2);
-      } else if (lite && tick % 3 === 0) {
-        // Keep townfolk moving smoothly on phone (was every 8 frames — looked stuck)
-        world.villagers.update(frameDt * 3);
-        world.fox.update(frameDt * 3, pos);
-        world.pets.update(frameDt * 3, pos);
-        world.shoppers.update(frameDt * 3);
+      } else if (lite && tick % 2 === 0) {
+        world.life.update(frameDt * 2);
+        world.villagers.update(frameDt * 2);
+        world.fox.update(frameDt * 2, pos);
+        world.pets.update(frameDt * 2, pos);
+        world.shoppers.update(frameDt * 2);
       }
 
       if (!lite || world.mountain.isRevealing) world.mountain.update(frameDt);
-      if (tick % (lite ? 10 : 3) === 0) world.shop.update(frameDt * (lite ? 10 : 3));
-      if (tick % (lite ? 10 : 3) === 0) world.lots.update(frameDt * (lite ? 10 : 3));
-      if (tick % (lite ? 12 : 3) === 0) world.land.update(frameDt * (lite ? 12 : 3));
-      if (tick % (lite ? 8 : 2) === 0) world.garden.update(frameDt * (lite ? 8 : 2));
-      if (tick % (lite ? 8 : 2) === 0) world.resources.update(frameDt * (lite ? 8 : 2));
+      if (tick % (lite ? 6 : 3) === 0) world.shop.update(frameDt * (lite ? 6 : 3));
+      if (tick % (lite ? 6 : 3) === 0) world.lots.update(frameDt * (lite ? 6 : 3));
+      if (tick % (lite ? 8 : 3) === 0) world.land.update(frameDt * (lite ? 8 : 3));
+      if (tick % (lite ? 4 : 2) === 0) world.garden.update(frameDt * (lite ? 4 : 2));
+      if (tick % (lite ? 4 : 2) === 0) world.resources.update(frameDt * (lite ? 4 : 2));
 
       if (camera.cameraEntity.camera) {
         const sky = world.dayNight.isNight ? 2 : world.dayNight.phase > 0.45 && world.dayNight.phase < 0.62 ? 1 : 0;
@@ -338,17 +406,15 @@ async function main() {
           lastSky = sky;
           camera.cameraEntity.camera.clearColor = sky === 2 ? skyNight : sky === 1 ? skyDusk : skyDay;
         }
-        if (!lite) {
-          const sprinting = !locked && !indoor && sample.sprint && !sample.walk;
-          const want = indoor ? 58 : sprinting ? baseFov + 3 : baseFov;
-          const cur = camera.cameraEntity.camera.fov;
-          if (Math.abs(cur - want) > 0.05) {
-            camera.cameraEntity.camera.fov = cur + (want - cur) * Math.min(1, frameDt * 6);
-          }
-        } else if (indoor && camera.cameraEntity.camera.fov !== 56) {
-          camera.cameraEntity.camera.fov = 56;
-        } else if (!indoor && camera.cameraEntity.camera.fov !== baseFov) {
-          camera.cameraEntity.camera.fov = baseFov;
+        const sprinting = !locked && !indoor && sample.sprint && !sample.walk;
+        const want = indoor
+          ? profile.indoorFov
+          : sprinting
+            ? baseFov + (presentation.compact ? 2 : 3)
+            : baseFov;
+        const cur = camera.cameraEntity.camera.fov;
+        if (Math.abs(cur - want) > 0.05) {
+          camera.cameraEntity.camera.fov = cur + (want - cur) * Math.min(1, frameDt * 6);
         }
       }
 
@@ -361,6 +427,7 @@ async function main() {
 
       if (promptEl) {
         let text = '';
+        let detail = '';
         let show = false;
         if (locked) {
           show = false;
@@ -388,10 +455,11 @@ async function main() {
             active.id.includes('_buy_') ||
             active.id.endsWith('_build');
           if (touchPlay) {
-            text = buyLabel ? `USE — ${active.prompt}` : `USE — ${active.prompt}`;
+            text = `USE — ${active.prompt}`;
           } else {
             text = buyLabel ? `B  Buy — ${active.prompt}` : `E  ${active.prompt}`;
           }
+          detail = active.detail ?? '';
           show = true;
         }
         if (show !== lastPromptShow || text !== lastPrompt) {
@@ -404,6 +472,22 @@ async function main() {
             promptEl.classList.remove('show');
           }
         }
+        if (detailEl) {
+          const nextDetail = show ? detail : '';
+          if (nextDetail !== lastDetail) {
+            lastDetail = nextDetail;
+            if (nextDetail) {
+              detailEl.textContent = nextDetail;
+              detailEl.classList.add('show');
+              document.body.classList.add('has-interact-detail');
+            } else {
+              detailEl.textContent = '';
+              detailEl.classList.remove('show');
+              document.body.classList.remove('has-interact-detail');
+            }
+          }
+        }
+        document.body.classList.toggle('has-interact-prompt', show);
         if (desktopBuy && !touchPlay) {
           const buyTarget = world.interacts.findNearestBuyable(pos.x, pos.z, 7);
           if (buyTarget && !locked) {
@@ -449,18 +533,25 @@ async function main() {
     boot?.classList.add('hidden');
     bridge.ready();
     bridge.event('island.entered');
-    console.info('[Wonderland] launch polish', canvas.width, canvas.height);
+    console.info(
+      '[Wonderland] presentation',
+      presentation.compact ? 'compact' : 'desktop',
+      `${window.innerWidth}x${window.innerHeight}`,
+      `cam d=${presentation.camera.distance.toFixed(2)} fov=${presentation.camera.fov.toFixed(1)}`,
+      `dpr=${app.graphicsDevice.maxPixelRatio}`,
+      `canvas=${canvas.width}x${canvas.height}`,
+    );
   } catch (err) {
     console.error(err);
     const message = err instanceof Error ? err.message : 'Failed to start';
     if (boot) {
       boot.classList.remove('hidden');
-      boot.innerHTML = `<div class="kicker">BANKEZ</div><h1>Couldn’t load</h1><div class="kicker">${message}</div>
+      boot.innerHTML = `<div class="kicker">WONDERRANK</div><h1>Couldn’t load</h1><div class="kicker">${message}</div>
         <button type="button" id="boot-reset" style="margin-top:14px;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;font:600 14px Fraunces,Georgia,serif;background:#f0c98a;color:#3d2e24">Reset save & reload</button>`;
       document.getElementById('boot-reset')?.addEventListener('click', () => {
-        localStorage.removeItem('bankez.wonderland.v3');
-        localStorage.removeItem('bankez.wonderland.v2');
-        localStorage.removeItem('bankez.wonderland.v1');
+        localStorage.removeItem('wonderrank.wonderland.v3');
+        localStorage.removeItem('wonderrank.wonderland.v2');
+        localStorage.removeItem('wonderrank.wonderland.v1');
         location.href = location.pathname + '?v=' + Date.now();
       });
     }

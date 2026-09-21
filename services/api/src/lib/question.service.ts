@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Prisma, Question } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
-import type { Difficulty } from '@bankez/shared-types';
+import type { Difficulty } from '@wonderrank/shared-types';
 import { QUICK_MATHS_SESSION_TYPE } from '../engines/arcade.engine.js';
 
 export function computeContentHash(questionText: string, options: string[]): string {
@@ -76,6 +76,7 @@ export async function pickRandomQuestions(
     where: {
       ...where,
       isActive: true,
+      status: 'validated',
       ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
     },
   });
@@ -90,6 +91,7 @@ export async function pickRandomQuestions(
     where: {
       ...where,
       isActive: true,
+      status: 'validated',
       ...(used.size > 0 ? { id: { notIn: [...used] } } : {}),
     },
   });

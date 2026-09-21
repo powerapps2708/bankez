@@ -1,4 +1,4 @@
-# Bankez Visual Art Direction
+# WonderRank Visual Art Direction
 
 | Field | Value |
 |---|---|
@@ -11,7 +11,7 @@
 
 ## 1. Purpose of This Document
 
-This document translates **visual quality intent** into an **original Bankez identity**.
+This document translates **visual quality intent** into an **original WonderRank identity**.
 
 Reference images supplied by the product owner illustrate:
 
@@ -27,7 +27,7 @@ Reference images supplied by the product owner illustrate:
 
 We do **NOT** copy characters, logos, UI, exact layouts, proprietary assets, or branded environments from any reference.
 
-Bankez must feel like:
+WonderRank must feel like:
 
 > **A real polished 3D social mobile game where banking-exam questions are the competitive gameplay mechanic.**
 
@@ -35,7 +35,7 @@ Not: *"educational app + some 3D blocks."*
 
 ---
 
-## 2. Bankez Original Visual Identity
+## 2. WonderRank Original Visual Identity
 
 ### 2.1 One-Line Target
 
@@ -51,9 +51,9 @@ The environment must create the reaction:
 
 > *"Wait — this is actually a game."*
 
-### 2.3 What Makes Bankez Distinct (Not Reference Clones)
+### 2.3 What Makes WonderRank Distinct (Not Reference Clones)
 
-| Dimension | Bankez direction | Avoid copying from references |
+| Dimension | WonderRank direction | Avoid copying from references |
 |---|---|---|
 | **Theme** | Personal **study plot** that grows into a neighborhood; trophies from **banking exam mastery** | Generic fantasy crystals, unrelated mansion sims |
 | **Landmarks** | Exam-themed monuments (Quant Gate, Reasoning Arch, GA Fountain, streak flame) | Floating magic obelisks, treasure caves as-is |
@@ -82,7 +82,7 @@ The environment must create the reaction:
 
 **From references:** Circular hubs, wide paths, central focal points, elevated overview readability.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 - **My World plot** = player's owned land tile grid (currently 20×20 starter; expands by level).
 - **Central landmark slot** = one hero monument per land tier (e.g. Starter Tent → Study Pavilion → Trophy Spire).
@@ -96,7 +96,7 @@ The environment must create the reaction:
 
 **From references:** Trees, water edges, props, tiered platforms — not empty void.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 - **Density budget (mobile):** Target 8–15 authored props per starter plot + 3–6 building footprints — not 500 primitives.
 - **Prop categories:** study benches, lamp posts, coin fountains, syllabus banners, friend visit pads, streak torches.
@@ -109,19 +109,19 @@ The environment must create the reaction:
 
 **From references:** Character reads small against architecture; camera shows context.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 - Third-person follow distance **5–7 m** default; overview **fits full plot** in frame.
 - Buildings **1.5–2× character height** minimum for gameplay buildings; landmarks taller.
 - Camera pivot at upper chest; orbit pitch allows arena read without losing character.
 
-> **EXTERNAL PRODUCTION ASSET REQUIRED:** BankezHero humanoid + modular cosmetic slots (see Phase 2C pipeline).
+> **EXTERNAL PRODUCTION ASSET REQUIRED:** WonderRankHero humanoid + modular cosmetic slots (see Phase 2C pipeline).
 
 ### 3.4 Lighting & Atmosphere
 
 **From references:** Directional sun, rim light, sky gradient, localized glow on rewards.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 | Zone | Lighting mood |
 |---|---|
@@ -137,7 +137,7 @@ The environment must create the reaction:
 
 ### 3.5 Landmarks & Spatial Composition
 
-**Bankez landmark vocabulary (original):**
+**WonderRank landmark vocabulary (original):**
 
 | Landmark | Unlock tie | Visual role |
 |---|---|---|
@@ -161,7 +161,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 
 **From references:** Layered home spaces, exterior showcase, interior peek.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 - Phase 2: **exterior-first** — buildings are prefab shells with optional interior trigger (load additive scene later).
 - Home = **progression billboard** — upgrades visible to visitors.
@@ -171,7 +171,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 
 **From references:** Central glow, coin piles, chest moments.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 - **RN layer:** coin fly, XP burst, combo fire (already spec'd in UI-UX-DESIGN).
 - **Unity layer:** short backdrop vignette (treasure alcove prefab) for big unlocks — not full loot cave clone.
@@ -183,7 +183,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 
 **From references:** Multiple avatars on shared paths, name tags, running together.
 
-**Bankez translation:**
+**WonderRank translation:**
 
 - Phase 3: 2–8 visitors per world instance; nameplates above head bone; emote wheel.
 - Arena: side-by-side spawns, countdown pad, results podium.
@@ -191,7 +191,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 
 ---
 
-## 4. Zone Art Specs (Original Bankez)
+## 4. Zone Art Specs (Original WonderRank)
 
 ### 4.1 My World — Starter Plot (Current Unity Phase)
 
@@ -200,7 +200,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 | Ground | Styled turf + path tiles | Green plane |
 | Buildings | Art-directed prefabs per catalog slug | Colored cubes + roof cube |
 | Trees | Stylized prefab | Cylinder + sphere |
-| Character | BankezHero Mixamo + locomotion | Production model wired; animations polishing |
+| Character | WonderRankHero Mixamo + locomotion | Production model wired; animations polishing |
 | Lighting | URP + skybox | Default scene light |
 | Landmarks | Authored centerpiece | None yet |
 
@@ -210,7 +210,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 
 - **Layout:** Circular contest floor, 20–40 m diameter, radial paths, central quiz podium.
 - **Camera:** Slightly elevated overview before match; follow during movement sections if any.
-- **Identity:** Syllabus-themed banners (Quant, Reasoning, English, GA) — Bankez original art.
+- **Identity:** Syllabus-themed banners (Quant, Reasoning, English, GA) — WonderRank original art.
 
 > **EXTERNAL PRODUCTION ASSET REQUIRED:** Arena environment kit + portal prefab.
 
@@ -218,7 +218,7 @@ Landmarks must be **readable silhouettes** from overview camera.
 
 - RN: 2D catalog UI (canonical).
 - Unity: rotating pedestal preview (reference: customization turntable **principle only**).
-- Bankez UI = dark cinematic RN panels — **not** reference screen layout.
+- WonderRank UI = dark cinematic RN panels — **not** reference screen layout.
 
 ### 4.4 World Map → Level Entry (RN)
 
@@ -238,12 +238,12 @@ Visual direction must map to **data-driven systems** already in codebase:
 | `BuildingCatalog` slugs | → prefab addressable keys (not primitive cubes) |
 | `PlayerCharacter` prefab | Production model drop-in + cosmetic slots |
 | `PlayerCameraController` | Follow + arena overview (`O`) |
-| `BankezBridge` | RN ↔ Unity; no visual logic in bridge |
+| `WonderRankBridge` | RN ↔ Unity; no visual logic in bridge |
 | RN overlays | Coins, invites, quiz HUD, exam mode |
 
 ### 5.1 Asset Pipeline Rules
 
-1. **One Bankez art bible** — stylized PBR, shared roughness/metallic range.
+1. **One WonderRank art bible** — stylized PBR, shared roughness/metallic range.
 2. **Modular kits** — ground, paths, walls, props, vegetation.
 3. **Prefab registry** — slug → prefab path (extend catalog metadata).
 4. **No style mixing** — reject marketplace assets that break silhouette/material rules.
@@ -253,7 +253,7 @@ Visual direction must map to **data-driven systems** already in codebase:
 
 | Category | Status | Notes |
 |---|---|---|
-| Hero character mesh + rig | ⚠️ Mixamo interim | Replace with Bankez-original hero when ready |
+| Hero character mesh + rig | ⚠️ Mixamo interim | Replace with WonderRank-original hero when ready |
 | Walk / run / idle / jump clips | ⚠️ Mixamo interim | Humanoid retarget pipeline exists |
 | Building prefabs (per catalog slug) | ❌ | Replace cubes |
 | Tree / prop / path kit | ❌ | Environment art pass |
@@ -300,9 +300,9 @@ Before calling a world milestone "production-presentable":
 
 ---
 
-## 8. Reference Mood → Bankez Mood Map
+## 8. Reference Mood → WonderRank Mood Map
 
-| Reference mood (abstract) | Bankez equivalent |
+| Reference mood (abstract) | WonderRank equivalent |
 |---|---|
 | Central crystal / monument | **Streak Flame** or **Topic Obelisk** |
 | Circular arena platform | **Compete Arena** floor |

@@ -1,4 +1,4 @@
-# Bankez — Gaming Architecture
+# WonderRank — Gaming Architecture
 
 | Field | Value |
 |---|---|
@@ -11,12 +11,12 @@
 
 ## 0. Sep 2026 clarification (read this first)
 
-**Bankez is one product with two major parts:**
+**WonderRank is one product with two major parts:**
 
 1. **Learning** — quizzes, mocks, practice (React Native + API).
-2. **Adventure** — spend Bankez coins to unlock and play **up to 7 islands** in 3D.
+2. **Adventure** — spend WonderRank coins to unlock and play **up to 7 islands** in 3D.
 
-**Adventure 3D runtime = PlayCanvas**, embedded inside Bankez (WebView / iframe), using the **same Bankez account and coin balance**.
+**Adventure 3D runtime = PlayCanvas**, embedded inside WonderRank (WebView / iframe), using the **same WonderRank account and coin balance**.
 
 | Concern | Document |
 |---|---|
@@ -29,7 +29,7 @@
 Flow:
 
 ```
-Bankez → Adventure → Island Map → Unlock with Bankez Coins → Enter 3D Island (PlayCanvas)
+WonderRank → Adventure → Island Map → Unlock with WonderRank Coins → Enter 3D Island (PlayCanvas)
 ```
 
 First build priority: **Bellwater Island** must look and walk like a real adventure game. Systems (detective, combat, claim, decorate) come after that.
@@ -38,10 +38,10 @@ First build priority: **Bellwater Island** must look and walk like a real advent
 
 ## 1. Purpose
 
-This document records Bankez gaming direction:
+This document records WonderRank gaming direction:
 
 - The **education / app layer** stays in **React Native + Expo**.
-- The **Adventure island layer** uses **PlayCanvas** as the 3D visual/gameplay runtime, **inside Bankez**.
+- The **Adventure island layer** uses **PlayCanvas** as the 3D visual/gameplay runtime, **inside WonderRank**.
 - Existing educational functionality, economy rules, and backend contracts **must not be removed**.
 
 For Adventure-specific integration, prefer [ADVENTURE-ARCHITECTURE.md](./ADVENTURE-ARCHITECTURE.md).
@@ -90,8 +90,8 @@ Banking exam preparation remains the foundation. Adventure islands are the **rew
 | Authentication & onboarding | Native forms, OTP, deep links |
 | All question / test / exam flows | Fast iteration, accessibility, exam credibility |
 | Economy & progression UI | Coins, XP, missions, skill tree |
-| **Adventure island map & unlock UX** | Spend Bankez coins; show permanent unlocks |
-| **Island host chrome** | Exit, objective line, coin chip — user never “left Bankez” |
+| **Adventure island map & unlock UX** | Spend WonderRank coins; show permanent unlocks |
+| **Island host chrome** | Exit, objective line, coin chip — user never “left WonderRank” |
 | Navigation shell | Tabs, modals, settings |
 | Launching PlayCanvas | WebView / iframe embed with session bootstrap |
 
@@ -125,19 +125,19 @@ PlayCanvas may **display** and **request** actions; the API **validates** all ec
 | **Mobile shell** | RN + Expo | Same | **Keep** |
 | **Study / exam** | Intact | Same | **Keep — do not break** |
 | **Economy** | Server `economy.engine` | Same + adventure unlock spends | **Extend** |
-| **Adventure entry** | Godot WebView rainy island; local Godot wallet | PlayCanvas embed + Bankez unlock API | **Replace Godot path** |
+| **Adventure entry** | Godot WebView rainy island; local Godot wallet | PlayCanvas embed + WonderRank unlock API | **Replace Godot path** |
 | **Island unlock** | Feature flags / local save | Permanent unlock rows on API | **New** |
 | **MY WORLD (R3F)** | Prototype | Separate from Adventure islands | **Do not block Bellwater** |
 | **Unity island runtime** | Removed on this machine | Not used for Adventure | **Superseded** |
 
 ---
 
-## 5. How the user never feels they left Bankez
+## 5. How the user never feels they left WonderRank
 
-1. They tap **Adventure** inside Bankez tabs.  
-2. Island map shows **their Bankez coin balance**.  
-3. Unlock spends **Bankez coins** via API (permanent).  
-4. Enter opens a **full-screen Bankez host** with Exit + objective + optional coin chip.  
+1. They tap **Adventure** inside WonderRank tabs.  
+2. Island map shows **their WonderRank coin balance**.  
+3. Unlock spends **WonderRank coins** via API (permanent).  
+4. Enter opens a **full-screen WonderRank host** with Exit + objective + optional coin chip.  
 5. PlayCanvas fills the canvas only — no second login, no PlayCanvas branding as the product.  
 6. Exit returns to the **same Island Map**.
 
@@ -159,7 +159,7 @@ v1.0 of this file described **Unity** as the long-term engine for MY WORLD / are
 
 | Do not | Why |
 |---|---|
-| Separate PlayCanvas login | Breaks Bankez as product |
+| Separate PlayCanvas login | Breaks WonderRank as product |
 | PlayCanvas-only coins | Double economy / exploits |
 | Shipping Bellwater as cube greybox | Fails the “real game” bar |
 | Building all 7 islands before Bellwater walks well | Dilutes quality |
@@ -171,7 +171,7 @@ v1.0 of this file described **Unity** as the long-term engine for MY WORLD / are
 
 After this architecture is accepted:
 
-1. Scaffold `apps/playcanvas-adventure` (ESM) + Bankez bridge stub  
+1. Scaffold `apps/playcanvas-adventure` (ESM) + WonderRank bridge stub  
 2. Temporary capsule character (**labeled temporary**) + third-person camera  
 3. Import **one coherent** GLB environment pack  
 4. Build Bellwater valley beauty pass  

@@ -125,6 +125,8 @@ export interface AnswerFeedback {
   isCorrect: boolean;
   correctAnswer: number;
   explanation?: string | null;
+  /** Step-by-step worked solution when available. */
+  solution?: string | null;
   coinsEarned: number;
   xpEarned: number;
   combo?: number;

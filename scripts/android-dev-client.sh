@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="${ROOT}/apps/mobile/.env"
 
-echo "=== Bankez Android Dev Client Setup ==="
+echo "=== WonderRank Android Dev Client Setup ==="
 echo ""
 
 # Detect LAN IP (best effort)
@@ -29,8 +29,8 @@ fi
 
 echo ""
 echo "→ Checking unityLibrary…"
-if [[ -d "${ROOT}/packages/expo-bankez-unity/android/unityLibrary" ]]; then
-  echo "  unityLibrary present ($(du -sh "${ROOT}/packages/expo-bankez-unity/android/unityLibrary" | awk '{print $1}'))"
+if [[ -d "${ROOT}/packages/expo-wonderrank-unity/android/unityLibrary" ]]; then
+  echo "  unityLibrary present ($(du -sh "${ROOT}/packages/expo-wonderrank-unity/android/unityLibrary" | awk '{print $1}'))"
 else
   echo "  ⚠ unityLibrary missing — run: npm run unity:export:android"
 fi
@@ -51,11 +51,11 @@ echo ""
 echo "Terminal 1:"
 echo "  cd ${ROOT} && npm run api:db:seed && npm run api"
 echo ""
-echo "Terminal 2 (first time — installs Bankez on phone, ~15-30 min):"
+echo "Terminal 2 (first time — installs WonderRank on phone, ~15-30 min):"
 echo "  cd ${ROOT}/apps/mobile && npx expo run:android"
 echo ""
 echo "Later (JS hot reload only):"
 echo "  cd ${ROOT}/apps/mobile && npx expo start --dev-client"
 echo ""
-echo "Open the Bankez app on your phone — NOT Expo Go."
+echo "Open the WonderRank app on your phone — NOT Expo Go."
 echo "Full test guide: docs/ANDROID-FULL-TEST.md"

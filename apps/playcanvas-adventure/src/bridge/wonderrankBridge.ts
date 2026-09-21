@@ -1,4 +1,4 @@
-/** Bankez ↔ PlayCanvas bridge. PlayCanvas never owns Bankez auth. */
+/** WonderRank ↔ PlayCanvas bridge. PlayCanvas never owns WonderRank auth. */
 
 export type AdventureBridgeMessage =
   | { type: 'adventure.ready'; islandId: string }
@@ -8,7 +8,7 @@ export type AdventureBridgeMessage =
   | { type: 'adventure.error'; message: string }
   | { type: 'adventure.needBootstrap' };
 
-export type BankezBootstrap = {
+export type WonderRankBootstrap = {
   userId?: string;
   displayName?: string;
   coins?: number;
@@ -25,7 +25,7 @@ type RnWebView = { postMessage: (data: string) => void };
 declare global {
   interface Window {
     ReactNativeWebView?: RnWebView;
-    __applyBankezBootstrap?: (boot: Partial<BankezBootstrap>) => void;
+    __applyWonderRankBootstrap?: (boot: Partial<WonderRankBootstrap>) => void;
   }
 }
 
@@ -33,13 +33,13 @@ function readQuery(): URLSearchParams {
   return new URLSearchParams(window.location.search);
 }
 
-export function createBankezBridge() {
+export function createWonderRankBridge() {
   const params = readQuery();
   const embedded = params.get('embedded') === '1';
   const islandId = params.get('island') || 'bellwater';
   const sessionToken = params.get('session') || undefined;
 
-  let bootstrap: BankezBootstrap = {
+  let bootstrap: WonderRankBootstrap = {
     islandId,
     sessionToken,
     unlocked: true,
@@ -60,7 +60,7 @@ export function createBankezBridge() {
     }
   }
 
-  function applyBootstrap(next: Partial<BankezBootstrap>) {
+  function applyBootstrap(next: Partial<WonderRankBootstrap>) {
     bootstrap = { ...bootstrap, ...next, islandId: next.islandId || bootstrap.islandId };
     if (bootstrap.objective) {
       const el = document.getElementById('objective');
@@ -85,12 +85,12 @@ export function createBankezBridge() {
     }
     if (typeof msg !== 'object' || !msg) return;
     if ((msg as { type?: string }).type === 'adventure.bootstrap') {
-      applyBootstrap((msg as { bootstrap?: Partial<BankezBootstrap> }).bootstrap ?? {});
+      applyBootstrap((msg as { bootstrap?: Partial<WonderRankBootstrap> }).bootstrap ?? {});
     }
   }
 
   window.addEventListener('message', onHostMessage);
-  window.__applyBankezBootstrap = (boot) => applyBootstrap(boot);
+  window.__applyWonderRankBootstrap = (boot) => applyBootstrap(boot);
 
   if (embedded) {
     document.body.classList.add('embedded');
@@ -114,7 +114,7 @@ export function createBankezBridge() {
     setObjective(text: string) {
       applyBootstrap({ objective: text });
     },
-    /** Ask Bankez host for userId + save; resolves when bootstrap arrives or timeout. */
+    /** Ask WonderRank host for userId + save; resolves when bootstrap arrives or timeout. */
     async waitForBootstrap(timeoutMs = 1800) {
       if (bootstrapReady) return bootstrap;
       post({ type: 'adventure.needBootstrap' });
@@ -134,4 +134,4 @@ export function createBankezBridge() {
   };
 }
 
-export type BankezBridge = ReturnType<typeof createBankezBridge>;
+export type WonderRankBridge = ReturnType<typeof createWonderRankBridge>;

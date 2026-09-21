@@ -1,4 +1,4 @@
-# Bankez Asset Licenses
+# WonderRank Asset Licenses
 
 | Field | Value |
 |---|---|
@@ -27,7 +27,7 @@ Attribution appreciated but not required (CC0).
 
 | Asset type | Source |
 |---|---|
-| Character blocky mesh (fallback) | Bankez procedural — Unity rig target Phase 2 |
+| Character blocky mesh (fallback) | WonderRank procedural — Unity rig target Phase 2 |
 | Terrain / sky (R3F) | Procedural code + `@react-three/drei` Sky (MIT) |
 
 ---

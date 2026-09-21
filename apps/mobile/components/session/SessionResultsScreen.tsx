@@ -1,5 +1,6 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui/Button';
 import { CelebrationBurst } from '@/components/ui/CelebrationBurst';
 import { colors, radius } from '@/constants/colors';
@@ -26,10 +27,23 @@ export function SessionResultsScreen({ results, onContinue, onMyWorld }: Props) 
 
   return (
     <View style={styles.container}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
+        <Pressable
+          onPress={onContinue}
+          hitSlop={12}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        </Pressable>
+        <Text style={styles.topTitle}>{isExam ? 'Results' : 'Session complete'}</Text>
+        <View style={styles.backBtn} />
+      </View>
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 16) + 16 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 16 },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -140,6 +154,7 @@ export function SessionResultsScreen({ results, onContinue, onMyWorld }: Props) 
               </Text>
             ) : null}
             {item.explanation ? <Text style={styles.explanation}>{item.explanation}</Text> : null}
+            {item.solution ? <Text style={styles.explanation}>{item.solution}</Text> : null}
           </View>
         ))}
 
@@ -160,6 +175,15 @@ export function SessionResultsScreen({ results, onContinue, onMyWorld }: Props) 
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bgDeep },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingBottom: 6,
+  },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  topTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
   content: { paddingHorizontal: 14, gap: 10 },
   hero: { alignItems: 'center', gap: 2, paddingVertical: 4 },
   kicker: {

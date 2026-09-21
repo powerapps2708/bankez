@@ -22,7 +22,7 @@ import {
   storeIdempotencyResponse,
 } from '../../lib/idempotency.js';
 import { getRecentlySeenQuestionIds, pickQuestionsForLevel, pickQuestionsRelaxed, pickRandomQuestions, recordUserAnswer, stripQuestionForClient } from '../../lib/question.service.js';
-import type { Difficulty } from '@bankez/shared-types';
+import type { Difficulty } from '@wonderrank/shared-types';
 
 interface SessionState {
   sessionType: string;

@@ -20,7 +20,7 @@ export default function IslandsScreen() {
       <Text style={styles.kicker}>ADVENTURE</Text>
       <Text style={styles.title}>Your islands</Text>
       <Text style={styles.sub}>
-        Unlock islands with Bankez coins. Wonderland is your private PlayCanvas island.
+        Unlock islands with WonderRank coins. Wonderland is your private PlayCanvas island.
       </Text>
 
       {FEATURES.bellwaterAdventure ? <BellwaterIslandCard /> : null}

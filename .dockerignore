@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.git
+.cache
+**/.cache
+apps/mobile/android
+apps/mobile/.expo
+apps/godot-islands
+tools
+archive
+docs
+**/.cxx
+**/build
+*.aab
+*.apk
+.env
+**/.env

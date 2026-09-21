@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Button } from '@/components/ui/Button';
-import { colors } from '@/constants/colors';
+import { colors, elevation, radius, space } from '@/constants/colors';
 import { ApiError } from '@/services/apiClient';
 import {
   fetchSpinStatus,
@@ -28,6 +28,7 @@ type Props = {
 };
 
 const SEGMENT_DEG = 360 / 6;
+const WHEEL = 260;
 
 function randomUuid(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -70,7 +71,9 @@ function WheelFace({ segments, rotation }: { segments: SpinSegmentPreview[]; rot
           </Text>
         </View>
       ))}
-      <View style={styles.wheelHub} />
+      <View style={styles.wheelHub}>
+        <Text style={styles.hubStar}>✦</Text>
+      </View>
     </Animated.View>
   );
 }
@@ -83,6 +86,7 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
   const [error, setError] = useState<string | null>(null);
   const rotation = useRef(new Animated.Value(0)).current;
   const rotationBase = useRef(0);
+  const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (!visible || !token) return;
@@ -97,6 +101,18 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
       .finally(() => setLoading(false));
   }, [visible, token, rotation]);
 
+  useEffect(() => {
+    if (!visible || spinning) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.04, duration: 900, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [visible, spinning, pulse]);
+
   function animateToSegment(segmentIndex: number, onDone: () => void) {
     const pointerOffset = SEGMENT_DEG / 2;
     const targetMod = (360 - segmentIndex * SEGMENT_DEG - pointerOffset + 360) % 360;
@@ -108,7 +124,7 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
 
     Animated.timing(rotation, {
       toValue: total,
-      duration: 3200,
+      duration: 3400,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(onDone);
@@ -155,40 +171,48 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
-          <Pressable onPress={onClose} style={styles.closeBtn}>
+          <View style={styles.handle} />
+          <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={12}>
             <Text style={styles.closeText}>✕</Text>
           </Pressable>
 
-          <Text style={styles.title}>Daily spin</Text>
-          <Text style={styles.sub}>One free spin every day</Text>
+          <Text style={styles.kicker}>Daily reward</Text>
+          <Text style={styles.title}>Spin & win</Text>
+          <Text style={styles.sub}>One free spin every day — coins, XP, or a surprise cosmetic</Text>
 
           {loading ? (
-            <ActivityIndicator color={colors.textMuted} style={{ marginVertical: 40 }} />
+            <ActivityIndicator color={colors.brandBlue} style={{ marginVertical: 48 }} />
           ) : error && !status ? (
             <Text style={styles.error}>{error}</Text>
           ) : status ? (
             <>
-              <View style={styles.wheelWrap}>
+              <Animated.View style={[styles.wheelWrap, { transform: [{ scale: pulse }] }]}>
                 <View style={styles.pointer} />
+                <View style={styles.wheelGlow} />
                 <WheelFace segments={status.segments} rotation={rotation} />
-              </View>
+              </Animated.View>
 
               {result ? (
                 <View style={styles.resultBox}>
-                  <Text style={styles.resultTitle}>You won!</Text>
+                  <Text style={styles.resultTitle}>You won</Text>
                   <Text style={styles.resultLabel}>{result.label}</Text>
                   {result.rewardType === 'cosmetic' ? (
-                    <Text style={styles.resultHint}>Check My Locker to equip ✨</Text>
+                    <Text style={styles.resultHint}>Equip it from your locker</Text>
                   ) : null}
                 </View>
               ) : status.lastReward && !status.canSpin ? (
-                <Text style={styles.doneHint}>Reward claimed. Next spin after midnight.</Text>
-              ) : null}
+                <View style={styles.doneBox}>
+                  <Text style={styles.doneHint}>Already claimed today</Text>
+                  <Text style={styles.doneSub}>Next free spin after midnight</Text>
+                </View>
+              ) : (
+                <Text style={styles.readyHint}>Tap spin and watch the wheel land</Text>
+              )}
 
               {error ? <Text style={styles.error}>{error}</Text> : null}
 
               <Button
-                title={spinning ? 'Spinning…' : status.canSpin ? 'Spin' : 'Come back tomorrow'}
+                title={spinning ? 'Spinning…' : status.canSpin ? 'Spin the wheel' : 'Come back tomorrow'}
                 variant="primary"
                 disabled={!status.canSpin || spinning}
                 onPress={() => void handleSpin()}
@@ -201,50 +225,84 @@ export function SpinWheelModal({ visible, token, onClose, onReward }: Props) {
   );
 }
 
-const WHEEL = 240;
-
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(16,19,23,0.35)',
+    backgroundColor: 'rgba(16,19,23,0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {
     backgroundColor: colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 32,
-    gap: 12,
-    borderTopWidth: 1,
-    borderColor: colors.cardBorder,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: space.xl,
+    paddingTop: space.md,
+    paddingBottom: 36,
+    gap: space.sm,
+    ...elevation.soft,
   },
-  closeBtn: { alignSelf: 'flex-end', padding: 4 },
-  closeText: { color: colors.textMuted, fontSize: 18 },
-  title: { color: colors.textPrimary, fontSize: 19, fontWeight: '600', textAlign: 'center' },
-  sub: { color: colors.textMuted, textAlign: 'center', fontSize: 13 },
-  wheelWrap: { alignSelf: 'center', width: WHEEL, height: WHEEL, marginVertical: 12 },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.divider,
+    marginBottom: 4,
+  },
+  closeBtn: { position: 'absolute', right: 16, top: 16, zIndex: 2, padding: 6 },
+  closeText: { color: colors.textMuted, fontSize: 18, fontWeight: '600' },
+  kicker: {
+    color: colors.rewardGold,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 0.4,
+    marginTop: 8,
+  },
+  title: {
+    color: colors.textPrimary,
+    fontSize: 24,
+    fontWeight: '800',
+    textAlign: 'center',
+    letterSpacing: -0.3,
+  },
+  sub: { color: colors.textMuted, textAlign: 'center', fontSize: 13, lineHeight: 18, marginBottom: 4 },
+  wheelWrap: {
+    alignSelf: 'center',
+    width: WHEEL,
+    height: WHEEL,
+    marginVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wheelGlow: {
+    position: 'absolute',
+    width: WHEEL + 16,
+    height: WHEEL + 16,
+    borderRadius: (WHEEL + 16) / 2,
+    backgroundColor: colors.goldTint,
+    opacity: 0.55,
+  },
   pointer: {
     position: 'absolute',
-    top: -6,
-    alignSelf: 'center',
-    zIndex: 2,
+    top: -4,
+    zIndex: 3,
     width: 0,
     height: 0,
-    borderLeftWidth: 10,
-    borderRightWidth: 10,
-    borderBottomWidth: 18,
+    borderLeftWidth: 11,
+    borderRightWidth: 11,
+    borderBottomWidth: 20,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderBottomColor: colors.textPrimary,
+    borderBottomColor: colors.brandBlue,
   },
   wheel: {
     width: WHEEL,
     height: WHEEL,
     borderRadius: WHEEL / 2,
     overflow: 'hidden',
-    borderWidth: 3,
-    borderColor: colors.cardBorder,
+    borderWidth: 4,
+    borderColor: colors.card,
   },
   segmentSlice: {
     position: 'absolute',
@@ -255,37 +313,56 @@ const styles = StyleSheet.create({
     transformOrigin: 'left bottom',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingTop: 18,
+    paddingTop: 20,
   },
   segmentLabel: {
     color: '#fff',
     fontWeight: '800',
-    fontSize: 11,
+    fontSize: 12,
     transform: [{ rotate: '30deg' }],
-    textShadowColor: 'rgba(0,0,0,0.4)',
+    textShadowColor: 'rgba(0,0,0,0.35)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
   wheelHub: {
     position: 'absolute',
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.card,
     borderWidth: 3,
-    borderColor: colors.cardBorder,
-    top: WHEEL / 2 - 18,
-    left: WHEEL / 2 - 18,
-  },
-  resultBox: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 14,
+    borderColor: colors.rewardGold,
+    top: WHEEL / 2 - 21,
+    left: WHEEL / 2 - 21,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  resultTitle: { color: colors.textMuted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6 },
-  resultLabel: { color: colors.textPrimary, fontWeight: '600', fontSize: 19, marginTop: 4 },
-  resultHint: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
-  doneHint: { color: colors.textMuted, textAlign: 'center', fontSize: 13 },
+  hubStar: { color: colors.rewardGold, fontSize: 16, fontWeight: '700' },
+  resultBox: {
+    backgroundColor: colors.brandTint,
+    borderRadius: radius.xl,
+    padding: space.lg,
+    alignItems: 'center',
+    gap: 4,
+  },
+  resultTitle: {
+    color: colors.brandBlue,
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  resultLabel: { color: colors.textPrimary, fontWeight: '800', fontSize: 22 },
+  resultHint: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  doneBox: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: space.md,
+    alignItems: 'center',
+    gap: 2,
+  },
+  doneHint: { color: colors.textPrimary, textAlign: 'center', fontSize: 14, fontWeight: '700' },
+  doneSub: { color: colors.textMuted, textAlign: 'center', fontSize: 12 },
+  readyHint: { color: colors.textMuted, textAlign: 'center', fontSize: 13 },
   error: { color: colors.errorSoft, textAlign: 'center', fontSize: 13 },
 });

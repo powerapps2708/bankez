@@ -4,7 +4,6 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { QuestionScreen as QuestionUI } from '@/components/session/QuestionScreen';
 import { BossHpBar } from '@/components/game/BossHpBar';
 import { SurvivalShields } from '@/components/game/SurvivalShields';
-import { QuestDiscoveredModal } from '@/components/ui/QuestDiscoveredModal';
 import { colors } from '@/constants/colors';
 import { useLockedOrientation } from '@/hooks/useLockedOrientation';
 import { fetchHome } from '@/services/homeService';
@@ -43,16 +42,20 @@ function randomUuid(): string {
 
 export default function SessionRoute() {
   useLockedOrientation('portrait');
-  const { type, subject, topic, testId, questId, levelId, challengeId, arenaSessionId } = useLocalSearchParams<{
-    type: string;
-    subject?: string;
-    topic?: string;
-    testId?: string;
-    questId?: string;
-    levelId?: string;
-    challengeId?: string;
-    arenaSessionId?: string;
-  }>();
+  const { type, subject, topic, testId, questId, levelId, challengeId, arenaSessionId, difficulty, count, mode } =
+    useLocalSearchParams<{
+      type: string;
+      subject?: string;
+      topic?: string;
+      testId?: string;
+      questId?: string;
+      levelId?: string;
+      challengeId?: string;
+      arenaSessionId?: string;
+      difficulty?: string;
+      count?: string;
+      mode?: string;
+    }>();
 
   const token = useAuthStore((s) => s.token);
   const setPlayerSnapshot = useRewardStore((s) => s.setPlayerSnapshot);
@@ -80,7 +83,6 @@ export default function SessionRoute() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [newQuest, setNewQuest] = useState<{ id: string; title: string } | null>(null);
   // Hints and follow-up drills are keyed by question id so they survive moving
   // back and forth through the session.
   const [hints, setHints] = useState<Record<string, string>>({});
@@ -192,12 +194,14 @@ export default function SessionRoute() {
         const session = await startPracticeSession(token, {
           subject: (subject as 'maths' | 'english' | 'reasoning') ?? 'maths',
           topic,
-          count: PRACTICE_ROUND_SIZE,
+          difficulty: (difficulty as 'easy' | 'medium' | 'hard' | undefined) ?? undefined,
+          count: count ? Number(count) : PRACTICE_ROUND_SIZE,
+          mode: (mode as 'quick' | 'topic' | 'mixed' | 'weak' | 'daily' | 'random' | undefined) ?? 'topic',
         });
         init({
           sessionType: 'practice',
           sessionId: session.sessionId,
-          sessionTitle: topic ? `${topic.replace(/-/g, ' ')} Practice` : 'Practice Session',
+          sessionTitle: topic ? `${topic.replace(/_/g, ' ')} Practice` : 'Practice Session',
           questions: session.questions,
         });
         const ids = await fetchBookmarkIds(token);
@@ -208,7 +212,22 @@ export default function SessionRoute() {
     } finally {
       setLoading(false);
     }
-  }, [token, sessionType, subject, topic, testId, questId, levelId, challengeId, arenaSessionId, init, setPlayerSnapshot]);
+  }, [
+    token,
+    sessionType,
+    subject,
+    topic,
+    testId,
+    questId,
+    levelId,
+    challengeId,
+    arenaSessionId,
+    difficulty,
+    count,
+    mode,
+    init,
+    setPlayerSnapshot,
+  ]);
 
   useEffect(() => {
     void loadSession();
@@ -287,6 +306,7 @@ export default function SessionRoute() {
         isCorrect: result.isCorrect,
         correctAnswer: result.correctAnswer,
         explanation: result.explanation,
+        solution: result.solution,
         coinsEarned: result.coinsEarned,
         xpEarned: result.xpEarned,
         comboLabel: result.comboLabel,
@@ -299,10 +319,10 @@ export default function SessionRoute() {
         correctAnswer: result.correctAnswer,
         isCorrect: result.isCorrect,
         explanation: result.explanation,
+        solution: result.solution,
         coinsEarned: result.coinsEarned,
         comboLabel: result.comboLabel,
       });
-      if (result.newQuest) setNewQuest(result.newQuest);
       if (result.followUpQuestion) {
         insertFollowUp(result.followUpQuestion);
         setFollowUpIds((prev) => new Set(prev).add(result.followUpQuestion!.id));
@@ -693,17 +713,6 @@ export default function SessionRoute() {
         hintPending={hintPending}
         onBuyHint={hintsAllowed ? () => void handleBuyHint() : undefined}
         isFollowUp={followUpIds.has(question.id)}
-      />
-      <QuestDiscoveredModal
-        visible={Boolean(newQuest)}
-        title={newQuest?.title ?? ''}
-        onStart={() => {
-          setNewQuest(null);
-          if (newQuest?.id) {
-            router.push({ pathname: '/session', params: { type: 'quest', questId: newQuest.id } });
-          }
-        }}
-        onDismiss={() => setNewQuest(null)}
       />
     </>
   );

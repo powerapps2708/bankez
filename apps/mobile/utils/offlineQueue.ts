@@ -1,7 +1,7 @@
 import { getItem, setItem } from '@/utils/storage';
 import { apiRequest, ApiError } from '@/services/apiClient';
 
-const QUEUE_KEY = 'bankez:offline_queue';
+const QUEUE_KEY = 'wonderrank:offline_queue';
 
 export type QueuedRequest = {
   id: string;

@@ -2,7 +2,6 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../../lib/auth.js';
 import { prisma } from '../../lib/prisma.js';
-import { updateMasteryForTopic } from '../../services/mastery.service.js';
 import { pickQuestionsRelaxed, stripQuestionForClient } from '../../lib/question.service.js';
 import {
   getIdempotencyKey,
@@ -20,26 +19,39 @@ export const testsRoutes: FastifyPluginAsync = async (app) => {
       orderBy: { title: 'asc' },
     });
 
+    // Only finished papers count — starting a test creates a score:0 row that
+    // must not show as "Done" / Last 0 for exams the user never submitted.
     const attempts = await prisma.testAttempt.findMany({
-      where: { userId: auth.sub },
-      orderBy: { startedAt: 'desc' },
+      where: { userId: auth.sub, completedAt: { not: null } },
+      orderBy: { completedAt: 'desc' },
     });
     const lastByTest = new Map<string, number>();
+    const bestByTest = new Map<string, number>();
+    const countByTest = new Map<string, number>();
     for (const a of attempts) {
+      countByTest.set(a.mockTestId, (countByTest.get(a.mockTestId) ?? 0) + 1);
       if (!lastByTest.has(a.mockTestId)) lastByTest.set(a.mockTestId, a.score);
+      const best = bestByTest.get(a.mockTestId);
+      if (best === undefined || a.score > best) bestByTest.set(a.mockTestId, a.score);
     }
 
     return reply.send({
       success: true,
-      data: tests.map((t) => ({
-        id: t.id,
-        title: t.title,
-        examType: t.examType,
-        durationMinutes: t.durationMinutes,
-        totalQuestions: t.totalQuestions,
-        negativeMarking: t.negativeMarking,
-        lastScore: lastByTest.get(t.id) ?? null,
-      })),
+      data: tests.map((t) => {
+        const attemptsCount = countByTest.get(t.id) ?? 0;
+        return {
+          id: t.id,
+          title: t.title,
+          examType: t.examType,
+          durationMinutes: t.durationMinutes,
+          totalQuestions: t.totalQuestions,
+          negativeMarking: t.negativeMarking,
+          lastScore: lastByTest.get(t.id) ?? null,
+          bestScore: bestByTest.get(t.id) ?? null,
+          attemptsCount,
+          completed: attemptsCount > 0,
+        };
+      }),
     });
   });
 
@@ -205,7 +217,7 @@ export const testsRoutes: FastifyPluginAsync = async (app) => {
         sectionScores[q.subject].score -= test.negativeMarking;
       }
 
-      await updateMasteryForTopic(prisma, auth.sub, q.topic, q.subject, isCorrect);
+      // Exam scores stay on the attempt — they must NOT pollute Practice / skill-tree mastery.
 
       items.push({
         questionId: q.id,

@@ -14,19 +14,36 @@ export function loadContainer(
   });
 }
 
-export function instantiateGlb(asset: Asset, name: string): Entity {
+export function instantiateGlb(
+  asset: Asset,
+  name: string,
+  opts: { castShadows?: boolean; receiveShadows?: boolean } = {},
+): Entity {
   const resource = asset.resource as {
     instantiateRenderEntity: (options?: { castShadows?: boolean }) => Entity;
   };
-  // Shadows off by default — hundreds of casters freeze Firefox with a directional light
-  const entity = resource.instantiateRenderEntity({ castShadows: false });
+  // Default: receive soft sun shadows, don't cast (hundreds of casters thrash mobile GPUs)
+  const cast = opts.castShadows === true;
+  const receive = opts.receiveShadows !== false;
+  const entity = resource.instantiateRenderEntity({ castShadows: cast });
   entity.name = name;
   entity.findComponents('render').forEach((comp) => {
     const render = comp as { meshInstances?: Array<{ castShadow: boolean; receiveShadow: boolean }> };
     for (const mi of render.meshInstances ?? []) {
-      mi.castShadow = false;
-      mi.receiveShadow = false;
+      mi.castShadow = cast;
+      mi.receiveShadow = receive;
     }
   });
   return entity;
+}
+
+/** Opt a spawned prop into casting soft contact shadows (houses, hero, large trees). */
+export function setShadowCasting(entity: Entity, cast: boolean, receive = true) {
+  entity.findComponents('render').forEach((comp) => {
+    const render = comp as { meshInstances?: Array<{ castShadow: boolean; receiveShadow: boolean }> };
+    for (const mi of render.meshInstances ?? []) {
+      mi.castShadow = cast;
+      mi.receiveShadow = receive;
+    }
+  });
 }

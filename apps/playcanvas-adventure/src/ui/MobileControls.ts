@@ -38,8 +38,11 @@ export function bindMobileControls(input: AdventureInput) {
   let lastLookY = 0;
 
   const maxRadius = () => {
-    const w = Math.min(window.innerWidth, window.innerHeight);
-    return Math.max(42, Math.min(64, w * 0.09));
+    const short = Math.min(window.innerWidth, window.innerHeight);
+    const landscape = window.innerWidth >= window.innerHeight;
+    // Landscape phones: slightly larger stick for thumb reach without eating the view
+    const base = landscape ? short * 0.12 : short * 0.1;
+    return Math.max(48, Math.min(landscape ? 72 : 64, base));
   };
 
   const clearMove = () => {
