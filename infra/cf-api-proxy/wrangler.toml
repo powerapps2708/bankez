@@ -1,3 +1,5 @@
 name = "wonderrank-api"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
+# Set from Cloudflare dashboard URL: https://dash.cloudflare.com/<account_id>/
+# account_id = "PASTE_ACCOUNT_ID_HERE"

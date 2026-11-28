@@ -489,8 +489,12 @@ async function main() {
     else await prisma.cosmetic.update({ where: { id: existing.id }, data: c });
   }
 
-  console.log('Importing PYQ question bank...');
-  await importPyqCorpus();
+  if (process.env.SKIP_PYQ_IMPORT === '1') {
+    console.log('Skipping PYQ generator import (SKIP_PYQ_IMPORT=1) — using existing bank rows.');
+  } else {
+    console.log('Importing PYQ question bank...');
+    await importPyqCorpus();
+  }
 
   console.log('Promoting existing active questions to validated status...');
   await prisma.question.updateMany({

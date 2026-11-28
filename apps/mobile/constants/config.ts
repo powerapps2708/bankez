@@ -17,8 +17,9 @@ export const RAILWAY_API_ORIGIN = 'https://wonderrank-api-production.up.railway.
 export const PROD_API_URL = `${EDGE_API_ORIGIN}/v1`;
 
 export const API_CANDIDATES = [
-  { id: 'edge', apiUrl: `${EDGE_API_ORIGIN}/v1` },
+  // Prefer Render directly — Cloudflare edge still needs a redeploy to leave Railway.
   { id: 'render', apiUrl: `${RENDER_API_ORIGIN}/v1` },
+  { id: 'edge', apiUrl: `${EDGE_API_ORIGIN}/v1` },
   { id: 'railway', apiUrl: `${RAILWAY_API_ORIGIN}/v1` },
 ] as const;
 
