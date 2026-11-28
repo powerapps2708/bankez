@@ -1,22 +1,25 @@
 /**
  * WonderRank API endpoints for Play Store builds.
  *
- * Indian mobile carriers often block `*.up.railway.app`.
- * Production traffic goes through Cloudflare Workers (`*.workers.dev`),
- * which resolves on mobile data in India. Railway remains a fallback.
+ * Free stack: Render web service + Neon Postgres.
+ * Cloudflare Workers reverse-proxy helps on some Indian carriers.
+ * Direct Render URL is the primary origin (Railway trial ended).
  */
-export const APP_VERSION = '0.1.27';
+export const APP_VERSION = '0.1.38';
 
-/** Cloudflare Workers reverse-proxy → Railway (Play / mobile data). */
+/** Cloudflare Workers reverse-proxy → Render. */
 export const EDGE_API_ORIGIN = 'https://wonderrank-api.bramble-cathedral.workers.dev';
+/** Render free web service (spins down after idle — first request can take ~60s). */
+export const RENDER_API_ORIGIN = 'https://wonderrank-api.onrender.com';
+/** Legacy Railway host — kept last as a dead fallback until DNS is cleaned up. */
 export const RAILWAY_API_ORIGIN = 'https://wonderrank-api-production.up.railway.app';
 
 export const PROD_API_URL = `${EDGE_API_ORIGIN}/v1`;
-export const PROD_ADVENTURE_URL = `${EDGE_API_ORIGIN}/adventure/bellwater/`;
 
 export const API_CANDIDATES = [
-  { id: 'edge', apiUrl: `${EDGE_API_ORIGIN}/v1`, adventureUrl: `${EDGE_API_ORIGIN}/adventure/bellwater/` },
-  { id: 'railway', apiUrl: `${RAILWAY_API_ORIGIN}/v1`, adventureUrl: `${RAILWAY_API_ORIGIN}/adventure/bellwater/` },
+  { id: 'edge', apiUrl: `${EDGE_API_ORIGIN}/v1` },
+  { id: 'render', apiUrl: `${RENDER_API_ORIGIN}/v1` },
+  { id: 'railway', apiUrl: `${RAILWAY_API_ORIGIN}/v1` },
 ] as const;
 
 export type ApiCandidateId = (typeof API_CANDIDATES)[number]['id'];
@@ -30,19 +33,9 @@ function pickApiUrl(): string {
   return 'http://127.0.0.1:3000/v1';
 }
 
-function pickAdventureUrl(): string {
-  if (!allowLocal) return PROD_ADVENTURE_URL;
-  const local = process.env.EXPO_PUBLIC_ADVENTURE_URL;
-  if (local && local.length > 0) {
-    return local.endsWith('/') ? local : `${local}/`;
-  }
-  return 'http://127.0.0.1:5177/';
-}
-
 export const config = {
   apiUrl: pickApiUrl(),
-  adventureUrl: pickAdventureUrl(),
-  homeStaleTimeMs: 60_000,
+  homeStaleTimeMs: 5 * 60_000,
   authTokenKey: 'wonderrank.auth.token',
   authUserKey: 'wonderrank.auth.user',
   lastNameKey: 'wonderrank.auth.lastName',

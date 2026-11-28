@@ -44,12 +44,15 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [apiLabel, setApiLabel] = useState('…');
+  const [waking, setWaking] = useState(false);
 
   useEffect(() => {
     void getItem(config.lastEmailKey).then(setLastEmail);
+    setWaking(true);
     void ensureApiEndpoint()
       .then(() => setApiLabel(getActiveApiLabel()))
-      .catch(() => setApiLabel('offline'));
+      .catch(() => setApiLabel('offline'))
+      .finally(() => setWaking(false));
   }, []);
 
   async function enterEmail(addr: string, name?: string) {
@@ -133,13 +136,13 @@ export default function LoginScreen() {
                 <Image source={require('../../assets/icon.png')} style={styles.mark} />
               </View>
               <Text style={styles.brand}>WonderRank</Text>
-              <Text style={styles.tagline}>Your aptitude wonderland</Text>
+              <Text style={styles.tagline}>Aptitude practice that ranks you</Text>
             </View>
           </View>
 
           <Text style={styles.headline}>Practice. Play. Climb.</Text>
           <Text style={styles.subhead}>
-            Maths, English & Reasoning — unlock islands as you grind ranks.
+            Maths, English & Reasoning — practice topics and climb ranks.
           </Text>
 
           <View style={styles.modeRow}>
@@ -224,7 +227,7 @@ export default function LoginScreen() {
                 )}
               </Pressable>
               <Text style={styles.footnote}>
-                Same email on another phone → your island memory comes with you.
+                Same email on another phone → your progress comes with you.
               </Text>
             </>
           ) : (
@@ -233,7 +236,7 @@ export default function LoginScreen() {
                 <Ionicons name="phone-portrait-outline" size={22} color={colors.brandBlue} />
                 <Text style={styles.guestTitle}>Play as guest</Text>
                 <Text style={styles.guestBody}>
-                  Your island stays on this device only. Uninstall or switch phones and that memory
+                  Your progress stays on this device only. Uninstall or switch phones and it
                   won&apos;t follow you.
                 </Text>
               </View>
@@ -270,6 +273,10 @@ export default function LoginScreen() {
               <Ionicons name="alert-circle-outline" size={15} color={colors.errorSoft} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
+          ) : null}
+
+          {waking ? (
+            <Text style={styles.footnote}>Waking servers… first open after idle can take up to a minute.</Text>
           ) : null}
 
           <Text style={styles.buildTag}>

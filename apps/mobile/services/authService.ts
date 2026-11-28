@@ -24,10 +24,14 @@ export async function devLogin(displayName: string, phone?: string): Promise<Dev
   });
 }
 
+/** Free Render cold-start can take ~60s — auth must wait it out. */
+const AUTH_TIMEOUT_MS = 90_000;
+
 export async function emailLogin(email: string, displayName?: string): Promise<DevLoginResult> {
   return apiRequest<DevLoginResult>('/auth/email-login', {
     method: 'POST',
     body: { email: email.trim().toLowerCase(), displayName },
+    timeoutMs: AUTH_TIMEOUT_MS,
   });
 }
 
@@ -35,6 +39,7 @@ export async function guestLogin(deviceId: string, displayName?: string): Promis
   return apiRequest<DevLoginResult>('/auth/guest-login', {
     method: 'POST',
     body: { deviceId, displayName },
+    timeoutMs: AUTH_TIMEOUT_MS,
   });
 }
 

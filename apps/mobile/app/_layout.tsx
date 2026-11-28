@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, LogBox, StyleSheet, View } from 'react-native';
+import { FloatingStudyTimer } from '@/components/ui/FloatingStudyTimer';
 import { SplashScreen } from '@/components/ui/SplashScreen';
 import { colors } from '@/constants/colors';
 import { ensureApiEndpoint } from '@/lib/apiEndpoint';
@@ -24,8 +25,12 @@ export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
-    // Pick Cloudflare edge vs Railway before auth/home calls (mobile data fix).
-    void ensureApiEndpoint().finally(() => {
+    // Don't block boot forever if both API hosts are down — hydrate after a short probe.
+    const ready = Promise.race([
+      ensureApiEndpoint(),
+      new Promise((r) => setTimeout(r, 4_000)),
+    ]);
+    void ready.finally(() => {
       void hydrate();
     });
   }, [hydrate]);
@@ -51,29 +56,34 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       {!splashDone ? <SplashScreen onDone={() => setSplashDone(true)} /> : null}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="session" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="results" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="skills" />
-        <Stack.Screen name="profile" />
-        <Stack.Screen name="bookmarks" />
+      <View style={styles.root}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="session" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="results" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="mock-review" options={{ presentation: 'card' }} />
+          <Stack.Screen name="fix-these" options={{ presentation: 'card' }} />
+          <Stack.Screen name="skills" />
+          <Stack.Screen name="profile" />
+          <Stack.Screen name="bookmarks" />
+        <Stack.Screen name="study-plan" />
         <Stack.Screen name="locker" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="rainy-island" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#0B1220' } }} />
-        <Stack.Screen name="burning-canyon" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#1A0C0A' } }} />
-        <Stack.Screen name="bellwater-island" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#0B1A24' } }} />
-        <Stack.Screen name="my-world" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
-        <Stack.Screen name="world-room/[layoutId]" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="arena" />
-      </Stack>
-      <StatusBar style="dark" />
+          <Stack.Screen name="wonder-meadow" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="my-world" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="world-room/[layoutId]" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="arena" />
+        </Stack>
+        {token ? <FloatingStudyTimer /> : null}
+        <StatusBar style="dark" />
+      </View>
     </QueryClientProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   boot: {
     flex: 1,
     backgroundColor: colors.background,

@@ -5,6 +5,12 @@ type Endpoint = (typeof API_CANDIDATES)[number];
 
 let active: Endpoint = API_CANDIDATES[0];
 let probing: Promise<Endpoint> | null = null;
+/** True only after a successful /health probe this session. */
+let lastProbeHealthy = false;
+
+export function isApiEndpointHealthy(): boolean {
+  return lastProbeHealthy;
+}
 
 function byId(id: string | null | undefined): Endpoint | null {
   if (!id) return null;
@@ -20,7 +26,12 @@ async function probe(endpoint: Endpoint, timeoutMs: number): Promise<boolean> {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
-    return res.ok;
+    if (!res.ok) return false;
+    // Railway returns JSON 404 "Application not found" when the service is gone —
+    // treat that as unhealthy even if a proxy wraps it oddly.
+    const text = await res.text();
+    if (/Application not found/i.test(text)) return false;
+    return true;
   } catch {
     return false;
   } finally {
@@ -38,8 +49,10 @@ export async function ensureApiEndpoint(force = false): Promise<Endpoint> {
   probing = (async () => {
     if (!force) {
       const saved = byId(await getItem(config.apiEndpointKey));
-      if (saved && (await probe(saved, 6_000))) {
+      // Render free cold-start can take ~60s — allow a longer first probe.
+      if (saved && (await probe(saved, 75_000))) {
         active = saved;
+        lastProbeHealthy = true;
         return active;
       }
     }
@@ -47,11 +60,14 @@ export async function ensureApiEndpoint(force = false): Promise<Endpoint> {
     const results = await Promise.all(
       API_CANDIDATES.map(async (candidate) => ({
         candidate,
-        ok: await probe(candidate, 8_000),
+        // Prefer hosts that answer; skip slow dead ones via parallel race.
+        ok: await probe(candidate, candidate.id === 'railway' ? 3_000 : 75_000),
       })),
     );
 
-    const winner = results.find((r) => r.ok)?.candidate ?? API_CANDIDATES[0];
+    const healthy = results.find((r) => r.ok)?.candidate;
+    lastProbeHealthy = Boolean(healthy);
+    const winner = healthy ?? API_CANDIDATES[0];
     active = winner;
     await setItem(config.apiEndpointKey, winner.id);
     return active;

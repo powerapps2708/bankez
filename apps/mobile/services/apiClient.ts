@@ -2,6 +2,7 @@ import { APP_VERSION, config } from '@/constants/config';
 import {
   ensureApiEndpoint,
   getActiveApiEndpoint,
+  isApiEndpointHealthy,
   markApiEndpointFailed,
 } from '@/lib/apiEndpoint';
 import type { ApiResponse } from '@/types';
@@ -68,6 +69,15 @@ export async function apiRequest<T>(
 
   // Pick a host that works on this network (edge vs railway).
   await ensureApiEndpoint();
+  if (!isApiEndpointHealthy()) {
+    // Both cloud hosts failed /health — fail immediately instead of multi-minute spin.
+    throw new ApiError(
+      'WonderRank servers are temporarily offline. Please try again in a few minutes.',
+      'SERVICE_UNAVAILABLE',
+      503,
+      true,
+    );
+  }
   const wait = timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const init: RequestInit = {
     method,
@@ -98,8 +108,22 @@ export async function apiRequest<T>(
 
       if (!response.ok || !json.success || json.data === undefined) {
         const fallback = json as unknown as { message?: string; code?: string };
+        const msg =
+          json.error?.message ?? fallback.message ?? `Request failed (${response.status})`;
+        // Dead Railway / missing deployment — don't burn retries spinning.
+        if (
+          response.status === 404 &&
+          /Application not found/i.test(msg)
+        ) {
+          throw new ApiError(
+            'WonderRank servers are temporarily offline. Please try again in a few minutes.',
+            'SERVICE_UNAVAILABLE',
+            503,
+            true,
+          );
+        }
         throw new ApiError(
-          json.error?.message ?? fallback.message ?? `Request failed (${response.status})`,
+          msg,
           json.error?.code ?? fallback.code ?? 'REQUEST_FAILED',
           response.status,
           json.error?.retryable ?? response.status >= 500,
